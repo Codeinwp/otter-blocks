@@ -103,6 +103,39 @@ class TestDynamicContent extends WP_UnitTestCase
 		parent::tear_down();
 	}
 
+	public function test_block_type_render_preserves_two_argument_callback_inputs(): void {
+		$attributes = array( 'label' => '{otterDynamic?type=siteTitle}' );
+		$content    = '<p>Original content</p>';
+		$received   = null;
+		$type       = register_block_type(
+			'otter-test/two-argument-render',
+			array(
+				'attributes'      => array( 'label' => array( 'type' => 'string' ) ),
+				'render_callback' => static function () use ( &$received ) {
+					$received = func_get_args();
+					return 'Rendered';
+				},
+			)
+		);
+		$original = WP_Block_Supports::$block_to_render;
+		try {
+			$this->assertSame( 'Rendered', $type->render( $attributes, $content ) );
+			$this->assertSame( array( $attributes, $content ), $received );
+			$this->assertSame( $original, WP_Block_Supports::$block_to_render );
+		} finally {
+			unregister_block_type( $type->name );
+		}
+	}
+
+	public function test_legacy_widget_block_type_render_completes(): void {
+		$type = WP_Block_Type_Registry::get_instance()->get_registered( 'core/legacy-widget' );
+		$output = $type->render( array( 'idBase' => 'search', 'instance' => array() ) );
+
+		$this->assertStringContainsString( '<form', $output );
+		$this->assertStringContainsString( 'name="s"', $output );
+		$this->assertStringNotContainsString( 'otterauthored', $output );
+	}
+
 	/**
 	 * Test the Post ID query.
 	 */
