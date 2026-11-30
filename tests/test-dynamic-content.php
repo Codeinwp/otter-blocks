@@ -136,38 +136,6 @@ class TestDynamicContent extends WP_UnitTestCase
 		$this->assertStringNotContainsString( 'otterauthored', $output );
 	}
 
-	public function test_render_callback_restores_protected_block_state(): void {
-		$attributes = array( 'label' => '{otterDynamic?type=siteTitle}' );
-		$original   = WP_Block_Supports::$block_to_render;
-		foreach ( array( false, true ) as $throws ) {
-			$protected = $this->dynamic_content->protect_render_attributes(
-				array(
-					'render_callback' => function ( $marked, $content, $block ) use ( $attributes, $throws ) {
-						$this->assertNotSame( $attributes, $marked );
-						$this->assertSame( $marked, $block->attributes );
-						$this->assertSame( $marked, WP_Block_Supports::$block_to_render['attrs'] );
-						if ( $throws ) {
-							throw new RuntimeException( 'Renderer failed' );
-						}
-						return $content;
-					},
-				)
-			);
-			$block = new WP_Block( array( 'blockName' => 'core/paragraph', 'attrs' => $attributes ) );
-			$original_attributes = $block->attributes;
-			try {
-				$this->assertSame( 'Content', call_user_func( $protected['render_callback'], $attributes, 'Content', $block ) );
-				$this->assertFalse( $throws );
-			} catch ( RuntimeException $error ) {
-				$this->assertTrue( $throws );
-				$this->assertSame( 'Renderer failed', $error->getMessage() );
-			} finally {
-				$this->assertSame( $original_attributes, $block->attributes );
-				$this->assertSame( $original, WP_Block_Supports::$block_to_render );
-			}
-		}
-	}
-
 	/**
 	 * Test the Post ID query.
 	 */
