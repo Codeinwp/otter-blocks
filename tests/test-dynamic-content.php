@@ -103,6 +103,71 @@ class TestDynamicContent extends WP_UnitTestCase
 		parent::tear_down();
 	}
 
+	public function test_block_type_render_preserves_two_argument_callback_inputs(): void {
+		$attributes = array( 'label' => '{otterDynamic?type=siteTitle}' );
+		$content    = '<p>Original content</p>';
+		$received   = null;
+		$type       = register_block_type(
+			'otter-test/two-argument-render',
+			array(
+				'attributes'      => array( 'label' => array( 'type' => 'string' ) ),
+				'render_callback' => static function () use ( &$received ) {
+					$received = func_get_args();
+					return 'Rendered';
+				},
+			)
+		);
+		$original = WP_Block_Supports::$block_to_render;
+		try {
+			$this->assertSame( 'Rendered', $type->render( $attributes, $content ) );
+			$this->assertSame( array( $attributes, $content ), $received );
+			$this->assertSame( $original, WP_Block_Supports::$block_to_render );
+		} finally {
+			unregister_block_type( $type->name );
+		}
+	}
+
+	public function test_legacy_widget_block_type_render_completes(): void {
+		$type = WP_Block_Type_Registry::get_instance()->get_registered( 'core/legacy-widget' );
+		$output = $type->render( array( 'idBase' => 'search', 'instance' => array() ) );
+
+		$this->assertStringContainsString( '<form', $output );
+		$this->assertStringContainsString( 'name="s"', $output );
+		$this->assertStringNotContainsString( 'otterauthored', $output );
+	}
+
+	public function test_render_callback_restores_protected_block_state(): void {
+		$attributes = array( 'label' => '{otterDynamic?type=siteTitle}' );
+		$original   = WP_Block_Supports::$block_to_render;
+		foreach ( array( false, true ) as $throws ) {
+			$protected = $this->dynamic_content->protect_render_attributes(
+				array(
+					'render_callback' => function ( $marked, $content, $block ) use ( $attributes, $throws ) {
+						$this->assertNotSame( $attributes, $marked );
+						$this->assertSame( $marked, $block->attributes );
+						$this->assertSame( $marked, WP_Block_Supports::$block_to_render['attrs'] );
+						if ( $throws ) {
+							throw new RuntimeException( 'Renderer failed' );
+						}
+						return $content;
+					},
+				)
+			);
+			$block = new WP_Block( array( 'blockName' => 'core/paragraph', 'attrs' => $attributes ) );
+			$original_attributes = $block->attributes;
+			try {
+				$this->assertSame( 'Content', call_user_func( $protected['render_callback'], $attributes, 'Content', $block ) );
+				$this->assertFalse( $throws );
+			} catch ( RuntimeException $error ) {
+				$this->assertTrue( $throws );
+				$this->assertSame( 'Renderer failed', $error->getMessage() );
+			} finally {
+				$this->assertSame( $original_attributes, $block->attributes );
+				$this->assertSame( $original, WP_Block_Supports::$block_to_render );
+			}
+		}
+	}
+
 	/**
 	 * Test the Post ID query.
 	 */
