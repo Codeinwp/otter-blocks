@@ -119,7 +119,12 @@ class Dynamic_Content {
 		}
 
 		$render                  = $args['render_callback'];
-		$args['render_callback'] = function ( $attributes, $content, $block ) use ( $render ) {
+		$args['render_callback'] = function ( $attributes, $content, $block = null ) use ( $render ) {
+			// WP_Block_Type::render() supplies no block or subsequent render_block filter.
+			if ( null === $block ) {
+				return call_user_func( $render, $attributes, $content );
+			}
+
 			$original                            = $block->attributes;
 			$wrapper_block                       = \WP_Block_Supports::$block_to_render;
 			$marked                              = $this->mark_authored_block( array( 'attrs' => $attributes ) );
