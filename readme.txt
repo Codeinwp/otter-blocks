@@ -4,7 +4,7 @@ Tags: gutenberg blocks, gutenberg, blocks, page builder, fse
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 5.6
-Stable tag: 3.2.13
+Stable tag: 3.2.14
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -344,10 +344,9 @@ Please follow the reporting protocols outlined on our [Security Page](https://th
 
 == Changelog ==
 
-##### [Version 3.2.13](https://github.com/Codeinwp/otter-blocks/compare/v3.2.12...v3.2.13) (2026-11-27)
+##### [Version 3.2.14](https://github.com/Codeinwp/otter-blocks/compare/v3.2.13...v3.2.14) (2026-12-01)
 
-- Enhanced security
-- Fixed configuring forms that had never been opened in the editor
+- Fixed legacy widget previews failing to load in the editor
 - Updated dependencies
 
 

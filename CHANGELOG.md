@@ -1,3 +1,8 @@
+##### [Version 3.2.14](https://github.com/Codeinwp/otter-blocks/compare/v3.2.13...v3.2.14) (2026-12-01)
+
+- Fixed legacy widget previews failing to load in the editor
+- Updated dependencies
+
 ##### [Version 3.2.13](https://github.com/Codeinwp/otter-blocks/compare/v3.2.12...v3.2.13) (2026-11-27)
 
 - Enhanced security
