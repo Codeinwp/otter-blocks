@@ -2871,6 +2871,45 @@ class TestAtomicWindBlocks extends WP_UnitTestCase {
 		$this->assertTrue( wp_script_is( 'atomic-wind-tailwind-generator', 'enqueued' ) );
 	}
 
+	public function test_enqueue_base_css_requires_an_atomic_wind_post_in_admin() {
+		$original_post    = $GLOBALS['post'] ?? null;
+		$original_screen  = get_current_screen();
+		$original_styles  = $GLOBALS['wp_styles'];
+		$original_scripts = $GLOBALS['wp_scripts'];
+		$atomic_post      = get_post( $this->make_atomic_wind_post( 'flex' ) );
+		$contexts         = array(
+			'no post'            => array( null, false ),
+			'non-post object'    => array( new stdClass(), false ),
+			'post-shaped object' => array( (object) $atomic_post->to_array(), false ),
+			'ordinary post'      => array( get_post( $this->post_id ), false ),
+			'Atomic Wind post'   => array( $atomic_post, true ),
+		);
+
+		try {
+			set_current_screen( 'customize' );
+
+			foreach ( $contexts as $label => list( $context, $expected ) ) {
+				$this->reset_style_globals();
+				$GLOBALS['post'] = $context;
+
+				$this->instance->enqueue_base_css();
+
+				$this->assertSame( $expected, wp_style_is( 'atomic-wind-base', 'registered' ), $label );
+				$this->assertSame( $expected, wp_style_is( 'atomic-wind-base', 'enqueued' ), $label );
+				$this->assertSame(
+					$expected,
+					false !== strpos( $this->inline_style_for( 'atomic-wind-base' ), '.editor-styles-wrapper' ),
+					$label
+				);
+			}
+		} finally {
+			$GLOBALS['post']           = $original_post;
+			$GLOBALS['current_screen'] = $original_screen;
+			$GLOBALS['wp_styles']      = $original_styles;
+			$GLOBALS['wp_scripts']     = $original_scripts;
+		}
+	}
+
 	public function test_enqueue_base_css_registers_frontend_style_without_enqueuing_it() {
 		$this->reset_style_globals();
 
