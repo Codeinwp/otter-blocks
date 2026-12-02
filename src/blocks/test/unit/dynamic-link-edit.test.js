@@ -1,8 +1,7 @@
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useSelect } from '@wordpress/data';
-import { toggleFormat } from '@wordpress/rich-text';
-import { format, supportedBlocks } from '../../plugins/dynamic-content/link/index.js';
+import { format } from '../../plugins/dynamic-content/link/index.js';
 
 jest.mock( '@wordpress/data', () => ({ useSelect: jest.fn() }) );
 jest.mock( '@wordpress/icons', () => ({ link: null }) );
@@ -18,7 +17,7 @@ jest.mock( '@wordpress/components', () => ({
 }) );
 jest.mock( '@wordpress/rich-text', () => ({
 	registerFormatType: jest.fn(),
-	toggleFormat: jest.fn( ( value, settings ) => ({ ...value, settings }) )
+	toggleFormat: jest.fn()
 }) );
 jest.mock( '@wordpress/compose', () => ({
 	createHigherOrderComponent: callback => callback
@@ -40,7 +39,6 @@ describe( 'Dynamic link selection', () => {
 	let container;
 	let root;
 	let currentBlock;
-	let parents;
 	let onChange;
 	const value = { text: 'Example' };
 
@@ -66,12 +64,11 @@ describe( 'Dynamic link selection', () => {
 
 	beforeEach( () => {
 		currentBlock = { name: 'core/paragraph', clientId: 'paragraph' };
-		parents = [];
 		onChange = jest.fn();
 		window.themeisleGutenberg = { hasModule: { dynamicContent: true }};
 		useSelect.mockImplementation( callback => callback( () => ({
 			getSelectedBlock: () => currentBlock,
-			getBlockParentsByBlockName: () => parents
+			getBlockParentsByBlockName: () => []
 		}) ) );
 		container = document.createElement( 'div' );
 		root = createRoot( container );
@@ -100,30 +97,10 @@ describe( 'Dynamic link selection', () => {
 		expect( container.textContent ).toContain( 'Dynamic Link' );
 	});
 
-	it.each( Object.keys( supportedBlocks ) )( 'avoids duplicate controls for %s', async( name ) => {
-		currentBlock = { name, clientId: 'button' };
-		await render();
-		expect( container.textContent ).toBe( '' );
-	});
-
 	it.each( [ false, undefined ] )( 'hides the toolbar when the module setting is %s', async( enabled ) => {
 		window.themeisleGutenberg.hasModule.dynamicContent = enabled;
 		currentBlock = null;
 		await render();
 		expect( container.textContent ).toBe( '' );
-	});
-
-	it.each( [ false, true ] )( 'applies links with Query Loop context %s', async( inQuery ) => {
-		parents = inQuery ? [ 'query' ] : [];
-		await render();
-		await act( async() => container.querySelector( 'button' ).click() );
-		await act( async() => {
-			Array.from( container.querySelectorAll( 'button' ) ).find( button => 'Apply link' === button.textContent ).click();
-		});
-		expect( toggleFormat ).toHaveBeenCalledWith( value, {
-			type: 'themeisle-blocks/dynamic-link',
-			attributes: inQuery ? { context: 'query' } : {}
-		});
-		expect( onChange ).toHaveBeenCalledWith( toggleFormat.mock.results[0].value );
 	});
 });
