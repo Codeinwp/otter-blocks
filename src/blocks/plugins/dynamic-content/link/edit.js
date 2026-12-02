@@ -102,7 +102,7 @@ const Edit = ({
 	};
 
 	// We already have another mechanism for Button blocks so we don't need to show anoter dynamic link button.
-	if ( supportedBlocks[ currentBlock.name ]) {
+	if ( supportedBlocks[ currentBlock?.name ]) {
 		return null;
 	}
 
