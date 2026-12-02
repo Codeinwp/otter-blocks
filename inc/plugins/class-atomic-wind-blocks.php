@@ -230,7 +230,7 @@ class Atomic_Wind_Blocks {
 
 		global $post;
 
-		if ( ! $post || ! $this->post_has_atomic_wind_blocks( $post ) ) {
+		if ( ! $post instanceof \WP_Post || ! $this->post_has_atomic_wind_blocks( $post ) ) {
 			return;
 		}
 
