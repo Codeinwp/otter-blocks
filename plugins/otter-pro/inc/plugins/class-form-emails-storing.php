@@ -849,12 +849,33 @@ class Form_Emails_Storing {
 					if ( isset( $field['saved_in_media'] ) && $field['saved_in_media'] ) {
 						$url = wp_get_attachment_url( $field['attachment_id'] );
 					} elseif ( 0 !== strpos( $field['path'], 'http' ) ) {
-						$uploads = wp_get_upload_dir();
-						$url     = str_replace(
-							trailingslashit( wp_normalize_path( $uploads['basedir'] ) ),
-							trailingslashit( $uploads['baseurl'] ),
-							wp_normalize_path( $field['path'] )
-						);
+						$uploads      = wp_get_upload_dir();
+						$base_dir     = trailingslashit( wp_normalize_path( $uploads['basedir'] ) );
+						$path         = wp_normalize_path( $field['path'] );
+						$legacy_dir   = '/wp-content/uploads/';
+						$legacy_start = strpos( $path, $legacy_dir );
+						$site_dir     = trailingslashit( wp_normalize_path( ABSPATH ) );
+
+						if ( 0 === strpos( $base_dir, $site_dir ) ) {
+							$site_upload_dir   = '/' . substr( $base_dir, strlen( $site_dir ) );
+							$site_upload_start = strpos( $path, $site_upload_dir );
+							if ( false !== $site_upload_start ) {
+								$legacy_dir   = $site_upload_dir;
+								$legacy_start = $site_upload_start;
+							}
+						}
+
+						if ( 0 === strpos( $path, $base_dir ) ) {
+							$relative_path = substr( $path, strlen( $base_dir ) );
+						} elseif ( false !== $legacy_start ) {
+							// Stored paths can retain the server root from before a site move.
+							$relative_path = substr( $path, $legacy_start + strlen( $legacy_dir ) );
+						} else {
+							echo esc_html( $field['metadata']['name'] );
+							break;
+						}
+
+						$url = trailingslashit( $uploads['baseurl'] ) . $relative_path;
 					}
 					?>
 
