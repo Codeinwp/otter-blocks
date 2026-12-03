@@ -32,6 +32,14 @@ class Test_Form_Records_Meta_Box extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Refresh the uploads cache after the test options have been rolled back.
+	 */
+	public function tear_down() {
+		parent::tear_down();
+		wp_upload_dir( null, false, true );
+	}
+
+	/**
 	 * Create a form record post with the given record meta.
 	 *
 	 * @param array $meta Record meta (stored under FORM_RECORD_META_KEY).
@@ -182,30 +190,70 @@ class Test_Form_Records_Meta_Box extends WP_UnitTestCase {
 	}
 
 	/**
-	 * File fields link to the media URL or a path relative to wp-content, and images render a preview.
+	 * File fields use the uploads URL for server paths and preserve external and media URLs.
+	 *
+	 * @param class-string $renderer_class The file field renderer.
+	 * @dataProvider file_field_renderers
 	 */
-	public function test_render_field_file_variants() {
-		// Non-media upload with an absolute server path: link should be trimmed to /wp-content.
-		ob_start();
-		$this->meta_box->render_field(
-			array(
-				'type'      => 'file',
-				'path'      => '/var/www/html/wp-content/uploads/otter-files/doc.pdf',
-				'mime_type' => 'application/pdf',
-				'metadata'  => array( 'name' => 'doc.pdf' ),
-			),
-			'file0001'
+	public function test_render_field_file_variants( $renderer_class ) {
+		$renderer   = new $renderer_class();
+		$file_types = array(
+			'doc.pdf' => 'application/pdf',
+			'pic.png' => 'image/png',
 		);
-		$output = ob_get_clean();
+		remove_filter( 'option_siteurl', '_config_wp_siteurl' );
 
-		$this->assertStringContainsString( 'href="/wp-content/uploads/otter-files/doc.pdf"', $output );
-		$this->assertStringContainsString( 'doc.pdf', $output );
-		$this->assertStringNotContainsString( '/var/www/html', $output );
-		$this->assertStringNotContainsString( '<img', $output );
+		$installations = array(
+			'http://example.org/wordpress'      => 'wp-content/uploads',
+			'http://example.org'                => 'wp-content/uploads',
+			'http://example.org/custom-install' => 'wp-content/custom-files',
+		);
+		foreach ( $installations as $site_url => $upload_path ) {
+			update_option( 'siteurl', $site_url );
+			update_option( 'upload_path', $upload_path );
+			// WP_CONTENT_URL remains fixed for the test installation.
+			update_option( 'upload_url_path', $site_url . '/' . $upload_path );
+			$uploads = wp_upload_dir( null, false, true );
+
+			foreach ( $file_types as $name => $mime_type ) {
+				$relative_file = $uploads['subdir'] . '/' . $name;
+				$paths         = array(
+					$uploads['path'] . '/' . $name,
+					str_replace( '/', '\\', $uploads['path'] . '/' . $name ),
+					'/home/oldhost/public_html/' . $upload_path . $relative_file,
+					'D:\\oldhost\\' . str_replace( '/', '\\', $upload_path . $relative_file ),
+				);
+				foreach ( $paths as $path ) {
+					ob_start();
+					$renderer->render_field(
+						array(
+							'type'           => 'file',
+							'path'           => $path,
+							'saved_in_media' => false,
+							'mime_type'      => $mime_type,
+							'metadata'       => array( 'name' => $name ),
+						),
+						'file0001'
+					);
+					$output   = ob_get_clean();
+					$file_url = esc_url( $uploads['url'] . '/' . $name );
+
+					$this->assertStringContainsString( 'href="' . $file_url . '"', $output );
+					$this->assertStringNotContainsString( $uploads['basedir'], $output );
+					$this->assertStringNotContainsString( 'oldhost', $output );
+					if ( 'image/png' === $mime_type ) {
+						$this->assertStringContainsString( 'src="' . $file_url . '"', $output );
+					} else {
+						$this->assertStringContainsString( $name, $output );
+						$this->assertStringNotContainsString( '<img', $output );
+					}
+				}
+			}
+		}
 
 		// Image mime type: an inline preview is rendered instead of the file name.
 		ob_start();
-		$this->meta_box->render_field(
+		$renderer->render_field(
 			array(
 				'type'      => 'file',
 				'path'      => 'http://example.org/wp-content/uploads/otter-files/pic.png',
@@ -219,10 +267,34 @@ class Test_Form_Records_Meta_Box extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<img', $output );
 		$this->assertStringContainsString( 'http://example.org/wp-content/uploads/otter-files/pic.png', $output );
 
+		ob_start();
+		$renderer->render_field(
+			array(
+				'type'      => 'file',
+				'path'      => '/private/unknown-root/pic.png',
+				'mime_type' => 'image/png',
+				'metadata'  => array( 'name' => 'pic.png' ),
+			),
+			'file0004'
+		);
+		$this->assertSame( 'pic.png', ob_get_clean() );
+
 		// Missing path or name: nothing is rendered.
 		ob_start();
-		$this->meta_box->render_field( array( 'type' => 'file' ), 'file0003' );
+		$renderer->render_field( array( 'type' => 'file' ), 'file0003' );
 		$this->assertSame( '', ob_get_clean() );
+	}
+
+	/**
+	 * Renderers for current storage and Pro's fallback with older free builds.
+	 *
+	 * @return array<string, array{class-string}>
+	 */
+	public static function file_field_renderers() {
+		return array(
+			'current'    => array( Form_Records_Meta_Box::class ),
+			'legacy Pro' => array( \ThemeIsle\OtterPro\Plugins\Form_Emails_Storing::class ),
+		);
 	}
 
 	/**

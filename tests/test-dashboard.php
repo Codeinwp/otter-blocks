@@ -50,6 +50,47 @@ class Test_Dashboard extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test the Blocks shortcut stays in the current WordPress installation.
+	 */
+	public function test_blocks_shortcut_uses_current_site_admin_url() {
+		global $menu, $submenu;
+
+		$previous_menu    = $menu;
+		$previous_submenu = $submenu;
+		$previous_ssl     = force_ssl_admin();
+		$menu             = array();
+		$submenu          = array();
+
+		remove_filter( 'option_siteurl', '_config_wp_siteurl' );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->dashboard->register_menu_page();
+		$hook = get_plugin_page_hookname( 'otter-blocks-toggle', 'otter' );
+
+		try {
+			foreach ( array( 'http://example.org', 'http://example.org/wordpress', 'http://example.org:8080/sites/customer', 'https://example.org/wordpress' ) as $site_url ) {
+				update_option( 'siteurl', $site_url );
+				force_ssl_admin( 'https' === wp_parse_url( $site_url, PHP_URL_SCHEME ) );
+
+				ob_start();
+				do_action( $hook );
+				$output = ob_get_clean();
+
+				$this->assertSame( 1, preg_match( '/document\.location\.href\s*=\s*("(?:[^"\\\\]|\\\\.)*")\s*;/', $output, $matches ) );
+				$destination = json_decode( $matches[1] );
+
+				$this->assertSame(
+					$site_url . '/wp-admin/admin.php?page=otter#blocks',
+					WP_Http::make_absolute_url( $destination, admin_url( 'admin.php?page=otter-blocks-toggle' ) )
+				);
+			}
+		} finally {
+			$menu    = $previous_menu;
+			$submenu = $previous_submenu;
+			force_ssl_admin( $previous_ssl );
+		}
+	}
+
+	/**
 	 * Test get_dashboard_data returns expected structure
 	 */
 	public function test_get_dashboard_data() {
