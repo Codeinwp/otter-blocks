@@ -331,17 +331,21 @@ class Form_Records_Meta_Box {
 					if ( isset( $field['saved_in_media'] ) && $field['saved_in_media'] ) {
 						$url = wp_get_attachment_url( $field['attachment_id'] );
 					} elseif ( 0 !== strpos( $field['path'], 'http' ) ) {
-						// If the file is not saved with a server link (external or media library). We need to get the file path relative to the uploads directory so that it can be displayed by the browser.
-						$url = substr( $url, strpos( $url, '/wp-content' ) );
+						$uploads = wp_get_upload_dir();
+						$url     = str_replace(
+							trailingslashit( wp_normalize_path( $uploads['basedir'] ) ),
+							trailingslashit( $uploads['baseurl'] ),
+							wp_normalize_path( $field['path'] )
+						);
 					}
 					?>
 
-					<a href="<?php echo esc_url_raw( $url ); ?>" target="_blank">
+					<a href="<?php echo esc_url( $url ); ?>" target="_blank">
 						<?php
 						if ( isset( $field['mime_type'] ) && 0 === strpos( $field['mime_type'], 'image' ) ) {
 
 							?>
-								<img alt="" src="<?php echo esc_url_raw( $url ); ?>" style="display: block; height: 100px;" />
+								<img alt="" src="<?php echo esc_url( $url ); ?>" style="display: block; height: 100px;" />
 								<?php
 						} else {
 							echo esc_html( $field['metadata']['name'] );
