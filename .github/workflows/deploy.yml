@@ -7,6 +7,9 @@ jobs:
   tag:
     name: Deploy to WordPress.org
     runs-on: ubuntu-latest
+    outputs:
+      build_version: ${{ steps.release.outputs.build_version }}
+      tag: ${{ steps.get_version.outputs.VERSION }}
     steps:
       - uses: actions/checkout@master
       - uses: actions/setup-node@v6
@@ -15,7 +18,7 @@ jobs:
           cache: "npm"
       - name: Get the version
         id: get_version
-        run: echo ::set-output name=VERSION::${GITHUB_REF#refs/tags/}
+        run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
       - name: Add SSH Key
         run: |
           mkdir $HOME/.ssh
@@ -33,36 +36,18 @@ jobs:
         run: npm run dist
       - name: Generate file checksums
         uses: Codeinwp/action-release-checksums@main
-      - name: Upload Latest Version to S3
-        uses: jakejarvis/s3-sync-action@master
+      # The build exports these; the jobs below run on fresh runners.
+      - name: Read the release details
+        id: release
+        run: |
+          echo "build_version=$BUILD_VERSION" >> "$GITHUB_OUTPUT"
+      - name: Upload release files for the catalog publisher
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          args: --acl public-read --follow-symlinks --delete
-        env:
-          AWS_S3_BUCKET: ${{ secrets.AWS_S3_BUCKET_DOWNLOADS }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.S3_DOWNLOADS_AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.S3_DOWNLOADS_AWS_SECRET_ACCESS_KEY }}
-          AWS_REGION: "us-west-1" # optional: defaults to us-east-1
-          SOURCE_DIR: "artifact" # optional: defaults to entire repository
-          DEST_DIR: ${{ secrets.S3_AWS_PRODUCTS_FOLDER }}/otter-pro/latest
-      - name: Upload Tagged Version to S3
-        uses: jakejarvis/s3-sync-action@master
-        with:
-          args: --acl public-read --follow-symlinks --delete
-        env:
-          AWS_S3_BUCKET: ${{ secrets.AWS_S3_BUCKET_DOWNLOADS }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.S3_DOWNLOADS_AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.S3_DOWNLOADS_AWS_SECRET_ACCESS_KEY }}
-          AWS_REGION: "us-west-1" # optional: defaults to us-east-1
-          SOURCE_DIR: "artifact" # optional: defaults to entire repository
-          DEST_DIR: ${{ secrets.S3_AWS_PRODUCTS_FOLDER }}/otter-pro/$BUILD_VERSION
-      - name: Send update to the store
-        env:
-          PRODUCT_ID: ${{ secrets.THEMEISLE_ID }}
-          AUTH_TOKEN: ${{ secrets.THEMEISLE_STORE_AUTH }}
-          STORE_URL: ${{ secrets.THEMEISLE_STORE_URL }}
-          GITHUB_TOKEN: ${{ secrets.BOT_TOKEN }}
-          BUILD_VERSION: ${{ steps.get_version.outputs.VERSION }}
-        uses: Codeinwp/action-store-release@main
+          name: release-files
+          path: artifact
+          if-no-files-found: error
+          retention-days: 7
       - name: WordPress Plugin Deploy - Otter
         uses: 10up/action-wordpress-plugin-deploy@master
         env:
@@ -92,3 +77,73 @@ jobs:
           ASSETS_DIR: dist/blocks-export-import/.wordpress-org
           SOURCE_DIR: dist/blocks-export-import/
           SLUG: blocks-export-import
+
+  # Publishes the release to the signed catalog and verifies it through the
+  # public catalog API (Codeinwp/themeisle#2107).
+  publish:
+    name: Publish to the release catalog
+    needs: tag
+    permissions:
+      id-token: write
+      contents: read
+    uses: Codeinwp/action-store-release/.github/workflows/publish-release.yml@c9321bfb9a15fb10cb7f0db3468c75f908c25e67 # main 2026-11-24, sends the publisher OIDC token
+    with:
+      product: otter-pro
+      type: plugin
+      version: ${{ needs.tag.outputs.build_version }}
+      artifact-name: release-files
+
+  # Uploads to S3 only after the catalog holds the release: the legacy
+  # ingest then finds the signed record with the same bytes and adds nothing.
+  upload:
+    name: Upload to S3
+    needs: [tag, publish]
+    runs-on: ubuntu-latest
+    env:
+      BUILD_VERSION: ${{ needs.tag.outputs.build_version }}
+    steps:
+      - name: Download the released files
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-files
+          path: artifact
+      - name: Upload Latest Version to S3
+        uses: jakejarvis/s3-sync-action@master
+        with:
+          args: --acl public-read --follow-symlinks --delete
+        env:
+          AWS_S3_BUCKET: ${{ secrets.AWS_S3_BUCKET_DOWNLOADS }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.S3_DOWNLOADS_AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.S3_DOWNLOADS_AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: "us-west-1" # optional: defaults to us-east-1
+          SOURCE_DIR: "artifact" # optional: defaults to entire repository
+          DEST_DIR: ${{ secrets.S3_AWS_PRODUCTS_FOLDER }}/otter-pro/latest
+      - name: Upload Tagged Version to S3
+        uses: jakejarvis/s3-sync-action@master
+        with:
+          args: --acl public-read --follow-symlinks --delete
+        env:
+          AWS_S3_BUCKET: ${{ secrets.AWS_S3_BUCKET_DOWNLOADS }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.S3_DOWNLOADS_AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.S3_DOWNLOADS_AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: "us-west-1" # optional: defaults to us-east-1
+          SOURCE_DIR: "artifact" # optional: defaults to entire repository
+          DEST_DIR: ${{ secrets.S3_AWS_PRODUCTS_FOLDER }}/otter-pro/$BUILD_VERSION
+
+  # The store offers a version only once the catalog holds it: sites with
+  # signed updates verify every offered version against the catalog, so an
+  # earlier offer fails their updates. A failed publish leaves the store on
+  # the previous version until the release is rerun.
+  store:
+    name: Send update to the store
+    needs: [tag, upload]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send update to the store
+        env:
+          PRODUCT_ID: ${{ secrets.THEMEISLE_ID }}
+          AUTH_TOKEN: ${{ secrets.THEMEISLE_STORE_AUTH }}
+          STORE_URL: ${{ secrets.THEMEISLE_STORE_URL }}
+          GITHUB_TOKEN: ${{ secrets.BOT_TOKEN }}
+          BUILD_VERSION: ${{ needs.tag.outputs.tag }}
+        uses: Codeinwp/action-store-release@main
