@@ -38,6 +38,16 @@ test.describe( 'Otter Options sidebar', () => {
 			.getByRole( 'button', { name: 'Options', exact: true })
 			.click();
 
+		// WP 7.2 moved plugin sidebar items into the View → Panels submenu.
+		const optionsMenu = page.getByRole( 'menu', { name: 'Options' });
+		const panels = optionsMenu.getByRole( 'menuitem', { name: 'Panels', exact: true });
+
+		await expect( optionsMenu ).toBeVisible();
+
+		if ( await panels.isVisible() ) {
+			await panels.click();
+		}
+
 		// PluginSidebarMoreMenuItem: role differs across WP versions.
 		await page.getByRole( 'menuitemcheckbox', { name: 'Otter Options' })
 			.or( page.getByRole( 'menuitem', { name: 'Otter Options' }) )

@@ -92,7 +92,7 @@ test.describe( 'Form Block', () => {
 		 */
 
 		let formBlock = await insertContactForm({ editor, page });
-		await showFormOption( page, 'Show CC' );
+		await showFormOption( page, 'CC' );
 
 		const cc = page.getByPlaceholder( 'Send copies to' );
 
@@ -133,7 +133,7 @@ test.describe( 'Form Block', () => {
 		 */
 
 		let formBlock = await insertContactForm({ editor, page });
-		await showFormOption( page, 'Show From Email' );
+		await showFormOption( page, 'From Email' );
 
 		const from = page.getByPlaceholder( 'e.g. noreply@example.com' );
 
@@ -330,7 +330,7 @@ test.describe( 'Form Block', () => {
 		 */
 
 		await insertContactForm({ editor, page });
-		await showFormOption( page, 'Show CC' );
+		await showFormOption( page, 'CC' );
 
 		const cc = page.getByPlaceholder( 'Send copies to' );
 
