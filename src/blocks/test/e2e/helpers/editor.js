@@ -120,8 +120,25 @@ export async function insertAndGetBlock( editor, page, blockConfig, blockName = 
 	return expectBlockByName( editor, blockName );
 }
 
+/**
+ * Click the empty-post placeholder that starts a new paragraph.
+ *
+ * WP 7.2 renders it as an editable paragraph (role `document`); earlier
+ * versions render a `button`.
+ *
+ * @param {import('@wordpress/e2e-test-utils-playwright').Editor} editor The editor utils.
+ * @return {Promise<void>}
+ */
+export async function clickDefaultBlockAppender( editor ) {
+	const name = 'Add default block';
+
+	await editor.canvas.getByRole( 'button', { name })
+		.or( editor.canvas.getByRole( 'document', { name }) )
+		.click();
+}
+
 export async function insertBlockBySlash({ editor, page, shortcut, blockName }) {
-	await editor.canvas.getByRole( 'button', { name: 'Add default block' }).click();
+	await clickDefaultBlockAppender( editor );
 	await page.keyboard.type( shortcut.startsWith( '/' ) ? shortcut : `/${shortcut}` );
 	await expect( page.locator( '.components-autocomplete__results [role="option"]' ).first() ).toBeVisible();
 	await page.keyboard.press( 'Enter' );
