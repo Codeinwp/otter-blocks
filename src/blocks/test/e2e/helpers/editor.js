@@ -178,12 +178,20 @@ export async function openSettingsSidebar( page ) {
 /**
  * Switch the editor preview device via the View menu.
  *
+ * Since WP 7.2 the menu stays open after a device is picked, so clicking the
+ * toggle again would close it. Open the menu only when it is closed.
+ *
  * @param {import('@playwright/test').Page} page The page.
  * @param {'Desktop'|'Tablet'|'Mobile'}     view Target device.
  * @return {Promise<void>}
  */
 export async function switchEditorView( page, view ) {
-	await page.getByRole( 'button', { name: 'View', exact: true }).click();
+	const toggle = page.getByRole( 'button', { name: 'View', exact: true });
+
+	if ( 'true' !== await toggle.getAttribute( 'aria-expanded' ) ) {
+		await toggle.click();
+	}
+
 	await page.getByRole( 'menuitemradio', { name: view }).click();
 }
 
