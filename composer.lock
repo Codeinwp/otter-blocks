@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "30625b5d15ef3004db6ed2b742307340",
+    "content-hash": "86ef95b1d2b8212e9dece552f55765dc",
     "packages": [
         {
             "name": "codeinwp/themeisle-sdk",
@@ -3046,15 +3046,15 @@
         },
         {
             "name": "wpackagist-plugin/woocommerce",
-            "version": "10.9.4",
+            "version": "11.3.2",
             "source": {
                 "type": "svn",
                 "url": "https://plugins.svn.wordpress.org/woocommerce/",
-                "reference": "tags/10.9.4"
+                "reference": "tags/11.3.2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://downloads.wordpress.org/plugin/woocommerce.10.9.4.zip"
+                "url": "https://downloads.wordpress.org/plugin/woocommerce.11.3.2.zip"
             },
             "require": {
                 "composer/installers": "^1.0 || ^2.0"
