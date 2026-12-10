@@ -111,7 +111,7 @@ test.describe( 'Form Block - Captcha block', () => {
 
 		await prepareFormOptionsInspector( editor, page );
 
-		await showFormOption( page, 'Show CC' );
+		await showFormOption( page, 'CC' );
 
 		const cc = page.getByPlaceholder( 'Send copies to' );
 		await cc.fill( ccValue );

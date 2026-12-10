@@ -2,6 +2,7 @@
  * Internal dependencies
  */
 import { test, expect } from '../fixtures';
+import { clickDefaultBlockAppender } from '../helpers/editor';
 
 test.describe( 'Dashboard', () => {
 	const PRESEEDED_OPENAI_KEY = 'sk_XXXXXXXXXXXXXXXXXXXXXXxx';
@@ -157,7 +158,7 @@ test.describe( 'Dashboard', () => {
 		await expect( page.locator( '.components-snackbar' ).getByText( 'Option Updated.' ) ).toBeVisible();
 
 		await admin.createNewPost();
-		await editor.canvas.getByRole( 'button', { name: 'Add default block' }).click();
+		await clickDefaultBlockAppender( editor );
 		await page.keyboard.type( '/countdown' );
 		await expect(
 			page.locator( '.components-autocomplete__results [role="option"]' ).filter({ hasText: /^Countdown$/ })

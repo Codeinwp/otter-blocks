@@ -16,6 +16,7 @@
  * Domain Path:          /languages
  * WordPress Available:  no
  * Requires License:     yes
+ * Signed Updates:       yes
  */
 
 // If this file is called directly, abort.

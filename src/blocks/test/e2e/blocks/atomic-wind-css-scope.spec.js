@@ -115,11 +115,17 @@ test.describe( 'Atomic Wind Tailwind CSS scope', () => {
 		await admin.createNewPost();
 	});
 
-	test.afterAll( async({ otterUtils }) => {
+	test.afterAll( async({ otterUtils, requestUtils }) => {
+		await requestUtils.activateTheme( original.theme );
 		await setAtomicWind( otterUtils, original.atomicWind );
 	});
 
-	test( 'resets elements inside the block without touching theme markup', async({ editor, page }) => {
+	test( 'resets elements inside the block without touching theme markup', async({ editor, page, requestUtils }) => {
+		// The list assertions need a theme that leaves list markers to the
+		// browser. Ipsum, the WP 7.2 default theme, sets its own marker in
+		// global styles, which wins over the reset in Tailwind's base layer.
+		await requestUtils.activateTheme( 'twentytwentythree' );
+
 		await editor.insertBlock({
 			name: 'core/list',
 			attributes: { className: 'theme-list' },
