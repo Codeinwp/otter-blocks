@@ -1,3 +1,11 @@
+##### [Version 3.2.15](https://github.com/Codeinwp/otter-blocks/compare/v3.2.14...v3.2.15) (2026-12-10)
+
+- Fixed the Customizer failing when post content was unavailable
+- Fixed the editor crashing when selecting text across blocks
+- Fixed the Blocks sidebar shortcut leaving subfolder WordPress installs
+- Enhanced security
+- Updated dependencies
+
 ##### [Version 3.2.14](https://github.com/Codeinwp/otter-blocks/compare/v3.2.13...v3.2.14) (2026-12-01)
 
 - Fixed legacy widget previews failing to load in the editor
