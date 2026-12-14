@@ -104,7 +104,7 @@ class Dynamic_Content {
 		}
 
 		// Parsed attributes also feed context and parent renderers' state; mark them only for HTML callbacks.
-		// Inner blocks arrive already marked by their top-level block, so mark only their own fields.
+		// Each inner block passes through here before it renders, so mark only its own fields.
 		return $this->mark_authored_block( $parsed_block, null === $source_block, null === $parent_block );
 	}
 
@@ -196,7 +196,7 @@ class Dynamic_Content {
 	}
 
 	/**
-	 * Mark a whole tree because older core versions construct children before filtering them.
+	 * Mark a block's own fields, and its inner blocks when recursive, because older core versions construct children before filtering them.
 	 *
 	 * @param array<string, mixed> $block Parsed block.
 	 * @param bool                 $mark_attributes Whether attributes are being consumed by an HTML renderer.
