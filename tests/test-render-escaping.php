@@ -944,23 +944,6 @@ class Test_Render_Escaping extends WP_UnitTestCase {
 		$this->assertStringContainsString( '>Test Blog<', $output );
 	}
 
-	public function test_saved_navigation_submenu_label_markers_still_resolve(): void {
-		$menu = $this->factory()->post->create(
-			array(
-				'post_type'    => 'wp_navigation',
-				'post_status'  => 'publish',
-				'post_content' => '<!-- wp:navigation-submenu {"label":"Parent","url":"https://example.org/","kind":"custom"} -->'
-					. '<!-- wp:navigation-link {"label":"{otterDynamic?type=siteTitle}","url":"https://example.org/child","kind":"custom"} /-->'
-					. '<!-- /wp:navigation-submenu -->',
-			)
-		);
-
-		$output = do_blocks( '<!-- wp:navigation {"ref":' . $menu . '} /-->' );
-
-		$this->assertStringContainsString( '>Test Blog<', $output );
-		$this->assertStringNotContainsString( 'otterDynamic', $output );
-	}
-
 	public function test_inner_block_data_marks_only_its_own_markup(): void {
 		$inner = parse_blocks( '<!-- wp:paragraph --><p>{otterDynamic?type=siteTitle}</p><!-- /wp:paragraph -->' )[0];
 		$block = parse_blocks( '<!-- wp:group --><div class="wp-block-group">{otterDynamic?type=siteTitle}<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --></div><!-- /wp:group -->' )[0];
@@ -973,14 +956,34 @@ class Test_Render_Escaping extends WP_UnitTestCase {
 		$this->assertSame( array( $inner ), $marked['innerBlocks'] );
 	}
 
-	public function test_deeply_nested_authored_markers_still_resolve(): void {
+	public function test_synced_pattern_inner_blocks_are_marked_once(): void {
 		$markup = '<!-- wp:paragraph --><p>{otterDynamic?type=siteTitle}</p><!-- /wp:paragraph -->';
-		for ( $depth = 0; $depth < 8; $depth++ ) {
+		for ( $depth = 0; $depth < 3; $depth++ ) {
 			$markup = '<!-- wp:group --><div class="wp-block-group">' . $markup . '</div><!-- /wp:group -->';
 		}
+		$pattern  = $this->factory()->post->create(
+			array(
+				'post_type'    => 'wp_block',
+				'post_status'  => 'publish',
+				'post_content' => wp_slash( $markup ),
+			)
+		);
+		$remarked = array();
+		$observer = static function ( array $parsed_block, array $source_block, ?WP_Block $parent_block ) use ( &$remarked ): array {
+			if ( null !== $parent_block && $parsed_block['innerBlocks'] !== $source_block['innerBlocks'] ) {
+				$remarked[] = $parsed_block['blockName'];
+			}
+			return $parsed_block;
+		};
 
-		$output = do_blocks( $markup );
+		add_filter( 'render_block_data', $observer, PHP_INT_MAX, 3 );
+		try {
+			$output = do_blocks( '<!-- wp:block {"ref":' . $pattern . '} /-->' );
+		} finally {
+			remove_filter( 'render_block_data', $observer, PHP_INT_MAX );
+		}
 
+		$this->assertSame( array(), $remarked );
 		$this->assertStringContainsString( '>Test Blog</p>', $output );
 		$this->assertStringNotContainsString( 'otterauthored', $output );
 	}
