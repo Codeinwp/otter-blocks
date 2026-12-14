@@ -463,9 +463,11 @@ class Block_Frontend extends Base_CSS {
 	 */
 	public function get_reusable_block_meta( $blocks ) {
 		$style = '';
+		$refs  = array();
 		foreach ( $blocks as $block ) {
 			if ( 'core/block' === $block['blockName'] && ! empty( $block['attrs']['ref'] ) ) {
 				$style .= get_post_meta( $block['attrs']['ref'], '_themeisle_gutenberg_block_styles', true );
+				$refs[] = $block['attrs']['ref'];
 			}
 
 			if ( isset( $block['innerBlocks'] ) && ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ) {
@@ -473,8 +475,11 @@ class Block_Frontend extends Base_CSS {
 			}
 		}
 
+		// Inner lists already fell back and found nothing, so only this list's own references are left.
 		if ( empty( $style ) ) {
-			$style .= $this->cycle_through_reusable_blocks( $blocks );
+			foreach ( $refs as $ref ) {
+				$style .= $this->get_reusable_block_css( $ref );
+			}
 		}
 
 		return $style;

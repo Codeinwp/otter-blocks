@@ -9,6 +9,7 @@ use ThemeIsle\GutenbergBlocks\Plugins\Dynamic_Content;
 use ThemeIsle\GutenbergBlocks\Render\Plugin_Card_Block;
 use ThemeIsle\OtterPro\Render\Review_Comparison_Block;
 use ThemeIsle\OtterPro\Render\Form_Stripe_Block;
+use ThemeIsle\OtterPro\Render\Modal_Block;
 
 /**
  * Render escaping test case.
@@ -942,6 +943,120 @@ class Test_Render_Escaping extends WP_UnitTestCase {
 		$output = do_blocks( '<!-- wp:navigation {"ref":' . $menu . '} /-->' );
 
 		$this->assertStringContainsString( '>Test Blog<', $output );
+	}
+
+	public function test_inner_block_data_marks_only_its_own_markup(): void {
+		$inner = parse_blocks( '<!-- wp:paragraph --><p>{otterDynamic?type=siteTitle}</p><!-- /wp:paragraph -->' )[0];
+		$block = parse_blocks( '<!-- wp:group --><div class="wp-block-group">{otterDynamic?type=siteTitle}<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --></div><!-- /wp:group -->' )[0];
+
+		$block['innerBlocks'] = array( $inner );
+		$parent               = new WP_Block( parse_blocks( '<!-- wp:group /-->' )[0] );
+		$marked               = Dynamic_Content::instance()->register_authored_block( $block, $block, $parent );
+
+		$this->assertStringNotContainsString( '{otterDynamic?', $marked['innerHTML'] );
+		$this->assertSame( array( $inner ), $marked['innerBlocks'] );
+	}
+
+	public function test_synced_pattern_inner_blocks_are_marked_once(): void {
+		$markup = '<!-- wp:paragraph --><p>{otterDynamic?type=siteTitle}</p><!-- /wp:paragraph -->';
+		for ( $depth = 0; $depth < 3; $depth++ ) {
+			$markup = '<!-- wp:group --><div class="wp-block-group">' . $markup . '</div><!-- /wp:group -->';
+		}
+		$pattern  = $this->factory()->post->create(
+			array(
+				'post_type'    => 'wp_block',
+				'post_status'  => 'publish',
+				'post_content' => wp_slash( $markup ),
+			)
+		);
+		$remarked = array();
+		$observer = static function ( array $parsed_block, array $source_block, ?WP_Block $parent_block ) use ( &$remarked ): array {
+			if ( null !== $parent_block && $parsed_block['innerBlocks'] !== $source_block['innerBlocks'] ) {
+				$remarked[] = $parsed_block['blockName'];
+			}
+			return $parsed_block;
+		};
+
+		add_filter( 'render_block_data', $observer, PHP_INT_MAX, 3 );
+		try {
+			$output = do_blocks( '<!-- wp:block {"ref":' . $pattern . '} /-->' );
+		} finally {
+			remove_filter( 'render_block_data', $observer, PHP_INT_MAX );
+		}
+
+		$this->assertSame( array(), $remarked );
+		$this->assertStringContainsString( '>Test Blog</p>', $output );
+		$this->assertStringNotContainsString( 'otterauthored', $output );
+	}
+
+	public function test_nested_query_boxes_mark_each_tree_once(): void {
+		$this->factory()->post->create_many( 2, array( 'post_status' => 'publish' ) );
+		$this->factory()->post->create_many( 2, array( 'post_type' => 'page', 'post_status' => 'publish' ) );
+		$paragraph = '<!-- wp:paragraph --><p>{otterDynamic?type=siteTitle}</p><!-- /wp:paragraph -->';
+		$inner     = '<!-- wp:atomic-wind/box {"queryPostType":"page","queryCount":2} --><div class="wp-block-atomic-wind-box">' . $paragraph . '</div><!-- /wp:atomic-wind/box -->';
+		$outer     = '<!-- wp:atomic-wind/box {"queryPostType":"post","queryCount":2} --><div class="wp-block-atomic-wind-box">' . $inner . '</div><!-- /wp:atomic-wind/box -->';
+		$trees     = 0;
+		$observer  = static function ( array $parsed_block, array $source_block, ?WP_Block $parent_block ) use ( &$trees ): array {
+			if ( null === $parent_block ) {
+				++$trees;
+			}
+			return $parsed_block;
+		};
+
+		add_filter( 'render_block_data', $observer, PHP_INT_MAX, 3 );
+		try {
+			$output = do_blocks( $outer );
+		} finally {
+			remove_filter( 'render_block_data', $observer, PHP_INT_MAX );
+		}
+
+		$this->assertSame( 1, $trees );
+		$this->assertSame( 4, substr_count( $output, '>Test Blog</p>' ) );
+	}
+
+	public function test_nested_modals_render_inner_blocks_once(): void {
+		if ( ! defined( 'OTTER_PRO_BASEFILE' ) ) {
+			require_once dirname( __DIR__ ) . '/plugins/otter-pro/otter-pro.php';
+		}
+		$registry = WP_Block_Type_Registry::get_instance();
+		$original = $registry->get_registered( 'themeisle-blocks/modal' );
+		$license  = static function (): object {
+			return (object) array( 'license' => 'valid' );
+		};
+		$renders  = 0;
+		$counter  = static function ( string $content, array $block ) use ( &$renders ): string {
+			if ( 'core/paragraph' === $block['blockName'] ) {
+				++$renders;
+			}
+			return $content;
+		};
+		$modal    = static function ( string $id, string $inner ): string {
+			return '<!-- wp:themeisle-blocks/modal {"id":"' . $id . '"} --><div id="' . $id . '" class="wp-block-themeisle-blocks-modal">' . $inner . '</div><!-- /wp:themeisle-blocks/modal -->';
+		};
+		$markup   = $modal( 'outer-modal', $modal( 'inner-modal', '<!-- wp:paragraph --><p>Modal text</p><!-- /wp:paragraph -->' ) );
+		$option   = str_replace( '-', '_', strtolower( basename( dirname( OTTER_PRO_BASEFILE ) ) ) ) . '_license_data';
+
+		if ( $original ) {
+			$registry->unregister( 'themeisle-blocks/modal' );
+		}
+		register_block_type( 'themeisle-blocks/modal', array( 'render_callback' => array( new Modal_Block(), 'render' ) ) );
+		add_filter( 'pre_option_' . $option, $license );
+		add_filter( 'render_block', $counter, 10, 2 );
+		try {
+			$output = do_blocks( $markup );
+		} finally {
+			remove_filter( 'render_block', $counter, 10 );
+			remove_filter( 'pre_option_' . $option, $license );
+			$registry->unregister( 'themeisle-blocks/modal' );
+			if ( $original ) {
+				$registry->register( $original );
+			}
+		}
+
+		$this->assertSame( 1, $renders );
+		$this->assertSame( 1, substr_count( $output, '>Modal text</p>' ) );
+		$this->assertSame( 2, substr_count( $output, 'otter-popup__modal_body' ) );
+		$this->assertStringNotContainsString( 'class="wp-block-themeisle-blocks-modal"', $output );
 	}
 
 	/**
