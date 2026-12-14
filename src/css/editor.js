@@ -18,10 +18,12 @@ import {
 
 import { select } from '@wordpress/data';
 
-let inputTimeout = null;
-
 window.otterCSSLintIgnored = [];
 
+/**
+ * @typedef {{ customCSS?: string, className?: string, hasCustomCSS?: boolean }} CSSAttributes
+ * @param {{ attributes: CSSAttributes, setAttributes: (attributes: Partial<CSSAttributes>) => void, clientId: string }} props Editor props.
+ */
 const CSSEditor = ({
 	attributes,
 	setAttributes,
@@ -29,10 +31,10 @@ const CSSEditor = ({
 }) => {
 	const editorRef = useRef( null );
 	const editorContainerRef = useRef( null );
+	const checkInputRef = useRef( null );
 	const [ errors, setErrors ] = useState([]);
-	const [ editorValue, setEditorValue ] = useState( null );
 
-	const getClassName = () => {
+	const getClassName = editorValue => {
 		
 		// remove the ticss class if custom CSS is empty.
 		if ( editorValue?.replace( /\s+/g, '' ) === ( 'selector {\n}\n' ).replace( /\s+/g, '' ) ) {
@@ -53,6 +55,8 @@ const CSSEditor = ({
 	};
 
 	const checkInput = ( editor, ignoreErrors = false ) => {
+		// Refresh annotations before reading them; CodeMirror normally debounces linting.
+		editor.performLint();
 		let editorErrors = editor?.state?.lint?.marked?.filter( ({ __annotation }) => 'error' === __annotation?.severity )?.map( ({ __annotation }) => __annotation?.message );
 
 		if ( ignoreErrors && 0 < editorErrors?.length ) {
@@ -66,8 +70,27 @@ const CSSEditor = ({
 			return;
 		}
 
-		setEditorValue( editor?.getValue() );
+		const editorValue = editor.getValue();
+		const regex = new RegExp( 'selector', 'g' );
+		const className = getClassName( editorValue );
+		const customClass = className?.split( ' ' ).find( i => i.includes( 'ticss' ) );
+		const customCSS = customClass ? editorValue.replace( regex, `.${ customClass }` ) : editorValue;
+
+		if ( ( 'selector {\n}\n' ).replace( /\s+/g, '' ) === customCSS.replace( /\s+/g, '' ) ) {
+			setAttributes({
+				customCSS: undefined,
+				className
+			});
+		} else if ( customCSS ) {
+			setAttributes({
+				customCSS,
+				hasCustomCSS: true,
+				className
+			});
+		}
 	};
+
+	checkInputRef.current = checkInput;
 
 	useEffect( () => {
 		const classes = attributes.customCSS && attributes.className?.includes( 'ticss-' ) ? attributes.className.split( ' ' ).find( i => i.includes( 'ticss' ) ) : null;
@@ -107,17 +130,12 @@ const CSSEditor = ({
 
 		const onChange = () => {
 			window?.oTrk?.add({ feature: 'custom-css', featureComponent: 'used' });
-			clearTimeout( inputTimeout );
-			inputTimeout = setTimeout( () => {
-				checkInput( editorRef.current );
-			}, 500 );
+			checkInputRef.current( editorRef.current );
 		};
 
 		editorRef.current.on( 'change', onChange );
 
 		return () => {
-			clearTimeout( inputTimeout );
-
 			if ( editorRef.current ) {
 				editorRef.current.off( 'change', onChange );
 
@@ -132,27 +150,6 @@ const CSSEditor = ({
 			}
 		};
 	}, []);
-
-	useEffect( () => {
-		const regex = new RegExp( 'selector', 'g' );
-		const className = getClassName();
-
-		const customClass = className?.split( ' ' ).find( i => i.includes( 'ticss' ) );
-		const customCSS = customClass ? editorValue?.replace( regex, `.${ customClass }` ) : editorValue;
-
-		if ( ( 'selector {\n}\n' ).replace( /\s+/g, '' ) === customCSS?.replace( /\s+/g, '' ) ) {
-			setAttributes({
-				customCSS: undefined,
-				className
-			});
-		} else if ( customCSS ) {
-			setAttributes({
-				customCSS,
-				hasCustomCSS: true,
-				className
-			});
-		}
-	}, [ editorValue ]);
 
 	return (
 		<Fragment>
