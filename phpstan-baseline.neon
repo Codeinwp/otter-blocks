@@ -2935,12 +2935,6 @@ parameters:
 			path: plugins/otter-pro/inc/render/class-modal-block.php
 
 		-
-			rawMessage: 'Method ThemeIsle\OtterPro\Render\Modal_Block::render() has parameter $content with no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: plugins/otter-pro/inc/render/class-modal-block.php
-
-		-
 			rawMessage: 'Method ThemeIsle\OtterPro\Render\Review_Comparison_Block::get_overall_ratings() has parameter $features with no value type specified in iterable type array.'
 			identifier: missingType.iterableValue
 			count: 1
