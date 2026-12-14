@@ -944,6 +944,47 @@ class Test_Render_Escaping extends WP_UnitTestCase {
 		$this->assertStringContainsString( '>Test Blog<', $output );
 	}
 
+	public function test_saved_navigation_submenu_label_markers_still_resolve(): void {
+		$menu = $this->factory()->post->create(
+			array(
+				'post_type'    => 'wp_navigation',
+				'post_status'  => 'publish',
+				'post_content' => '<!-- wp:navigation-submenu {"label":"Parent","url":"https://example.org/","kind":"custom"} -->'
+					. '<!-- wp:navigation-link {"label":"{otterDynamic?type=siteTitle}","url":"https://example.org/child","kind":"custom"} /-->'
+					. '<!-- /wp:navigation-submenu -->',
+			)
+		);
+
+		$output = do_blocks( '<!-- wp:navigation {"ref":' . $menu . '} /-->' );
+
+		$this->assertStringContainsString( '>Test Blog<', $output );
+		$this->assertStringNotContainsString( 'otterDynamic', $output );
+	}
+
+	public function test_inner_block_data_marks_only_its_own_markup(): void {
+		$inner = parse_blocks( '<!-- wp:paragraph --><p>{otterDynamic?type=siteTitle}</p><!-- /wp:paragraph -->' )[0];
+		$block = parse_blocks( '<!-- wp:group --><div class="wp-block-group">{otterDynamic?type=siteTitle}<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --></div><!-- /wp:group -->' )[0];
+
+		$block['innerBlocks'] = array( $inner );
+		$parent               = new WP_Block( parse_blocks( '<!-- wp:group /-->' )[0] );
+		$marked               = Dynamic_Content::instance()->register_authored_block( $block, $block, $parent );
+
+		$this->assertStringNotContainsString( '{otterDynamic?', $marked['innerHTML'] );
+		$this->assertSame( array( $inner ), $marked['innerBlocks'] );
+	}
+
+	public function test_deeply_nested_authored_markers_still_resolve(): void {
+		$markup = '<!-- wp:paragraph --><p>{otterDynamic?type=siteTitle}</p><!-- /wp:paragraph -->';
+		for ( $depth = 0; $depth < 8; $depth++ ) {
+			$markup = '<!-- wp:group --><div class="wp-block-group">' . $markup . '</div><!-- /wp:group -->';
+		}
+
+		$output = do_blocks( $markup );
+
+		$this->assertStringContainsString( '>Test Blog</p>', $output );
+		$this->assertStringNotContainsString( 'otterauthored', $output );
+	}
+
 	/**
 	 * Blocks bound to post meta, with or without the same marker written into the block, the binding value filter
 	 * (missing before WordPress 6.7), or a carriage return the HTML API normalizes.
