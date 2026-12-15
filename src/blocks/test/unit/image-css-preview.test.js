@@ -20,6 +20,7 @@ jest.mock( '../../helpers/icons', () => ({}) );
 jest.mock( '../../helpers/block-utility', () => ({
 	blockInit: () => () => {},
 	getDefaultValueByField: () => undefined,
+	useTabSwitch: () => [ 'style', () => {} ],
 	useCSSNode: () => [ 'preview', () => {} ]
 }) );
 jest.mock( '../../helpers/utility-hooks', () => ({
@@ -43,10 +44,13 @@ jest.mock( '@wordpress/data', () => ({
 }) );
 jest.mock( '@wordpress/block-editor', () => ({
 	InnerBlocks: () => null,
+	InspectorControls: () => null,
 	RichText: () => null,
 	useBlockProps: props => props
 }) );
-jest.mock( '@wordpress/components', () => ({ Button: () => null }) );
+jest.mock( '@wordpress/components', () => new Proxy({}, { get: () => () => null }) );
+jest.mock( '../../components/index.js', () => new Proxy({}, { get: () => () => null }) );
+jest.mock( '../../blocks/section/components/layout-control/index.js', () => () => null );
 
 it.each([
 	[ 'Section', Section, 'backgroundImage', 'backgroundType', 'backgroundImage' ],
@@ -79,4 +83,31 @@ it.each([
 	visit( tree );
 	expect( values.join( '\n' ) ).toContain( url );
 	expect( JSON.stringify( attributes ) ).toBe( originalAttributes );
+});
+
+it.each([
+	[ 'Section', 'columns', 'backgroundImage', 'backgroundType' ],
+	[ 'Section overlay', 'columns', 'backgroundOverlayImage', 'backgroundOverlayType' ],
+	[ 'Column', 'column', 'backgroundImage', 'backgroundType' ],
+	[ 'Column overlay', 'column', 'backgroundOverlayImage', 'backgroundOverlayType' ]
+])( '%s swatch shows saved image URLs with decoded query strings', ( label, block, imageAttribute, typeAttribute ) => {
+	const Inspector = jest.requireActual( `../../blocks/section/${ block }/inspector` ).default;
+	const attributes = {
+		id: 'image-swatch',
+		[imageAttribute]: { url: 'https://cdn.example/a.jpg?w=1&amp;h=2&amp;q=&quot;x\\' },
+		[typeAttribute]: 'image'
+	};
+	const tree = Inspector({ attributes, setAttributes: jest.fn(), getValue: () => undefined, updateColumnsWidth: jest.fn(), changeColumnsNumbers: jest.fn() });
+	const indicators = [];
+	const visit = element => {
+		if ( ! isValidElement( element ) ) {
+			return;
+		}
+		if ( element.props.indicator ) {
+			indicators.push( element.props.indicator );
+		}
+		Children.forEach( element.props.children, visit );
+	};
+	visit( tree );
+	expect( indicators ).toContain( 'url( "https://cdn.example/a.jpg?w=1&h=2&q=\\"x\\\\" )' );
 });

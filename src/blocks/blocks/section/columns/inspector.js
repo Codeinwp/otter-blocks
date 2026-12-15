@@ -38,6 +38,7 @@ import LayoutControl from './../components/layout-control/index.js';
 import metadata from './block.json';
 
 import {
+	getBackgroundIndicator,
 	isNullObject,
 	removeBoxDefaultValues
 } from '../../../helpers/helper-functions.js';
@@ -486,18 +487,6 @@ const Inspector = ({
 		} else if ( 'Mobile' === type ) {
 			setAttributes({ reverseColumnsMobile: value });
 		}
-	};
-
-	const getBackgroundIndicator = ( type, color, image, gradient ) => {
-		if ( 'color' === type && color ) {
-			return color;
-		} else if ( 'image' === type && image ) {
-			return `url( ${ image } )`;
-		} else if ( 'gradient' === type && gradient ) {
-			return gradient;
-		}
-
-		return undefined;
 	};
 
 	return (
