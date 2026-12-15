@@ -47,3 +47,28 @@ it( 'preserves explicitly encoded literal entities in the preview', () => {
 		style.remove();
 	}
 });
+
+it( 'adds custom CSS to the editor canvas and again after the canvas reloads', () => {
+	const css = '.ticss-canvas p { color: red; }';
+	const canvas = document.createElement( 'iframe' );
+	canvas.setAttribute( 'name', 'editor-canvas' );
+	document.body.appendChild( canvas );
+	select.mockImplementation( store => 'core/block-editor' === store ? {
+		getBlocks: () => [{ name: 'core/group', attributes: { hasCustomCSS: true, customCSS: css }, innerBlocks: [] }]
+	} : {
+		getEntityRecords: () => []
+	} );
+
+	try {
+		onDeselect();
+		const getStyle = () => canvas.contentDocument.head.querySelector( '#o-css-editor-styles' );
+		expect( getStyle().textContent ).toBe( `${ css }\n` );
+
+		getStyle().remove();
+		canvas.dispatchEvent( new Event( 'load' ) );
+		expect( getStyle().textContent ).toBe( `${ css }\n` );
+		expect( document.head.querySelector( '#o-css-editor-styles' ) ).toBeNull();
+	} finally {
+		canvas.remove();
+	}
+});

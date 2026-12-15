@@ -17,25 +17,20 @@ import {
 
 import { decodeCustomCSS } from './utils';
 
-let isInitialCall = true;
+const canvasesWithListener = new WeakSet();
+let currentStyle = '';
 
 const addStyle = style => {
-	const iFrame = window.parent.document.querySelector( 'iframe[name="editor-canvas"]' )?.contentWindow;
+	currentStyle = style;
+	const canvas = window.parent.document.querySelector( 'iframe[name="editor-canvas"]' );
 
-	if ( isInitialCall && iFrame ) {
-		iFrame.addEventListener( 'DOMContentLoaded', function() {
-			setTimeout( () => {
-
-				// A small delay for the iFrame to properly initialize.
-				addStyle( style );
-			}, 500 );
-		});
-
-		isInitialCall = false;
-		return;
+	// The canvas swaps in a new document whenever it (re)loads, dropping the injected style.
+	if ( canvas && ! canvasesWithListener.has( canvas ) ) {
+		canvasesWithListener.add( canvas );
+		canvas.addEventListener( 'load', () => addStyle( currentStyle ) );
 	}
 
-	const anchor = iFrame?.document.head || document.head;
+	const anchor = canvas?.contentDocument?.head || document.head;
 	let element = anchor.querySelector( '#o-css-editor-styles' );
 
 	if ( null === element ) {
