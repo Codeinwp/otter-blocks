@@ -7,6 +7,8 @@
 
 use ThemeIsle\GutenbergBlocks\Blocks_CSS;
 use ThemeIsle\GutenbergBlocks\CSS\Block_Frontend;
+use ThemeIsle\GutenbergBlocks\CSS\CSS_Handler;
+use ThemeIsle\GutenbergBlocks\Registration;
 
 /**
  * Blocks CSS running as the standalone plugin (without Otter).
@@ -107,6 +109,132 @@ class Test_Blocks_CSS extends WP_UnitTestCase {
 		ob_start();
 		$blocks_css->render_server_side_css();
 		return ob_get_clean();
+	}
+
+	/**
+	 * Saved child combinators work in both frontend CSS pipelines.
+	 *
+	 * @dataProvider css_output_paths
+	 * @param string $path CSS output path.
+	 * @param bool   $encoded Whether the editor encoded the CSS.
+	 */
+	public function test_saved_child_combinators_are_restored( $path, $encoded ) {
+		$previous_user = get_current_user_id();
+		$css           = '.ticss-saved > p { color: red; } .ticss-saved a[href*="?a=1&b=2"] { color: blue; } .ticss-saved::before { content: "Tom & Jerry"; }';
+
+		try {
+			foreach ( array( 'author', 'administrator' ) as $role ) {
+				$user_id = self::factory()->user->create( array( 'role' => $role ) );
+				wp_set_current_user( $user_id );
+				kses_init();
+
+				$attrs = array(
+					'hasCustomCSS' => true,
+					'customCSS'    => $encoded ? rawurlencode( $css ) : $css,
+					'className'    => 'ticss-saved',
+				);
+				if ( $encoded ) {
+					$attrs['customCSSEncoding'] = 'uri';
+				}
+				$content = '<!-- wp:group ' . wp_json_encode( $attrs ) . ' --><div class="wp-block-group ticss-saved"><!-- wp:paragraph --><p>Text</p><!-- /wp:paragraph --></div><!-- /wp:group -->';
+				$post_id = wp_insert_post(
+					wp_slash(
+						array(
+							'post_content' => $content,
+							'post_status'  => 'publish',
+							'post_author'  => $user_id,
+						)
+					)
+				);
+				$blocks = parse_blocks( get_post_field( 'post_content', $post_id ) );
+
+				if ( 'standalone' === $path ) {
+					$this->go_to( get_permalink( $post_id ) );
+					$output = $this->render( new Blocks_CSS_Standalone_Stub() );
+				} else {
+					$output = apply_filters( 'otter_blocks_css', $blocks[0] );
+				}
+
+				$this->assertStringContainsString( $css, $output, $role . ': ' . $path );
+			}
+		} finally {
+			wp_set_current_user( $previous_user );
+			kses_init();
+		}
+	}
+
+	/**
+	 * CSS output paths.
+	 *
+	 * @return array<string, array{string, bool}>
+	 */
+	public function css_output_paths() {
+		return array(
+			'standalone'        => array( 'standalone', true ),
+			'otter'             => array( 'otter', true ),
+			'legacy standalone' => array( 'standalone', false ),
+			'legacy otter'      => array( 'otter', false ),
+		);
+	}
+
+	/**
+	 * Explicitly encoded CSS preserves literal entities even after compression.
+	 */
+	public function test_unfiltered_css_preserves_literal_entities() {
+		global $wp_filesystem;
+
+		$widget_path   = null;
+		$widget_used   = Registration::$widget_used;
+		$previous_user = get_current_user_id();
+		$user_id       = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $user_id );
+		kses_init();
+
+		$css   = '.ticss-literal::after { content: "&gt; &lt; &amp; &#60; <"; }';
+		$attrs = array(
+			'hasCustomCSS'      => true,
+			'customCSS'         => rawurlencode( $css ),
+			'customCSSEncoding' => 'uri',
+			'className'        => 'ticss-literal',
+		);
+		$post_id = self::factory()->post->create(
+			array(
+				'post_content' => '<!-- wp:paragraph ' . wp_json_encode( $attrs ) . ' --><p class="ticss-literal">Text</p><!-- /wp:paragraph -->',
+				'post_author'  => $user_id,
+				'post_status'  => 'publish',
+			)
+		);
+		try {
+			$block = parse_blocks( get_post_field( 'post_content', $post_id ) )[0];
+			$this->assertSame( str_replace( '<', '\\3c ', $css ), apply_filters( 'otter_blocks_css', $block ) );
+			$this->assertStringContainsString( str_replace( '<', '\\3c ', $css ), Block_Frontend::instance()->get_page_css_meta( $post_id ) );
+			CSS_Handler::save_css_file( $post_id, apply_filters( 'otter_blocks_css', $block, true ) );
+			$output = get_post_meta( $post_id, '_themeisle_gutenberg_block_styles', true );
+			$this->assertStringContainsString( '&gt; &lt; &amp; &#60;', $output );
+			$this->assertStringNotContainsString( '<', $output );
+			$this->assertStringContainsString( '\\3c ', $output );
+
+			update_option( 'widget_block', array( 7 => array( 'content' => get_post_field( 'post_content', $post_id ) ) ) );
+			Registration::$widget_used = array( 'block-7' );
+			CSS_Handler::save_widgets_styles();
+			$widget_file = get_option( 'themeisle_blocks_widgets_css_file' );
+			if ( $widget_file ) {
+				$widget_path = wp_upload_dir( null, false )['basedir'] . '/themeisle-gutenberg/' . $widget_file . '.css';
+			}
+			$widget_css = get_option( 'themeisle_blocks_widgets_css' );
+			$this->assertStringContainsString( '&gt; &lt; &amp; &#60;', $widget_css );
+			$this->assertStringContainsString( '\\3c ', $widget_css );
+			$this->assertStringNotContainsString( '\\\\3c ', $widget_css );
+			$this->assertStringNotContainsString( '<', $widget_css );
+		} finally {
+			CSS_Handler::delete_css_file( $post_id );
+			if ( $widget_path ) {
+				$wp_filesystem->delete( $widget_path );
+			}
+			Registration::$widget_used = $widget_used;
+			wp_set_current_user( $previous_user );
+			kses_init();
+		}
 	}
 
 	/**

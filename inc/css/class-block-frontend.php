@@ -442,7 +442,7 @@ class Block_Frontend extends Base_CSS {
 
 			// Not saved or invalidated; reusable-block meta must not mask the post's own blocks.
 			if ( empty( $own_style ) ) {
-				$own_style = stripslashes( $this->cycle_through_static_blocks( $blocks, boolval( preg_match( '/\banimated\b/', $content ) ) ) );
+				$own_style = $this->cycle_through_static_blocks( $blocks, boolval( preg_match( '/\banimated\b/', $content ) ) );
 			}
 
 			$style .= $own_style;
@@ -518,7 +518,7 @@ class Block_Frontend extends Base_CSS {
 
 		$css = $this->cycle_through_blocks( $blocks, $animations );
 
-		return stripslashes( $css );
+		return $css;
 	}
 
 	/**

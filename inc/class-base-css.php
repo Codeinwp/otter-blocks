@@ -457,31 +457,38 @@ class Base_CSS {
 	/**
 	 * Cycle thorugh Static Blocks
 	 *
-	 * @param array $blocks List of blocks.
-	 * @param bool  $animations To check for animations or not.
+	 * @param array<int, array<string, mixed>> $blocks List of blocks.
+	 * @param bool                             $animations To check for animations or not.
+	 * @param bool|null                        $for_stylesheet Whether CSS will be compressed; null uses the collector's output context.
 	 *
 	 * @return string Style.
 	 * @since   1.3.0
 	 * @access  public
 	 */
-	public function cycle_through_static_blocks( $blocks, $animations = true ) {
-		$style = '';
+	public function cycle_through_static_blocks( $blocks, $animations = true, $for_stylesheet = null ) {
+		$style          = '';
+		$for_stylesheet = null === $for_stylesheet ? $this instanceof CSS\CSS_Handler : $for_stylesheet;
 
 		foreach ( $blocks as $block ) {
 			$renderers = $this->get_blocks_instances_for( isset( $block['blockName'] ) ? $block['blockName'] : null );
 
 			foreach ( $renderers as $path ) {
-				$style .= $this->run_renderer( $path, 'render_css', array( $block ) );
+				// KSES stores an Author's attribute `&` as `&amp;`.
+				$block_style = html_entity_decode( (string) $this->run_renderer( $path, 'render_css', array( $block ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+				$block_style = CSS\CSS_Handler::escape_style_contents( $block_style );
+				$block_style = str_replace( '<', '\\3c ', $block_style );
+				// The compressor decodes HTML once more after sanitization.
+				$style .= $for_stylesheet ? str_replace( '&', '&amp;', $block_style ) : $block_style;
 			}
 
-			$custom_css = apply_filters( 'otter_blocks_css', $block );
+			$custom_css = apply_filters( 'otter_blocks_css', $block, $for_stylesheet );
 
 			if ( is_string( $custom_css ) ) {
 				$style .= $custom_css;
 			}
 
 			if ( isset( $block['innerBlocks'] ) && ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ) {
-				$style .= $this->cycle_through_static_blocks( $block['innerBlocks'], false );
+				$style .= $this->cycle_through_static_blocks( $block['innerBlocks'], false, $for_stylesheet );
 			}
 		}
 
