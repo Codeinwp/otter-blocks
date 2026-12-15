@@ -32,7 +32,7 @@ class Blocks_CSS {
 		add_action( 'enqueue_block_editor_assets', array( $this, 'enqueue_editor_assets' ), 1 );
 		add_action( 'wp_head', array( $this, 'render_server_side_css' ) );
 		add_action( 'wp_loaded', array( $this, 'add_attributes_to_blocks' ) );
-		add_filter( 'otter_blocks_css', array( $this, 'add_css_to_otter' ) );
+		add_filter( 'otter_blocks_css', array( $this, 'add_css_to_otter' ), 10, 2 );
 	}
 
 	/**
@@ -275,8 +275,7 @@ class Blocks_CSS {
 	}
 
 	/**
-	 * Adds the `hasCustomCSS` and `customCSS` attributes to all blocks, to avoid `Invalid parameter(s): attributes`
-	 * error in Gutenberg.
+	 * Register custom CSS storage attributes for block validation.
 	 *
 	 * @since   1.0.3
 	 * @access  public
@@ -290,9 +289,13 @@ class Blocks_CSS {
 				'default' => false,
 			);
 
-			$block->attributes['customCSS'] = array(
+			$block->attributes['customCSS']         = array(
 				'type'    => 'string',
 				'default' => '',
+			);
+			$block->attributes['customCSSEncoding'] = array(
+				'type' => 'string',
+				'enum' => array( 'uri' ),
 			);
 		}
 	}
@@ -301,13 +304,14 @@ class Blocks_CSS {
 	 * Append Block CSS to Otter's CSS file.
 	 *
 	 * @param array<string, mixed> $block Parsed block with unvalidated attributes.
+	 * @param bool                 $for_stylesheet Whether CSS will pass through Otter's stylesheet compressor.
 	 *
 	 * @return string
 	 *
 	 * @since   1.1.4
 	 * @access  public
 	 */
-	public function add_css_to_otter( $block ) {
+	public function add_css_to_otter( $block, $for_stylesheet = false ) {
 		$style = '';
 		if ( isset( $block['attrs'] ) ) {
 			if ( isset( $block['attrs']['hasCustomCSS'] ) && isset( $block['attrs']['customCSS'] ) ) {
@@ -315,8 +319,16 @@ class Blocks_CSS {
 			}
 		}
 
-		// Restore KSES-encoded combinators without decoding HTML opening delimiters.
-		return str_replace( '&gt;', '>', $style );
+		$encoding = isset( $block['attrs']['customCSSEncoding'] ) ? $block['attrs']['customCSSEncoding'] : '';
+		$style    = 'uri' === $encoding ? rawurldecode( $style ) : html_entity_decode( $style, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$style    = str_replace( '<', '\\3c ', $style );
+
+		if ( $for_stylesheet ) {
+			// The compressor decodes HTML once more after sanitization.
+			$style = str_replace( '&', '&amp;', $style );
+		}
+
+		return $style;
 	}
 
 	/**

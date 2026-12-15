@@ -18,12 +18,12 @@ import {
 
 import { select } from '@wordpress/data';
 
-import { restoreChildCombinators } from './utils';
+import { decodeCustomCSS } from './utils';
 
 window.otterCSSLintIgnored = [];
 
 /**
- * @typedef {{ customCSS?: string, className?: string, hasCustomCSS?: boolean }} CSSAttributes
+ * @typedef {{ customCSS?: string, customCSSEncoding?: 'uri', className?: string, hasCustomCSS?: boolean }} CSSAttributes
  * @param {{ attributes: CSSAttributes, setAttributes: (attributes: Partial<CSSAttributes>) => void, clientId: string }} props Editor props.
  */
 const CSSEditor = ({
@@ -34,6 +34,7 @@ const CSSEditor = ({
 	const editorRef = useRef( null );
 	const editorContainerRef = useRef( null );
 	const checkInputRef = useRef( null );
+	const initialAttributesRef = useRef( attributes );
 	const [ errors, setErrors ] = useState([]);
 
 	const getClassName = editorValue => {
@@ -81,11 +82,13 @@ const CSSEditor = ({
 		if ( ( 'selector {\n}\n' ).replace( /\s+/g, '' ) === customCSS.replace( /\s+/g, '' ) ) {
 			setAttributes({
 				customCSS: undefined,
+				customCSSEncoding: undefined,
 				className
 			});
 		} else if ( customCSS ) {
 			setAttributes({
-				customCSS,
+				customCSS: encodeURIComponent( customCSS ),
+				customCSSEncoding: 'uri',
 				hasCustomCSS: true,
 				className
 			});
@@ -95,12 +98,13 @@ const CSSEditor = ({
 	checkInputRef.current = checkInput;
 
 	useEffect( () => {
-		const classes = attributes.customCSS && attributes.className?.includes( 'ticss-' ) ? attributes.className.split( ' ' ).find( i => i.includes( 'ticss' ) ) : null;
+		const initialAttributes = initialAttributesRef.current;
+		const classes = initialAttributes.customCSS && initialAttributes.className?.includes( 'ticss-' ) ? initialAttributes.className.split( ' ' ).find( i => i.includes( 'ticss' ) ) : null;
 		let initialValue = 'selector {\n}\n';
 
-		if ( attributes.customCSS ) {
+		if ( initialAttributes.customCSS ) {
 			const regex = new RegExp( '.' + classes, 'g' );
-			initialValue = restoreChildCombinators( attributes.customCSS ).replace( regex, 'selector' );
+			initialValue = decodeCustomCSS( initialAttributes.customCSS, initialAttributes.customCSSEncoding ).replace( regex, 'selector' );
 		}
 
 		const container = editorContainerRef.current;

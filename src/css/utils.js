@@ -1,7 +1,23 @@
+import { decodeEntities } from '@wordpress/html-entities';
+
 /**
- * Restore KSES-encoded combinators without decoding HTML opening delimiters.
+ * Decode saved CSS while keeping HTML opening delimiters in CSS escape form.
  *
- * @param {string} css Custom CSS.
- * @return {string} Custom CSS with literal greater-than characters.
+ * @param {string}            css      Custom CSS.
+ * @param {'uri' | undefined} encoding Storage encoding; unset for legacy HTML entities.
+ * @return {string} CSS safe for style text.
  */
-export const restoreChildCombinators = css => css.replace( /&gt;/g, '>' );
+export const decodeCustomCSS = ( css, encoding ) => {
+	let decoded;
+	if ( 'uri' === encoding ) {
+		try {
+			decoded = decodeURIComponent( css );
+		} catch {
+			decoded = css;
+		}
+	} else {
+		decoded = decodeEntities( css );
+	}
+
+	return decoded.replace( /</g, '\\3c ' );
+};

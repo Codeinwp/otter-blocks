@@ -37,12 +37,6 @@ parameters:
 			path: inc/class-base-css.php
 
 		-
-			rawMessage: 'Method ThemeIsle\GutenbergBlocks\Base_CSS::cycle_through_static_blocks() has parameter $blocks with no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: inc/class-base-css.php
-
-		-
 			rawMessage: 'Method ThemeIsle\GutenbergBlocks\Base_CSS::get_animation_classes() has parameter $blocks with no value type specified in iterable type array.'
 			identifier: missingType.iterableValue
 			count: 1

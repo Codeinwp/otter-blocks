@@ -5,10 +5,10 @@ jest.mock( '@wordpress/data', () => ({ select: jest.fn(), subscribe: jest.fn() }
 jest.mock( '@wordpress/blocks', () => ({ parse: jest.fn() }) );
 
 it( 'restores saved child combinators in nested block previews', () => {
-	const css = '.ticss-saved > p { color: red; } .ticss-saved::before { content: "&lt;tag>&amp;&quot;"; }';
+	const css = '.ticss-saved > p { color: red; } .ticss-saved::before { content: "Tom & Jerry"; }';
 	const block = {
 		name: 'core/group',
-		attributes: { hasCustomCSS: true, customCSS: css.replace( />/g, '&gt;' ) },
+		attributes: { hasCustomCSS: true, customCSS: css.replace( /&/g, '&amp;' ).replace( />/g, '&gt;' ) },
 		innerBlocks: []
 	};
 	select.mockImplementation( store => 'core/block-editor' === store ? {
@@ -25,6 +25,24 @@ it( 'restores saved child combinators in nested block previews', () => {
 	const style = document.head.querySelector( '#o-css-editor-styles' );
 	try {
 		expect( style.textContent ).toBe( `${ css }\n${ css }\n` );
+	} finally {
+		style.remove();
+	}
+});
+
+it( 'preserves explicitly encoded literal entities in the preview', () => {
+	const css = '.ticss-literal::after { content: "&gt; &amp; &lt; <"; }';
+	select.mockImplementation( store => 'core/block-editor' === store ? {
+		getBlocks: () => [{
+			name: 'core/group',
+			attributes: { hasCustomCSS: true, customCSS: encodeURIComponent( css ), customCSSEncoding: 'uri' },
+			innerBlocks: []
+		}]
+	} : { getEntityRecords: () => [] } );
+	onDeselect();
+	const style = document.head.querySelector( '#o-css-editor-styles' );
+	try {
+		expect( style.textContent ).toBe( `${ css.replace( /</g, '\\3c ' ) }\n` );
 	} finally {
 		style.remove();
 	}

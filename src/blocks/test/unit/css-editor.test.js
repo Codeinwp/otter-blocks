@@ -8,6 +8,8 @@ jest.mock( '@wordpress/components', () => ({
 }) );
 jest.mock( '@wordpress/data', () => ({ select: () => undefined }) );
 
+const savedCSS = css => ({ customCSS: encodeURIComponent( css ), customCSSEncoding: 'uri' });
+
 describe( 'Custom CSS persistence', () => {
 	let roots;
 	let editors;
@@ -72,14 +74,32 @@ describe( 'Custom CSS persistence', () => {
 
 	it( 'restores saved child combinators when reopening and editing CSS', () => {
 		const { editor, setAttributes } = mountEditor({
-			customCSS: '.ticss-12345678 &gt; p { color: red; }',
+			customCSS: encodeURIComponent( '.ticss-12345678 > p { color: red; }' ),
+			customCSSEncoding: 'uri',
 			className: 'ticss-12345678',
 			hasCustomCSS: true
 		});
 		expect( editor.getValue() ).toBe( 'selector > p { color: red; }' );
 		act( () => editor.setValue( editor.getValue().replace( 'red', 'blue' ) ) );
 		expect( setAttributes ).toHaveBeenLastCalledWith( expect.objectContaining({
-			customCSS: '.ticss-12345678 > p { color: blue; }'
+			customCSS: encodeURIComponent( '.ticss-12345678 > p { color: blue; }' ),
+			customCSSEncoding: 'uri'
+		}) );
+	});
+
+	it( 'keeps intentionally typed entities when reopening and saving unfiltered CSS', () => {
+		const css = '.ticss-12345678::after { content: "&gt; &amp; &lt;"; }';
+		const { editor, setAttributes } = mountEditor({
+			customCSS: encodeURIComponent( css ),
+			customCSSEncoding: 'uri',
+			className: 'ticss-12345678',
+			hasCustomCSS: true
+		});
+		expect( editor.getValue() ).toBe( 'selector::after { content: "&gt; &amp; &lt;"; }' );
+		act( () => editor.setValue( editor.getValue() ) );
+		expect( setAttributes ).toHaveBeenLastCalledWith( expect.objectContaining({
+			customCSS: encodeURIComponent( css ),
+			customCSSEncoding: 'uri'
 		}) );
 	});
 
@@ -91,7 +111,7 @@ describe( 'Custom CSS persistence', () => {
 		act( () => editor.setValue( 'selector { color: red; }' ) );
 		act( () => root.unmount() );
 		expect( setAttributes ).toHaveBeenLastCalledWith({
-			customCSS: '.ticss-12345678 { color: red; }',
+			...savedCSS( '.ticss-12345678 { color: red; }' ),
 			hasCustomCSS: true,
 			className: 'ticss-12345678'
 		});
@@ -104,7 +124,7 @@ describe( 'Custom CSS persistence', () => {
 		render({ className: 'gallery-layout ticss-existing' });
 		act( () => editor.setValue( 'selector { color: red; }' ) );
 		expect( setAttributes ).toHaveBeenLastCalledWith({
-			customCSS: '.ticss-existing { color: red; }',
+			...savedCSS( '.ticss-existing { color: red; }' ),
 			hasCustomCSS: true,
 			className: 'gallery-layout ticss-existing'
 		});
@@ -119,8 +139,8 @@ describe( 'Custom CSS persistence', () => {
 			first.root.unmount();
 			second.root.unmount();
 		});
-		expect( first.setAttributes ).toHaveBeenLastCalledWith( expect.objectContaining({ customCSS: '.ticss-12345678 { color: red; }' }) );
-		expect( second.setAttributes ).toHaveBeenLastCalledWith( expect.objectContaining({ customCSS: '.ticss-abcdefgh { color: blue; }' }) );
+		expect( first.setAttributes ).toHaveBeenLastCalledWith( expect.objectContaining( savedCSS( '.ticss-12345678 { color: red; }' ) ) );
+		expect( second.setAttributes ).toHaveBeenLastCalledWith( expect.objectContaining( savedCSS( '.ticss-abcdefgh { color: blue; }' ) ) );
 	});
 
 	it( 'clears CSS without losing unrelated classes on immediate deselection', () => {
@@ -131,27 +151,27 @@ describe( 'Custom CSS persistence', () => {
 		});
 		act( () => editor.setValue( 'selector {\n}\n' ) );
 		act( () => root.unmount() );
-		expect( setAttributes ).toHaveBeenLastCalledWith({ customCSS: undefined, className: 'gallery-layout' });
+		expect( setAttributes ).toHaveBeenLastCalledWith({ customCSS: undefined, customCSSEncoding: undefined, className: 'gallery-layout' });
 	});
 
 	it( 'validates the current text before retaining a rapid edit and allows Override', () => {
 		const { editor, setAttributes, container } = mountEditor();
 		act( () => editor.setValue( 'selector { color: red; }' ) );
-		expect( setAttributes ).toHaveBeenLastCalledWith( expect.objectContaining({ customCSS: '.ticss-12345678 { color: red; }' }) );
+		expect( setAttributes ).toHaveBeenLastCalledWith( expect.objectContaining( savedCSS( '.ticss-12345678 { color: red; }' ) ) );
 		setAttributes.mockClear();
 		act( () => editor.setValue( 'selector { invalid }' ) );
 		expect( setAttributes ).not.toHaveBeenCalled();
 		act( () => container.querySelector( 'button' ).click() );
-		expect( setAttributes ).toHaveBeenLastCalledWith( expect.objectContaining({ customCSS: '.ticss-12345678 { invalid }' }) );
+		expect( setAttributes ).toHaveBeenLastCalledWith( expect.objectContaining( savedCSS( '.ticss-12345678 { invalid }' ) ) );
 		setAttributes.mockClear();
 		act( () => editor.setValue( 'selector { color: blue; }' ) );
-		expect( setAttributes ).toHaveBeenLastCalledWith( expect.objectContaining({ customCSS: '.ticss-12345678 { color: blue; }' }) );
+		expect( setAttributes ).toHaveBeenLastCalledWith( expect.objectContaining( savedCSS( '.ticss-12345678 { color: blue; }' ) ) );
 	});
 
 	it( 'does not restore a rapid edit after the tool is explicitly reset', () => {
 		const { editor, render, root, setAttributes } = mountEditor();
 		act( () => editor.setValue( 'selector { color: red; }' ) );
-		expect( setAttributes ).toHaveBeenLastCalledWith( expect.objectContaining({ customCSS: '.ticss-12345678 { color: red; }' }) );
+		expect( setAttributes ).toHaveBeenLastCalledWith( expect.objectContaining( savedCSS( '.ticss-12345678 { color: red; }' ) ) );
 		setAttributes.mockClear();
 		render({ customCSS: undefined, hasCustomCSS: false });
 		act( () => root.unmount() );

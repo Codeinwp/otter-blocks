@@ -15,7 +15,7 @@ import {
 	subscribe
 } from '@wordpress/data';
 
-import { restoreChildCombinators } from './utils';
+import { decodeCustomCSS } from './utils';
 
 let isInitialCall = true;
 
@@ -87,7 +87,7 @@ const getCustomCssFromBlocks = ( blocks, reusableBlocks ) => {
 	const extractCustomCss = flattenDeep( allBlocks ).map( ( block ) => {
 		if ( block.attributes && block.attributes.hasCustomCSS ) {
 			if ( block.attributes.customCSS && ( null !== block.attributes.customCSS ) ) {
-				return restoreChildCombinators( block.attributes.customCSS ) + '\n';
+				return decodeCustomCSS( block.attributes.customCSS, block.attributes.customCSSEncoding ) + '\n';
 			}
 		}
 		return '';
