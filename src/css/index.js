@@ -46,6 +46,10 @@ const addAttribute = ( settings ) => {
 			},
 			customCSS: {
 				type: 'string'
+			},
+			customCSSEncoding: {
+				type: 'string',
+				enum: [ 'uri' ]
 			}
 		});
 	}
@@ -91,7 +95,8 @@ const BlockCSSWrapper = ( el, props ) => {
 					onDeselect={ () => {
 						props.setAttributes({
 							hasCustomCSS: false,
-							customCSS: undefined
+							customCSS: undefined,
+							customCSSEncoding: undefined
 						});
 
 						onDeselect();

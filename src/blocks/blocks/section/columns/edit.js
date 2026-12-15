@@ -40,6 +40,8 @@ import {
 	useState
 } from '@wordpress/element';
 
+import { decodeEntities } from '@wordpress/html-entities';
+
 /**
  * Internal dependencies
  */
@@ -270,7 +272,7 @@ const Edit = ({
 
 	if ( 'image' === attributes.backgroundType ) {
 		background = {
-			backgroundImage: `url( '${ attributes.backgroundImage?.url }' )`,
+			backgroundImage: `url( '${ decodeEntities( attributes.backgroundImage?.url ?? '' ) }' )`,
 			backgroundAttachment: attributes.backgroundAttachment,
 			backgroundPosition: `${ Math.round( attributes.backgroundPosition?.x * 100 ) }% ${ Math.round( attributes.backgroundPosition?.y * 100 ) }%`,
 			backgroundRepeat: attributes.backgroundRepeat,
@@ -329,7 +331,7 @@ const Edit = ({
 
 	if ( 'image' === attributes.backgroundOverlayType ) {
 		overlayBackground = {
-			backgroundImage: `url( '${ attributes.backgroundOverlayImage?.url }' )`,
+			backgroundImage: `url( '${ decodeEntities( attributes.backgroundOverlayImage?.url ?? '' ) }' )`,
 			backgroundAttachment: attributes.backgroundOverlayAttachment,
 			backgroundPosition: `${ Math.round( attributes.backgroundOverlayPosition?.x * 100 ) }% ${ Math.round( attributes.backgroundOverlayPosition?.y * 100 ) }%`,
 			backgroundRepeat: attributes.backgroundOverlayRepeat,
