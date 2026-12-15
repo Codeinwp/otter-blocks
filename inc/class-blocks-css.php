@@ -238,10 +238,8 @@ class Blocks_CSS {
 			$file_name  = get_post_meta( $id, '_themeisle_gutenberg_block_stylesheet', true );
 			$render_css = empty( $file_name ) || strpos( $file_name, 'post-v2' ) === false;
 
-			if ( $render_css && isset( $block['attrs'] ) ) {
-				if ( isset( $block['attrs']['hasCustomCSS'] ) && isset( $block['attrs']['customCSS'] ) ) {
-					$style .= $block['attrs']['customCSS'];
-				}
+			if ( $render_css ) {
+				$style .= $this->add_css_to_otter( $block );
 			}
 
 			if ( 'core/block' === $block['blockName'] && ! empty( $block['attrs']['ref'] ) ) {
@@ -302,7 +300,9 @@ class Blocks_CSS {
 	/**
 	 * Append Block CSS to Otter's CSS file.
 	 *
-	 * @param array $block Block.
+	 * @param array<string, mixed> $block Parsed block with unvalidated attributes.
+	 *
+	 * @return string
 	 *
 	 * @since   1.1.4
 	 * @access  public
@@ -315,7 +315,8 @@ class Blocks_CSS {
 			}
 		}
 
-		return $style;
+		// Restore KSES-encoded combinators without decoding HTML opening delimiters.
+		return str_replace( '&gt;', '>', $style );
 	}
 
 	/**

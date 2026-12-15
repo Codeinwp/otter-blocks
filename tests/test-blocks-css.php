@@ -110,6 +110,67 @@ class Test_Blocks_CSS extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Saved child combinators work in both frontend CSS pipelines.
+	 *
+	 * @dataProvider css_output_paths
+	 * @param string $path CSS output path.
+	 */
+	public function test_saved_child_combinators_are_restored( $path ) {
+		$previous_user = get_current_user_id();
+		$css           = '.ticss-saved > p { color: red; } .ticss-saved::before { content: "&lt;tag>&amp;&quot;"; }';
+
+		try {
+			foreach ( array( 'author', 'administrator' ) as $role ) {
+				$user_id = self::factory()->user->create( array( 'role' => $role ) );
+				wp_set_current_user( $user_id );
+				kses_init();
+
+				$content = '<!-- wp:group ' . wp_json_encode(
+					array(
+						'hasCustomCSS' => true,
+						'customCSS'    => $css,
+						'className'    => 'ticss-saved',
+					)
+				) . ' --><div class="wp-block-group ticss-saved"><!-- wp:paragraph --><p>Text</p><!-- /wp:paragraph --></div><!-- /wp:group -->';
+				$post_id = wp_insert_post(
+					wp_slash(
+						array(
+							'post_content' => $content,
+							'post_status'  => 'publish',
+							'post_author'  => $user_id,
+						)
+					)
+				);
+				$blocks = parse_blocks( get_post_field( 'post_content', $post_id ) );
+
+				if ( 'standalone' === $path ) {
+					$this->go_to( get_permalink( $post_id ) );
+					$output = $this->render( new Blocks_CSS_Standalone_Stub() );
+				} else {
+					$output = apply_filters( 'otter_blocks_css', $blocks[0] );
+				}
+
+				$this->assertStringContainsString( $css, $output, $role . ': ' . $path );
+			}
+		} finally {
+			wp_set_current_user( $previous_user );
+			kses_init();
+		}
+	}
+
+	/**
+	 * CSS output paths.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public function css_output_paths() {
+		return array(
+			'standalone' => array( 'standalone' ),
+			'otter'      => array( 'otter' ),
+		);
+	}
+
+	/**
 	 * Every post in an archive contributes its custom CSS.
 	 */
 	public function test_archive_renders_css_of_all_posts() {

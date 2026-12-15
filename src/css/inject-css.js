@@ -15,6 +15,8 @@ import {
 	subscribe
 } from '@wordpress/data';
 
+import { restoreChildCombinators } from './utils';
+
 let isInitialCall = true;
 
 const addStyle = style => {
@@ -85,7 +87,7 @@ const getCustomCssFromBlocks = ( blocks, reusableBlocks ) => {
 	const extractCustomCss = flattenDeep( allBlocks ).map( ( block ) => {
 		if ( block.attributes && block.attributes.hasCustomCSS ) {
 			if ( block.attributes.customCSS && ( null !== block.attributes.customCSS ) ) {
-				return block.attributes.customCSS + '\n';
+				return restoreChildCombinators( block.attributes.customCSS ) + '\n';
 			}
 		}
 		return '';

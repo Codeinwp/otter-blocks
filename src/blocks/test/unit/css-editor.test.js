@@ -70,6 +70,19 @@ describe( 'Custom CSS persistence', () => {
 		delete global.IS_REACT_ACT_ENVIRONMENT;
 	});
 
+	it( 'restores saved child combinators when reopening and editing CSS', () => {
+		const { editor, setAttributes } = mountEditor({
+			customCSS: '.ticss-12345678 &gt; p { color: red; }',
+			className: 'ticss-12345678',
+			hasCustomCSS: true
+		});
+		expect( editor.getValue() ).toBe( 'selector > p { color: red; }' );
+		act( () => editor.setValue( editor.getValue().replace( 'red', 'blue' ) ) );
+		expect( setAttributes ).toHaveBeenLastCalledWith( expect.objectContaining({
+			customCSS: '.ticss-12345678 > p { color: blue; }'
+		}) );
+	});
+
 	it.each([
 		[ 'new CSS', {}],
 		[ 'replacement CSS', { customCSS: '.ticss-12345678 { color: blue; }', className: 'ticss-12345678', hasCustomCSS: true }]

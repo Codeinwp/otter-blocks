@@ -18,6 +18,8 @@ import {
 
 import { select } from '@wordpress/data';
 
+import { restoreChildCombinators } from './utils';
+
 window.otterCSSLintIgnored = [];
 
 /**
@@ -98,7 +100,7 @@ const CSSEditor = ({
 
 		if ( attributes.customCSS ) {
 			const regex = new RegExp( '.' + classes, 'g' );
-			initialValue = ( attributes.customCSS ).replace( regex, 'selector' );
+			initialValue = restoreChildCombinators( attributes.customCSS ).replace( regex, 'selector' );
 		}
 
 		const container = editorContainerRef.current;
