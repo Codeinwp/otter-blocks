@@ -473,7 +473,12 @@ class Base_CSS {
 			$renderers = $this->get_blocks_instances_for( isset( $block['blockName'] ) ? $block['blockName'] : null );
 
 			foreach ( $renderers as $path ) {
-				$style .= $this->run_renderer( $path, 'render_css', array( $block ) );
+				// KSES stores an Author's attribute `&` as `&amp;`.
+				$block_style = html_entity_decode( (string) $this->run_renderer( $path, 'render_css', array( $block ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+				$block_style = CSS\CSS_Handler::escape_style_contents( $block_style );
+				$block_style = str_replace( '<', '\\3c ', $block_style );
+				// The compressor decodes HTML once more after sanitization.
+				$style .= $for_stylesheet ? str_replace( '&', '&amp;', $block_style ) : $block_style;
 			}
 
 			$custom_css = apply_filters( 'otter_blocks_css', $block, $for_stylesheet );

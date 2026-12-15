@@ -24,6 +24,8 @@ import {
 	useState
 } from '@wordpress/element';
 
+import { decodeEntities } from '@wordpress/html-entities';
+
 /**
  * Internal dependencies
  */
@@ -99,12 +101,12 @@ const Edit = ({
 		)  ),
 		'--front-background': getChoice([
 			[ ( 'gradient' === attributes.frontBackgroundType && attributes.frontBackgroundGradient ), attributes.frontBackgroundGradient ],
-			[ ( 'image' === attributes.frontBackgroundType && attributes.frontBackgroundImage?.url ), `url( ${ attributes.frontBackgroundImage?.url } ) ${ attributes.frontBackgroundRepeat || 'repeat' } ${ attributes.frontBackgroundAttachment || 'scroll' } ${ Math.round( attributes.frontBackgroundPosition?.x ?? 0.5 * 100 ) }% ${ Math.round( attributes.frontBackgroundPosition?.y ?? 0.5 * 100 ) }%/${ attributes.frontBackgroundSize || 'auto' }` ],
+			[ ( 'image' === attributes.frontBackgroundType && attributes.frontBackgroundImage?.url ), `url( ${ decodeEntities( attributes.frontBackgroundImage?.url ?? '' ) } ) ${ attributes.frontBackgroundRepeat || 'repeat' } ${ attributes.frontBackgroundAttachment || 'scroll' } ${ Math.round( attributes.frontBackgroundPosition?.x ?? 0.5 * 100 ) }% ${ Math.round( attributes.frontBackgroundPosition?.y ?? 0.5 * 100 ) }%/${ attributes.frontBackgroundSize || 'auto' }` ],
 			[ attributes.frontBackgroundColor ]
 		]),
 		'--back-background': getChoice([
 			[ ( 'gradient' === attributes.backBackgroundType && attributes.backBackgroundGradient ), attributes.backBackgroundGradient ],
-			[ ( 'image' === attributes.backBackgroundType && attributes.backBackgroundImage?.url ), `url( ${ attributes.backBackgroundImage?.url } ) ${ attributes.backBackgroundRepeat || 'repeat' } ${ attributes.backBackgroundAttachment || 'scroll' } ${ Math.round( attributes.backBackgroundPosition?.x ?? 0.5 * 100 ) }% ${ Math.round( attributes.backBackgroundPosition?.y ?? 0.5 * 100 ) }%/${ attributes.backBackgroundSize || 'auto' }` ],
+			[ ( 'image' === attributes.backBackgroundType && attributes.backBackgroundImage?.url ), `url( ${ decodeEntities( attributes.backBackgroundImage?.url ?? '' ) } ) ${ attributes.backBackgroundRepeat || 'repeat' } ${ attributes.backBackgroundAttachment || 'scroll' } ${ Math.round( attributes.backBackgroundPosition?.x ?? 0.5 * 100 ) }% ${ Math.round( attributes.backBackgroundPosition?.y ?? 0.5 * 100 ) }%/${ attributes.backBackgroundSize || 'auto' }` ],
 			[ attributes.backBackgroundColor ]
 		]),
 		'--box-shadow': attributes.boxShadow && `${ attributes.boxShadowHorizontal }px ${ attributes.boxShadowVertical }px ${ attributes.boxShadowBlur }px ${ getShadowColor() }`,
