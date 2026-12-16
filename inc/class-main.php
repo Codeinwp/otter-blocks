@@ -241,7 +241,7 @@ class Main {
 	/**
 	 * Filter rendered Otter block markup.
 	 *
-	 * Allows Otter's block tags and the Lottie players, whose sources must be http(s) URLs.
+	 * Allows Otter's block tags and the Lottie players, whose sources become absolute http(s) URLs or are removed.
 	 *
 	 * @param string $content Rendered markup.
 	 *
@@ -281,8 +281,16 @@ class Main {
 			foreach ( array( 'src', 'data-src' ) as $name ) {
 				$value = $processor->get_attribute( $name );
 
-				if ( null !== $value && ( ! is_string( $value ) || ! preg_match( '#^https?://#i', $value ) ) ) {
+				if ( null === $value ) {
+					continue;
+				}
+
+				$url = is_string( $value ) ? Render\Lottie_Block::resolve_url( $value ) : '';
+
+				if ( '' === $url ) {
 					$processor->remove_attribute( $name );
+				} else {
+					$processor->set_attribute( $name, $url );
 				}
 			}
 		}

@@ -149,6 +149,23 @@ class Test_Main_Kses extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Root- and protocol-relative Lottie sources resolve against the site; document-relative ones are dropped.
+	 */
+	public function test_kses_blocks_resolves_relative_sources(): void {
+		$html = Main::kses_blocks(
+			'<lottie-player src="/wp-content/uploads/a.json"></lottie-player>'
+			. '<dotlottie-player data-src="//cdn.example.org/a.lottie"></dotlottie-player>'
+			. '<lottie-player src="uploads/a.json"></lottie-player>'
+		);
+
+		$this->assertSame( array( 'src' => home_url( '/wp-content/uploads/a.json' ) ), $this->get_tag_attributes( $html, 'lottie-player' ) );
+		$this->assertSame( array( 'data-src' => wp_parse_url( home_url(), PHP_URL_SCHEME ) . '://cdn.example.org/a.lottie' ), $this->get_tag_attributes( $html, 'dotlottie-player' ) );
+
+		// Without a leading slash a source cannot be told apart from inline JSON.
+		$this->assertSame( array(), $this->get_tag_attributes( $html, 'lottie-player', 1 ) );
+	}
+
+	/**
 	 * The postContent dynamic tag keeps rendered Lottie and Form markup.
 	 */
 	public function test_post_content_tag_keeps_otter_markup(): void {
