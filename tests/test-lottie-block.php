@@ -124,6 +124,16 @@ class Test_Lottie_Block extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Root- and protocol-relative URLs resolve against the site, as the browser resolved them.
+	 */
+	public function test_relative_source_resolves_against_site(): void {
+		$scheme = wp_parse_url( home_url(), PHP_URL_SCHEME );
+
+		$this->assertStringContainsString( 'src="' . home_url( '/wp-content/uploads/anim.json' ) . '"', $this->render_block( array( 'file' => array( 'url' => '/wp-content/uploads/anim.json' ) ) ) );
+		$this->assertStringContainsString( 'src="' . $scheme . '://cdn.example.org/anim.json"', $this->render_block( array( 'file' => array( 'url' => '//cdn.example.org/anim.json' ) ) ) );
+	}
+
+	/**
 	 * Sources that must not reach the players.
 	 *
 	 * @return array<string, array{string}>
@@ -134,7 +144,6 @@ class Test_Lottie_Block extends WP_UnitTestCase {
 			'JSON path key' => array( '{"/?":1,"layers":[]}' ),
 			'javascript'    => array( 'javascript:alert(1)' ),
 			'data URL'      => array( 'data:application/json,{"layers":[]}' ),
-			'relative'      => array( '/wp-content/uploads/anim.json' ),
 		);
 	}
 }

@@ -89,6 +89,8 @@ class Lottie_Block {
 	/**
 	 * Return the animation URL when it is an http(s) URL, or an empty string.
 	 *
+	 * Root- and protocol-relative URLs (e.g. a protocol-relative upload_url_path) resolve against the site.
+	 *
 	 * @param array<string, mixed> $attributes Block attributes.
 	 *
 	 * @return string
@@ -98,7 +100,12 @@ class Lottie_Block {
 			return '';
 		}
 
-		$url    = trim( $attributes['file']['url'] );
+		$url = trim( $attributes['file']['url'] );
+
+		if ( 0 === strpos( $url, '/' ) ) {
+			$url = \WP_Http::make_absolute_url( $url, home_url( '/' ) );
+		}
+
 		$scheme = wp_parse_url( $url, PHP_URL_SCHEME );
 
 		if ( ! is_string( $scheme ) || ! in_array( strtolower( $scheme ), array( 'http', 'https' ), true ) ) {
