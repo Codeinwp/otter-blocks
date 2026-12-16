@@ -109,6 +109,13 @@ class Test_Main_Kses extends WP_UnitTestCase {
 		require_once ABSPATH . WPINC . '/class-wp-customize-manager.php';
 
 		add_filter( 'use_widgets_block_editor', '__return_true' );
+		// Core skips the widgets component under block themes.
+		add_filter(
+			'customize_loaded_components',
+			static function ( array $components ): array {
+				return array_merge( $components, array( 'widgets' ) );
+			}
+		);
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'contributor' ) ) );
 
 		$args     = ( new WP_Customize_Manager() )->widgets->get_setting_args( 'widget_block[2]' );
