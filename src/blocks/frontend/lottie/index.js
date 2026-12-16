@@ -74,6 +74,8 @@ domReady( () => {
 		return initAnimation( animation );
 	};
 
+	const isHttpUrl = value => 'string' === typeof value && /^https?:\/\//i.test( value );
+
 	const addStyle = animation => {
 		if ( animation.getAttribute( 'width' ) ) {
 			animation.style.height = 'auto';
@@ -99,6 +101,11 @@ domReady( () => {
 	dotLottieAnim.forEach( animation => {
 		const interval = setInterval( () => {
 			if ( animation.load ) {
+				if ( ! isHttpUrl( animation.dataset.src ) ) {
+					clearInterval( interval );
+					return;
+				}
+
 				animation.load( animation.dataset.src )?.then( () => {
 					eventAnim( animation );
 				});

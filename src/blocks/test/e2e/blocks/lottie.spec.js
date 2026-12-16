@@ -2,6 +2,9 @@
  * WordPress dependencies
  */
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 
 /**
  * Lottie animation whose position property carries an After Effects expression.
@@ -47,27 +50,41 @@ const animationWithExpression = ( route ) => JSON.stringify({
 
 const attr = ( value ) => value.replace( /&/g, '&amp;' ).replace( /"/g, '&quot;' );
 
-test( 'renders Lottie animation data without evaluating its expressions', async({ page, requestUtils }) => {
+/**
+ * Whether each element has drawn its animation.
+ *
+ * @param {import('@playwright/test').Page} page      Page.
+ * @param {string[]}                        selectors Element selectors.
+ * @return {Promise<boolean[]>} Drawn state per selector.
+ */
+const getRendered = ( page, selectors ) => page.evaluate( ( list ) => list.map( ( selector ) => {
+	const element = document.querySelector( selector );
+
+	return Boolean( element && ( element.shadowRoot || element ).querySelector( 'svg g, canvas' ) );
+}), selectors );
+
+test( 'rejects inline animation data and never evaluates expressions', async({ page, requestUtils }) => {
 	const markup = [
 		`<lottie-player src="${ attr( animationWithExpression( 'lottie-player' ) ) }" autoplay loop></lottie-player>`,
 		`<div class="lottie" data-bm-path="${ attr( 'data:application/json,' + animationWithExpression( 'lottie-web' ) ) }"></div>`,
-		`<dotlottie-player class="wp-block-themeisle-blocks-lottie" data-src="${ attr( animationWithExpression( 'dotlottie-player' ) ) }" autoplay loop></dotlottie-player>`
+		`<dotlottie-player class="wp-block-themeisle-blocks-lottie" data-src="${ attr( animationWithExpression( 'dotlottie-player' ) ) }" autoplay loop></dotlottie-player>`,
+		`<dotlottie-player id="dotlottie-src" src="${ attr( animationWithExpression( 'dotlottie-player-src' ) ) }" autoplay loop></dotlottie-player>`
 	].join( '' );
 	const post = await requestUtils.createPost({
-		title: `Lottie expressions ${ Date.now() }`,
+		title: `Lottie inline data ${ Date.now() }`,
 		status: 'publish',
-		content: `<!-- wp:themeisle-blocks/lottie /--><!-- wp:html -->${ markup }<!-- /wp:html -->`
+		content: `<!-- wp:themeisle-blocks/lottie {"file":{"url":"https://example.org/a.json"}} /--><!-- wp:html -->${ markup }<!-- /wp:html -->`
 	});
 
 	try {
 		await page.goto( `/?p=${ post.id }` );
 
-		await expect.poll( () => page.evaluate( () => [
-			document.querySelector( 'lottie-player' ),
-			document.querySelector( 'div.lottie' ),
-			document.querySelector( 'dotlottie-player' )
-		].map( ( element ) => Boolean( ( element.shadowRoot || element ).querySelector( 'svg g' ) ) ) ) ).toEqual( [ true, true, true ]);
+		// lottie-web loads data-bm-path itself; its expression must stay inert.
+		await expect.poll( () => getRendered( page, [ 'div.lottie' ]) ).toEqual([ true ]);
 
+		await expect.poll( () => page.evaluate( () => document.querySelector( 'lottie-player:not(.wp-block-themeisle-blocks-lottie)' ).currentState ) ).toBe( 'error' );
+
+		expect( await getRendered( page, [ 'lottie-player:not(.wp-block-themeisle-blocks-lottie)', 'dotlottie-player.wp-block-themeisle-blocks-lottie', '#dotlottie-src' ]) ).toEqual([ false, false, false ]);
 		expect( await page.evaluate( () => window.otterLottieExpressions ) ).toBeUndefined();
 	} finally {
 		await requestUtils.rest({
@@ -75,5 +92,43 @@ test( 'renders Lottie animation data without evaluating its expressions', async(
 			path: `/wp/v2/posts/${ post.id }`,
 			params: { force: true }
 		});
+	}
+});
+
+test( 'plays an uploaded animation without evaluating its expressions', async({ page, requestUtils }) => {
+	const directory = fs.mkdtempSync( path.join( os.tmpdir(), 'otter-lottie-' ) );
+	const file = path.join( directory, 'otter-lottie-expression.json' );
+	let media;
+	let post;
+
+	try {
+		fs.writeFileSync( file, animationWithExpression( 'lottie-block' ) );
+		media = await requestUtils.uploadMedia( file );
+
+		post = await requestUtils.createPost({
+			title: `Lottie block ${ Date.now() }`,
+			status: 'publish',
+			content: `<!-- wp:themeisle-blocks/lottie ${ JSON.stringify({ file: { url: media.source_url }}) } /-->`
+		});
+
+		await page.goto( `/?p=${ post.id }` );
+
+		await expect( page.locator( 'lottie-player.wp-block-themeisle-blocks-lottie' ) ).toHaveAttribute( 'src', media.source_url );
+		await expect.poll( () => getRendered( page, [ 'lottie-player.wp-block-themeisle-blocks-lottie' ]) ).toEqual([ true ]);
+		expect( await page.evaluate( () => window.otterLottieExpressions ) ).toBeUndefined();
+	} finally {
+		if ( post ) {
+			await requestUtils.rest({
+				method: 'DELETE',
+				path: `/wp/v2/posts/${ post.id }`,
+				params: { force: true }
+			});
+		}
+
+		if ( media ) {
+			await requestUtils.deleteMedia( media.id );
+		}
+
+		fs.rmSync( directory, { recursive: true, force: true });
 	}
 });
