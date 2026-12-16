@@ -4,7 +4,13 @@
 import { useBlockProps } from '@wordpress/block-editor';
 import { cloneElement, createElement } from '@wordpress/element';
 
-const Save = ({
+/**
+ * Internal dependencies
+ */
+import metadata from './block.json';
+
+// Static markup saved before the block was rendered on the server.
+const save = ({
 	attributes
 }) => {
 	const blockProps = useBlockProps.save({
@@ -42,4 +48,10 @@ const Save = ({
 	});
 };
 
-export default Save;
+const deprecated = [{
+	attributes: metadata.attributes,
+	supports: metadata.supports,
+	save
+}];
+
+export default deprecated;

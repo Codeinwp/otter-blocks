@@ -40,8 +40,10 @@ const LottiePlayer = ({
 		}
 	};
 
+	const isDotLottie = attributes.file.url.endsWith( '.lottie' );
+
 	let LottieElement = createElement( 'lottie-player' );
-	if ( attributes.file.url.endsWith( '.lottie' ) ) {
+	if ( isDotLottie ) {
 		LottieElement = createElement( 'dotlottie-player' );
 	}
 
@@ -64,6 +66,7 @@ const LottiePlayer = ({
 			height: 'auto'
 		},
 		...( 'hover' === attributes.trigger && { hover: 'hover' }),
+		...( isDotLottie && { light: true }),
 		...( attributes.ariaLabel && { 'aria-label': attributes.ariaLabel })
 	});
 };
