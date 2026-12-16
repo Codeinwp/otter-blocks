@@ -56,6 +56,19 @@ class Test_Main_Kses extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Assert the Form and icon markup of OTTER_MARKUP survived and both Lottie players did not.
+	 *
+	 * @param string $html Filtered OTTER_MARKUP.
+	 */
+	private function assert_block_tags_without_players( string $html ): void {
+		$this->assertStringNotContainsString( '<lottie-player', $html );
+		$this->assertStringNotContainsString( '<dotlottie-player', $html );
+		$this->assertSame( array( 'name' => 'email', 'required' => true, 'type' => 'text' ), $this->get_tag_attributes( $html, 'input' ) );
+		$this->assertSame( array( 'name' => 'message', 'rows' => '3' ), $this->get_tag_attributes( $html, 'textarea' ) );
+		$this->assertSame( array( 'd' => 'M0 0' ), $this->get_tag_attributes( $html, 'path' ) );
+	}
+
+	/**
 	 * Render-time 'post' kses (captions, comments, third-party output) keeps core's list.
 	 */
 	public function test_render_time_post_kses_drops_otter_tags(): void {
@@ -73,13 +86,35 @@ class Test_Main_Kses extends WP_UnitTestCase {
 		// Also hooks kses on content_save_pre, as the user lacks unfiltered_html.
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'contributor' ) ) );
 
-		$html = wp_unslash( apply_filters( 'content_save_pre', wp_slash( self::OTTER_MARKUP ) ) );
+		$this->assert_block_tags_without_players( wp_unslash( apply_filters( 'content_save_pre', wp_slash( self::OTTER_MARKUP ) ) ) );
+	}
 
-		$this->assertStringNotContainsString( '<lottie-player', $html );
-		$this->assertStringNotContainsString( '<dotlottie-player', $html );
-		$this->assertSame( array( 'name' => 'email', 'required' => true, 'type' => 'text' ), $this->get_tag_attributes( $html, 'input' ) );
-		$this->assertSame( array( 'name' => 'message', 'rows' => '3' ), $this->get_tag_attributes( $html, 'textarea' ) );
-		$this->assertSame( array( 'd' => 'M0 0' ), $this->get_tag_attributes( $html, 'path' ) );
+	/**
+	 * A contributor's block widget keeps Form and icon markup, but not the Lottie players.
+	 */
+	public function test_block_widget_save_keeps_block_tags_without_players(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'contributor' ) ) );
+
+		$widget       = new WP_Widget_Block();
+		$new_instance = array( 'content' => self::OTTER_MARKUP );
+		$instance     = apply_filters( 'widget_update_callback', $widget->update( $new_instance, array() ), $new_instance, array(), $widget );
+
+		$this->assert_block_tags_without_players( $instance['content'] );
+	}
+
+	/**
+	 * A block widget saved through the Customizer without unfiltered_html keeps Form and icon markup, but not the Lottie players.
+	 */
+	public function test_customizer_block_widget_save_keeps_block_tags_without_players(): void {
+		require_once ABSPATH . WPINC . '/class-wp-customize-manager.php';
+
+		add_filter( 'use_widgets_block_editor', '__return_true' );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'contributor' ) ) );
+
+		$args     = ( new WP_Customize_Manager() )->widgets->get_setting_args( 'widget_block[2]' );
+		$instance = call_user_func( $args['sanitize_callback'], array( 'raw_instance' => array( 'content' => self::OTTER_MARKUP ) ) );
+
+		$this->assert_block_tags_without_players( $instance['content'] );
 	}
 
 	/**

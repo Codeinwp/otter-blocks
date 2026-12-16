@@ -45,6 +45,7 @@ class Main {
 		add_filter( 'safe_style_css', array( $this, 'used_css_properties' ), 99 );
 		add_filter( 'wp_kses_allowed_html', array( $this, 'used_html_properties' ), 10, 2 );
 		add_filter( 'widget_update_callback', array( $this, 'filter_block_widget_content' ), 10, 4 );
+		add_filter( 'widget_customizer_setting_args', array( $this, 'filter_block_widget_customizer_args' ), 10, 2 );
 		add_action( 'init', array( $this, 'after_update_migration' ) );
 
 		if ( ! function_exists( 'is_wpcom_vip' ) ) {
@@ -205,7 +206,7 @@ class Main {
 	 * so render-time 'post' calls (captions, comments, third-party output) keep core's list.
 	 *
 	 * @param array<string, array<string, mixed>> $tags Allowed HTML tags.
-	 * @param string|array<string, mixed>         $context Context.
+	 * @param string                              $context Context.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 * @since   2.0.11
@@ -309,6 +310,38 @@ class Main {
 		$instance['content'] = wp_kses( $new_instance['content'], self::KSES_CONTEXT );
 
 		return $instance;
+	}
+
+	/**
+	 * Keep Otter's block tags in block widgets saved through the Customizer by users without unfiltered_html.
+	 *
+	 * The Customizer runs wp_kses_post() on that content without calling the widget's update().
+	 *
+	 * @param array<string, mixed> $args Customizer setting arguments.
+	 * @param string               $id   Widget setting ID.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function filter_block_widget_customizer_args( $args, $id ) {
+		if ( 0 !== strpos( $id, 'widget_block[' ) || ! isset( $args['sanitize_callback'] ) || ! is_callable( $args['sanitize_callback'] ) ) {
+			return $args;
+		}
+
+		$sanitize = $args['sanitize_callback'];
+
+		$args['sanitize_callback'] = function ( $value ) use ( $sanitize ) {
+			$instance = call_user_func( $sanitize, $value );
+
+			if ( ! is_array( $instance ) || current_user_can( 'unfiltered_html' ) || ! wp_use_widgets_block_editor() || ! isset( $value['raw_instance']['content'] ) || ! is_string( $value['raw_instance']['content'] ) ) {
+				return $instance;
+			}
+
+			$instance['content'] = wp_kses( $value['raw_instance']['content'], self::KSES_CONTEXT );
+
+			return $instance;
+		};
+
+		return $args;
 	}
 
 	/**
