@@ -112,7 +112,8 @@ test( 'rejects inline animation data and never evaluates expressions', async({ p
 		`<div class="lottie" data-bm-path="${ attr( 'data:application/json,' + animationWithExpression( 'lottie-web' ) ) }"></div>`,
 		`<dotlottie-player id="dotlottie-data-src" class="wp-block-themeisle-blocks-lottie" data-src="${ attr( animationWithExpression( 'dotlottie-player' ) ) }" autoplay loop></dotlottie-player>`,
 		`<dotlottie-player id="dotlottie-src" src="${ attr( animationWithExpression( 'dotlottie-player-src' ) ) }" autoplay loop></dotlottie-player>`,
-		`<dotlottie-player id="dotlottie-url" class="wp-block-themeisle-blocks-lottie" data-src="${ attr( url ) }" autoplay loop></dotlottie-player>`
+		`<dotlottie-player id="dotlottie-url" class="wp-block-themeisle-blocks-lottie" data-src="${ attr( url ) }" autoplay loop></dotlottie-player>`,
+		`<dotlottie-player id="dotlottie-relative" class="wp-block-themeisle-blocks-lottie" data-src="${ attr( new URL( url ).pathname ) }" autoplay loop></dotlottie-player>`
 	].join( '' );
 
 	await withAnimationPost(
@@ -125,10 +126,12 @@ test( 'rejects inline animation data and never evaluates expressions', async({ p
 			// lottie-web loads data-bm-path itself; its expression must stay inert.
 			await expect.poll( () => getRendered( page, [ 'div.lottie' ]) ).toEqual([ true ]);
 
-			// An http(s) data-src still loads, and plays once on screen.
-			await expect.poll( () => getRendered( page, [ '#dotlottie-url' ]) ).toEqual([ true ]);
-			await page.locator( '#dotlottie-url' ).scrollIntoViewIfNeeded();
-			await expect.poll( () => page.evaluate( () => document.querySelector( '#dotlottie-url' ).getLottie()?.isPaused ) ).toBe( false );
+			// Absolute and root-relative data-src still load, and play once on screen.
+			for ( const selector of [ '#dotlottie-url', '#dotlottie-relative' ]) {
+				await expect.poll( () => getRendered( page, [ selector ]) ).toEqual([ true ]);
+				await page.locator( selector ).scrollIntoViewIfNeeded();
+				await expect.poll( () => page.evaluate( ( target ) => document.querySelector( target ).getLottie()?.isPaused, selector ) ).toBe( false );
+			}
 
 			await expect.poll( () => page.evaluate( () => document.querySelector( 'lottie-player:not(.wp-block-themeisle-blocks-lottie)' ).currentState ) ).toBe( 'error' );
 

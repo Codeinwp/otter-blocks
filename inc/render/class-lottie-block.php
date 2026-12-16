@@ -87,9 +87,7 @@ class Lottie_Block {
 	}
 
 	/**
-	 * Return the animation URL when it is an http(s) URL, or an empty string.
-	 *
-	 * Root- and protocol-relative URLs (e.g. a protocol-relative upload_url_path) resolve against the site.
+	 * Return the block's animation URL, resolved by resolve_url().
 	 *
 	 * @param array<string, mixed> $attributes Block attributes.
 	 *
@@ -100,7 +98,21 @@ class Lottie_Block {
 			return '';
 		}
 
-		$url = trim( $attributes['file']['url'] );
+		return self::resolve_url( $attributes['file']['url'] );
+	}
+
+	/**
+	 * Return an animation source as an absolute http(s) URL, or an empty string.
+	 *
+	 * Root- and protocol-relative URLs (e.g. a protocol-relative upload_url_path) resolve against the site.
+	 * Anything else without an http(s) scheme, inline JSON included, is rejected.
+	 *
+	 * @param string $url Animation source.
+	 *
+	 * @return string
+	 */
+	public static function resolve_url( $url ) {
+		$url = trim( $url );
 
 		if ( 0 === strpos( $url, '/' ) ) {
 			$url = \WP_Http::make_absolute_url( $url, home_url( '/' ) );

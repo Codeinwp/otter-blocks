@@ -74,7 +74,8 @@ domReady( () => {
 		return initAnimation( animation );
 	};
 
-	const isHttpUrl = value => 'string' === typeof value && /^https?:\/\//i.test( value );
+	// Absolute http(s), protocol- or root-relative; never inline JSON.
+	const isAnimationUrl = value => 'string' === typeof value && /^(https?:\/\/|\/)/i.test( value.trim() );
 
 	const addStyle = animation => {
 		if ( animation.getAttribute( 'width' ) ) {
@@ -101,7 +102,7 @@ domReady( () => {
 	dotLottieAnim.forEach( animation => {
 		const interval = setInterval( () => {
 			if ( animation.load ) {
-				if ( ! isHttpUrl( animation.dataset.src ) ) {
+				if ( ! isAnimationUrl( animation.dataset.src ) ) {
 					clearInterval( interval );
 					return;
 				}
