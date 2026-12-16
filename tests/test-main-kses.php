@@ -27,6 +27,35 @@ class Test_Main_Kses extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Attributes of the nth matching tag, in any order (WP 7.2's kses reorders them).
+	 *
+	 * @param string $html  Markup.
+	 * @param string $tag   Tag name.
+	 * @param int    $index Zero-based match index.
+	 *
+	 * @return array<string, string|true>|null Attribute map, or null when there is no such tag.
+	 */
+	private function get_tag_attributes( string $html, string $tag, int $index = 0 ): ?array {
+		$processor = new WP_HTML_Tag_Processor( $html );
+
+		for ( $i = 0; $i <= $index; $i++ ) {
+			if ( ! $processor->next_tag( array( 'tag_name' => $tag ) ) ) {
+				return null;
+			}
+		}
+
+		$attributes = array();
+
+		foreach ( $processor->get_attribute_names_with_prefix( '' ) ?? array() as $name ) {
+			$attributes[ $name ] = $processor->get_attribute( $name );
+		}
+
+		ksort( $attributes );
+
+		return $attributes;
+	}
+
+	/**
 	 * Render-time 'post' kses (captions, comments, third-party output) keeps core's list.
 	 */
 	public function test_render_time_post_kses_drops_otter_tags(): void {
@@ -48,9 +77,9 @@ class Test_Main_Kses extends WP_UnitTestCase {
 
 		$this->assertStringNotContainsString( '<lottie-player', $html );
 		$this->assertStringNotContainsString( '<dotlottie-player', $html );
-		$this->assertStringContainsString( '<input type="text" name="email" required>', $html );
-		$this->assertStringContainsString( '<textarea name="message" rows="3">', $html );
-		$this->assertStringContainsString( '<path d="M0 0"></path>', $html );
+		$this->assertSame( array( 'name' => 'email', 'required' => true, 'type' => 'text' ), $this->get_tag_attributes( $html, 'input' ) );
+		$this->assertSame( array( 'name' => 'message', 'rows' => '3' ), $this->get_tag_attributes( $html, 'textarea' ) );
+		$this->assertSame( array( 'd' => 'M0 0' ), $this->get_tag_attributes( $html, 'path' ) );
 	}
 
 	/**
@@ -65,12 +94,16 @@ class Test_Main_Kses extends WP_UnitTestCase {
 			. '<lottie-player src="javascript:alert(1)"></lottie-player>'
 		);
 
-		$this->assertStringContainsString( '<lottie-player src="https://example.org/a.json" autoplay></lottie-player>', $html );
-		$this->assertStringContainsString( '<dotlottie-player data-src="https://example.org/a.lottie"></dotlottie-player>', $html );
-		$this->assertStringContainsString( '<input type="text" name="email" required>', $html );
-		$this->assertStringContainsString( '<path d="M0 0"></path>', $html );
+		$this->assertSame( array( 'autoplay' => true, 'src' => 'https://example.org/a.json' ), $this->get_tag_attributes( $html, 'lottie-player' ) );
+		$this->assertSame( array( 'data-src' => 'https://example.org/a.lottie' ), $this->get_tag_attributes( $html, 'dotlottie-player' ) );
+		$this->assertSame( array( 'name' => 'email', 'required' => true, 'type' => 'text' ), $this->get_tag_attributes( $html, 'input' ) );
+		$this->assertSame( array( 'd' => 'M0 0' ), $this->get_tag_attributes( $html, 'path' ) );
+
+		// Inline JSON and javascript: sources are dropped.
+		$this->assertSame( array(), $this->get_tag_attributes( $html, 'lottie-player', 1 ) );
+		$this->assertSame( array(), $this->get_tag_attributes( $html, 'dotlottie-player', 1 ) );
+		$this->assertSame( array(), $this->get_tag_attributes( $html, 'lottie-player', 2 ) );
 		$this->assertStringNotContainsString( 'alert(1)', $html );
-		$this->assertSame( 1, substr_count( $html, 'src="https://example.org/a.json"' ) );
 	}
 
 	/**
@@ -88,8 +121,11 @@ class Test_Main_Kses extends WP_UnitTestCase {
 
 		$html = ( new Dynamic_Content() )->apply_dynamic_content( '<div><o-dynamic data-type="postContent">Post Content</o-dynamic></div>' );
 
-		$this->assertStringContainsString( 'src="https://example.org/a.json"', $html );
-		$this->assertStringContainsString( '<lottie-player class="wp-block-themeisle-blocks-lottie"', $html );
-		$this->assertStringContainsString( '<input type="text" name="email">', $html );
+		$player = $this->get_tag_attributes( $html, 'lottie-player' );
+
+		$this->assertIsArray( $player );
+		$this->assertSame( 'wp-block-themeisle-blocks-lottie', $player['class'] );
+		$this->assertSame( 'https://example.org/a.json', $player['src'] );
+		$this->assertSame( array( 'name' => 'email', 'type' => 'text' ), $this->get_tag_attributes( $html, 'input' ) );
 	}
 }
