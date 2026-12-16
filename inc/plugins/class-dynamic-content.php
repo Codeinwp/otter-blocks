@@ -1218,7 +1218,7 @@ class Dynamic_Content {
 			unset( self::$rendering_content[ $key ] );
 		}
 
-		return wp_kses_post( $content );
+		return \ThemeIsle\GutenbergBlocks\Main::kses_blocks( $content );
 	}
 
 	/**
