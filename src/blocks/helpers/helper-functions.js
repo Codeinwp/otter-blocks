@@ -1,6 +1,7 @@
 import { isEmpty, merge, set, unset, without, omitBy, isObjectLike, isString, isNumber, isNil, cloneDeep } from 'lodash';
 
 import { getSettings } from '@wordpress/date';
+import { decodeEntities } from '@wordpress/html-entities';
 import { makeBox } from '../plugins/copy-paste/utils';
 
 // Post types to exclude
@@ -84,6 +85,29 @@ export const decodeHTMLEntities = value => {
 	textArea.innerHTML = value;
 
 	return textArea.value;
+};
+
+/**
+ * Get the swatch value of a background control.
+ *
+ * @param {string | undefined} type     Background type.
+ * @param {string | undefined} color    Background color.
+ * @param {string | undefined} image    Stored image URL, HTML-encoded when saved by a user without `unfiltered_html`.
+ * @param {string | undefined} gradient Background gradient.
+ * @return {string | undefined} CSS background value.
+ */
+export const getBackgroundIndicator = ( type, color, image, gradient ) => {
+	if ( 'color' === type && color ) {
+		return color;
+	} else if ( 'image' === type && image ) {
+		const url = decodeEntities( image ).replace( /["\\]/g, '\\$&' ).replace( /\n/g, '\\a ' );
+
+		return `url( "${ url }" )`;
+	} else if ( 'gradient' === type && gradient ) {
+		return gradient;
+	}
+
+	return undefined;
 };
 
 /**

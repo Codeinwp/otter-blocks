@@ -230,7 +230,7 @@ class Review_Block {
 		}
 		$html .= '</div>';
 
-		return wp_kses_post( $html );
+		return \ThemeIsle\GutenbergBlocks\Main::kses_blocks( $html );
 	}
 
 	/**

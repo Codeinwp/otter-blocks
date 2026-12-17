@@ -104,7 +104,8 @@ class Dynamic_Content {
 		}
 
 		// Parsed attributes also feed context and parent renderers' state; mark them only for HTML callbacks.
-		return $this->mark_authored_block( $parsed_block, null === $source_block );
+		// Each inner block passes through here before it renders, so mark only its own fields.
+		return $this->mark_authored_block( $parsed_block, null === $source_block, null === $parent_block );
 	}
 
 	/**
@@ -165,7 +166,7 @@ class Dynamic_Content {
 	 */
 	private function mark_navigation_blocks( $blocks ) {
 		foreach ( $blocks as $block ) {
-			$block->parsed_block  = $this->mark_authored_block( $block->parsed_block, false );
+			$block->parsed_block  = $this->mark_authored_block( $block->parsed_block, false, false );
 			$block->inner_html    = $block->parsed_block['innerHTML'];
 			$block->inner_content = $block->parsed_block['innerContent'];
 			$this->mark_navigation_blocks( $block->inner_blocks );
@@ -195,13 +196,14 @@ class Dynamic_Content {
 	}
 
 	/**
-	 * Mark a whole tree because older core versions construct children before filtering them.
+	 * Mark a block's own fields, and its inner blocks when recursive, because older core versions construct children before filtering them.
 	 *
 	 * @param array<string, mixed> $block Parsed block.
 	 * @param bool                 $mark_attributes Whether attributes are being consumed by an HTML renderer.
+	 * @param bool                 $recursive       Whether to mark the inner blocks too.
 	 * @return array<string, mixed>
 	 */
-	private function mark_authored_block( $block, $mark_attributes = true ) {
+	private function mark_authored_block( $block, $mark_attributes = true, $recursive = true ) {
 		$prefixes = self::authored_prefixes();
 		// strtr uses the longest key, keeping already marked image URLs unchanged.
 		$replacements = array_combine( array_values( $prefixes ), array_values( $prefixes ) ) + $prefixes;
@@ -225,7 +227,7 @@ class Dynamic_Content {
 				}
 			}
 		}
-		if ( isset( $block['innerBlocks'] ) ) {
+		if ( $recursive && isset( $block['innerBlocks'] ) ) {
 			$block['innerBlocks'] = array_map(
 				function ( $inner_block ) use ( $mark_attributes ) {
 					return $this->mark_authored_block( $inner_block, $mark_attributes );
@@ -1216,7 +1218,7 @@ class Dynamic_Content {
 			unset( self::$rendering_content[ $key ] );
 		}
 
-		return wp_kses_post( $content );
+		return \ThemeIsle\GutenbergBlocks\Main::kses_blocks( $content );
 	}
 
 	/**

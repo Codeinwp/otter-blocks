@@ -24,7 +24,7 @@ class Modal_Block {
 	 * the server side output of the block.
 	 *
 	 * @param array     $attributes The block attributes.
-	 * @param array     $content The saved content.
+	 * @param string    $content The saved content.
 	 * @param \WP_Block $block The parsed block.
 	 * 
 	 * @return mixed|string
@@ -103,9 +103,7 @@ class Modal_Block {
 		}
 
 		$modal_content .= '<div class="otter-popup__modal_body">';
-		foreach ( $block->inner_blocks as $inner_block ) {
-			$modal_content .= $inner_block->render();
-		}
+		$modal_content .= $this->inner_blocks_html( $content, $block );
 		$modal_content .= '</div>'; // Close otter-popup__modal_body.
 		$modal_content .= '</div>'; // Close otter-popup__modal_content.
 
@@ -116,5 +114,26 @@ class Modal_Block {
 		$container_tag .= '</div>'; // Close container tag.
 
 		return $container_tag;
+	}
+
+	/**
+	 * Inner blocks output core already rendered into the saved content, without the saved wrapper.
+	 *
+	 * @param string    $content Saved wrapper with the rendered inner blocks.
+	 * @param \WP_Block $block   The block.
+	 * @return string
+	 */
+	private function inner_blocks_html( $content, $block ) {
+		$chunks = $block->inner_content;
+		if ( ! in_array( null, $chunks, true ) ) {
+			return '';
+		}
+
+		$first = reset( $chunks );
+		$last  = end( $chunks );
+		$start = is_string( $first ) ? strlen( $first ) : 0;
+		$end   = is_string( $last ) ? strlen( $last ) : 0;
+
+		return (string) substr( $content, $start, strlen( $content ) - $start - $end );
 	}
 }

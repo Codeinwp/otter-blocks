@@ -18,6 +18,102 @@ use ThemeIsle\GutenbergBlocks\Registration;
  */
 class Test_CSS_Handler extends WP_UnitTestCase {
 
+
+	/**
+	 * Author-saved image query strings reach both inline and compiled CSS intact.
+	 *
+	 * @dataProvider image_attribute_paths
+	 */
+	public function test_author_image_urls_are_decoded( $name, $attribute, $type_attribute ) {
+		$previous_user = get_current_user_id();
+		$user_id       = self::factory()->user->create( array( 'role' => 'author' ) );
+		$url           = 'https://cdn.example/a.jpg?w=1&filename=preview.jpg';
+		wp_set_current_user( $user_id );
+		kses_init();
+
+		$attrs = array(
+			'id'            => 'image-query',
+			$attribute      => array( 'url' => $url ),
+			$type_attribute => 'image',
+		);
+		$post_id = wp_insert_post(
+			wp_slash(
+				array(
+					'post_content' => '<!-- wp:themeisle-blocks/' . $name . ' ' . wp_json_encode( $attrs ) . ' --><div></div><!-- /wp:themeisle-blocks/' . $name . ' -->',
+					'post_status'  => 'publish',
+					'post_author'  => $user_id,
+				)
+			)
+		);
+		try {
+			$saved = parse_blocks( get_post_field( 'post_content', $post_id ) )[0];
+			$this->assertSame( str_replace( '&', '&amp;', $url ), $saved['attrs'][ $attribute ]['url'] );
+			$this->assertStringContainsString( $url, Block_Frontend::instance()->get_page_css_inline( $post_id ) );
+			$this->assertStringContainsString( $url, Block_Frontend::instance()->get_page_css_meta( $post_id ) );
+			CSS_Handler::generate_css_file( $post_id );
+			$this->assertStringContainsString( $url, get_post_meta( $post_id, '_themeisle_gutenberg_block_styles', true ) );
+		} finally {
+			$this->delete_post_css_file( $post_id );
+			wp_set_current_user( $previous_user );
+			kses_init();
+		}
+	}
+
+	public function image_attribute_paths() {
+		return array(
+			'section'        => array( 'advanced-columns', 'backgroundImage', 'backgroundType' ),
+			'section layer'  => array( 'advanced-columns', 'backgroundOverlayImage', 'backgroundOverlayType' ),
+			'column'         => array( 'advanced-column', 'backgroundImage', 'backgroundType' ),
+			'column layer'   => array( 'advanced-column', 'backgroundOverlayImage', 'backgroundOverlayType' ),
+			'flip front'     => array( 'flip', 'frontBackgroundImage', 'frontBackgroundType' ),
+			'flip back'      => array( 'flip', 'backBackgroundImage', 'backBackgroundType' ),
+		);
+	}
+
+	/**
+	 * Generated icon escapes survive inline, post and widget stylesheet output.
+	 */
+	public function test_accordion_icons_keep_one_css_escape() {
+		$widget_used = Registration::$widget_used;
+		$attrs       = array(
+			'id'                => 'icon-test',
+			'icon'              => array( 'prefix' => 'fas', 'name' => 'check' ),
+			'openItemIcon'      => array( 'prefix' => 'fas', 'name' => 'times' ),
+			'hasCustomCSS'      => true,
+			'customCSSEncoding' => 'uri',
+			'customCSS'         => rawurlencode( '.icon-extra::before { content: "\3c &amp;"; }' ),
+		);
+		$content = '<!-- wp:themeisle-blocks/accordion ' . wp_json_encode( $attrs ) . ' --><div></div><!-- /wp:themeisle-blocks/accordion -->';
+		$post_id     = self::factory()->post->create( array( 'post_content' => $content ) );
+		try {
+			$outputs = array( Block_Frontend::instance()->get_page_css_inline( $post_id ) );
+			CSS_Handler::generate_css_file( $post_id );
+			$outputs[] = get_post_meta( $post_id, '_themeisle_gutenberg_block_styles', true );
+			$post_file = wp_upload_dir( null, false )['basedir'] . '/themeisle-gutenberg/' . get_post_meta( $post_id, '_themeisle_gutenberg_block_stylesheet', true ) . '.css';
+			$outputs[] = file_get_contents( $post_file );
+
+			update_option( 'widget_block', array( 7 => array( 'content' => $content ) ) );
+			Registration::$widget_used = array( 'block-7' );
+			CSS_Handler::save_widgets_styles();
+			$outputs[]   = get_option( 'themeisle_blocks_widgets_css' );
+			$widget_file = wp_upload_dir( null, false )['basedir'] . '/themeisle-gutenberg/' . get_option( 'themeisle_blocks_widgets_css_file' ) . '.css';
+			$outputs[]   = file_get_contents( $widget_file );
+
+			foreach ( $outputs as $css ) {
+				$this->assertStringContainsString( '\\3c &amp;', $css );
+				$this->assertStringNotContainsString( '\\\\3c', $css );
+				$this->assertMatchesRegularExpression( '/content:\\s*"' . preg_quote( '\\f00c', '/' ) . '"/', $css );
+				$this->assertMatchesRegularExpression( '/content:\\s*"' . preg_quote( '\\f00d', '/' ) . '"/', $css );
+			}
+		} finally {
+			$this->delete_post_css_file( $post_id );
+			Registration::$widget_used = $widget_used;
+			if ( isset( $widget_file ) && is_file( $widget_file ) ) {
+				unlink( $widget_file );
+			}
+		}
+	}
+
 	/**
 	 * is_writable() must not fatal when WP_Filesystem() stays undefined after
 	 * including wp-admin/includes/file.php; it must fall back to `false` so the

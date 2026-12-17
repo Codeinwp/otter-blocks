@@ -32,7 +32,7 @@ class Blocks_CSS {
 		add_action( 'enqueue_block_editor_assets', array( $this, 'enqueue_editor_assets' ), 1 );
 		add_action( 'wp_head', array( $this, 'render_server_side_css' ) );
 		add_action( 'wp_loaded', array( $this, 'add_attributes_to_blocks' ) );
-		add_filter( 'otter_blocks_css', array( $this, 'add_css_to_otter' ) );
+		add_filter( 'otter_blocks_css', array( $this, 'add_css_to_otter' ), 10, 2 );
 	}
 
 	/**
@@ -238,10 +238,8 @@ class Blocks_CSS {
 			$file_name  = get_post_meta( $id, '_themeisle_gutenberg_block_stylesheet', true );
 			$render_css = empty( $file_name ) || strpos( $file_name, 'post-v2' ) === false;
 
-			if ( $render_css && isset( $block['attrs'] ) ) {
-				if ( isset( $block['attrs']['hasCustomCSS'] ) && isset( $block['attrs']['customCSS'] ) ) {
-					$style .= $block['attrs']['customCSS'];
-				}
+			if ( $render_css ) {
+				$style .= $this->add_css_to_otter( $block );
 			}
 
 			if ( 'core/block' === $block['blockName'] && ! empty( $block['attrs']['ref'] ) ) {
@@ -254,11 +252,11 @@ class Blocks_CSS {
 				$reusable_block = get_post( $reference_id );
 
 				if ( ! $reusable_block || 'wp_block' !== $reusable_block->post_type ) {
-					return '';
+					continue;
 				}
 
 				if ( 'publish' !== $reusable_block->post_status || ! empty( $reusable_block->post_password ) ) {
-					return '';
+					continue;
 				}
 
 				$blocks                          = parse_blocks( $reusable_block->post_content );
@@ -277,8 +275,7 @@ class Blocks_CSS {
 	}
 
 	/**
-	 * Adds the `hasCustomCSS` and `customCSS` attributes to all blocks, to avoid `Invalid parameter(s): attributes`
-	 * error in Gutenberg.
+	 * Register custom CSS storage attributes for block validation.
 	 *
 	 * @since   1.0.3
 	 * @access  public
@@ -292,9 +289,13 @@ class Blocks_CSS {
 				'default' => false,
 			);
 
-			$block->attributes['customCSS'] = array(
+			$block->attributes['customCSS']         = array(
 				'type'    => 'string',
 				'default' => '',
+			);
+			$block->attributes['customCSSEncoding'] = array(
+				'type' => 'string',
+				'enum' => array( 'uri' ),
 			);
 		}
 	}
@@ -302,17 +303,29 @@ class Blocks_CSS {
 	/**
 	 * Append Block CSS to Otter's CSS file.
 	 *
-	 * @param array $block Block.
+	 * @param array<string, mixed> $block Parsed block with unvalidated attributes.
+	 * @param bool                 $for_stylesheet Whether CSS will pass through Otter's stylesheet compressor.
+	 *
+	 * @return string
 	 *
 	 * @since   1.1.4
 	 * @access  public
 	 */
-	public function add_css_to_otter( $block ) {
+	public function add_css_to_otter( $block, $for_stylesheet = false ) {
 		$style = '';
 		if ( isset( $block['attrs'] ) ) {
 			if ( isset( $block['attrs']['hasCustomCSS'] ) && isset( $block['attrs']['customCSS'] ) ) {
 				$style .= $block['attrs']['customCSS'];
 			}
+		}
+
+		$encoding = isset( $block['attrs']['customCSSEncoding'] ) ? $block['attrs']['customCSSEncoding'] : '';
+		$style    = 'uri' === $encoding ? rawurldecode( $style ) : html_entity_decode( $style, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$style    = str_replace( '<', '\\3c ', $style );
+
+		if ( $for_stylesheet ) {
+			// The compressor decodes HTML once more after sanitization.
+			$style = str_replace( '&', '&amp;', $style );
 		}
 
 		return $style;

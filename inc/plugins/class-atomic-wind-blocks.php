@@ -1317,14 +1317,24 @@ class Atomic_Wind_Blocks {
 		$opening_tag = isset( $open_match[1] ) ? $open_match[1] : '';
 		$closing_tag = isset( $close_match[1] ) ? $close_match[1] : '';
 
+		// Render the children as inner blocks, like core's post template, so they are not marked again as a new tree.
+		$block_instance = array(
+			'blockName'    => 'core/null',
+			'attrs'        => array(),
+			'innerBlocks'  => $block['innerBlocks'],
+			'innerContent' => array_fill( 0, count( $block['innerBlocks'] ), null ),
+		);
+
 		$loop_output    = '';
 		self::$in_query = true;
 
 		while ( $query->have_posts() ) {
 			$query->the_post();
-			foreach ( $block['innerBlocks'] as $inner_block ) {
-				$loop_output .= render_block( $inner_block );
-			}
+			$context      = array(
+				'postId'   => get_the_ID(),
+				'postType' => get_post_type(),
+			);
+			$loop_output .= ( new \WP_Block( $block_instance, $context ) )->render( array( 'dynamic' => false ) );
 		}
 
 		self::$in_query = false;

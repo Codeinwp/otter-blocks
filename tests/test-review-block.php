@@ -192,6 +192,26 @@ class Test_Review_Block extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Render keeps the star and pros/cons SVG icons, which render-time 'post' kses drops.
+	 */
+	public function test_render_keeps_svg_icons() {
+		$this->assertStringNotContainsString( '<svg', wp_kses_post( '<svg viewBox="0 0 24 24"><path d="M0 0"></path></svg>' ) );
+
+		$output = $this->block->render(
+			array(
+				'title'    => 'My Product',
+				'features' => array( array( 'title' => 'Speed', 'rating' => 8 ) ),
+				'pros'     => array( 'Fast' ),
+				'cons'     => array( 'Loud' ),
+			)
+		);
+
+		// Ten stars each for the overall and feature ratings, plus the pros and cons icons.
+		$this->assertSame( 22, substr_count( $output, '<svg' ) );
+		$this->assertSame( 22, substr_count( $output, '<path' ) );
+	}
+
+	/**
 	 * Without pros/cons and links, the layout classes reflect the missing sections.
 	 */
 	public function test_render_layout_classes_without_sections() {
