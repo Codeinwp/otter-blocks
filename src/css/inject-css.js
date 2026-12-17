@@ -99,6 +99,16 @@ const getCustomCssFromBlocks = ( blocks, reusableBlocks ) => {
 let previousBlocks = [];
 let previewView = false;
 let previousCanvas = null;
+let previousReusableBlocks = null;
+
+const hasStyleSourceChanged = ( blocks, reusableBlocks, deviceType, canvas ) => (
+	! isEqual( previousBlocks, blocks ) ||
+	previousReusableBlocks !== reusableBlocks ||
+	previewView !== deviceType ||
+
+	// A new canvas (e.g. after the code editor) lacks the style.
+	( null !== canvas && previousCanvas !== canvas )
+);
 
 export const onDeselect = () => {
 	const { getBlocks } = select( 'core/block-editor' );
@@ -126,14 +136,15 @@ const debouncedSubscription = debounce( () => {
 	const reusableBlocks = select( 'core' ).getEntityRecords( 'postType', 'wp_block', { context: 'view' });
 	const canvas = getCanvas();
 
-	// A new canvas (e.g. after the code editor) lacks the style.
-	if ( ! isEqual( previousBlocks, blocks ) || previewView !== deviceType || ( null !== canvas && previousCanvas !== canvas ) ) {
+	if ( hasStyleSourceChanged( blocks, reusableBlocks, deviceType, canvas ) ) {
 		const blocksStyle = getCustomCssFromBlocks( blocks, reusableBlocks );
 
 		if ( blocksStyle ) {
 			if ( previewView !== deviceType && 'Desktop' === previewView ) {
+				// Let a style computed in the meantime win.
+				currentStyle = blocksStyle;
 				setTimeout( () => {
-					addStyle( blocksStyle );
+					addStyle( currentStyle );
 				}, 500 );
 			} else {
 				addStyle( blocksStyle );
@@ -143,6 +154,7 @@ const debouncedSubscription = debounce( () => {
 		previousBlocks = blocks;
 		previewView = deviceType;
 		previousCanvas = canvas;
+		previousReusableBlocks = reusableBlocks;
 	}
 }, 300 ); // Adjust debounce time as necessary
 
