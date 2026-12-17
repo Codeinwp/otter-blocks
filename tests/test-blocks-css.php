@@ -460,4 +460,116 @@ class Test_Blocks_CSS extends WP_UnitTestCase {
 
 		$this->assertSame( '.ticss-pattern{color:red}.ticss-pattern{color:red}', $css );
 	}
+
+	/**
+	 * A synced pattern that cannot be shown is skipped without dropping the CSS around it.
+	 *
+	 * @dataProvider unavailable_synced_patterns
+	 * @param array{post_type: string, post_status: string, post_password?: string} $pattern_args Pattern post args.
+	 * @param bool                                                                    $delete       Whether the pattern is deleted.
+	 */
+	public function test_unavailable_synced_pattern_keeps_sibling_css( array $pattern_args, bool $delete ): void {
+		$pattern_id = $this->create_pattern( $pattern_args, $delete );
+
+		$blocks = parse_blocks( $this->block_with_css( '.ticss-before{color:blue}' ) . '<!-- wp:block {"ref":' . $pattern_id . '} /-->' . $this->block_with_css( '.ticss-after{color:green}' ) );
+		$css    = ( new Blocks_CSS() )->cycle_through_blocks( $blocks, $pattern_id );
+
+		$this->assertSame( '.ticss-before{color:blue}.ticss-after{color:green}', $css );
+	}
+
+	/**
+	 * Synced patterns that cannot be shown.
+	 *
+	 * @return array<string, array{0: array{post_type: string, post_status: string, post_password?: string}, 1: bool}>
+	 */
+	public function unavailable_synced_patterns(): array {
+		return array(
+			'draft'              => array(
+				array(
+					'post_type'   => 'wp_block',
+					'post_status' => 'draft',
+				),
+				false,
+			),
+			'pending'            => array(
+				array(
+					'post_type'   => 'wp_block',
+					'post_status' => 'pending',
+				),
+				false,
+			),
+			'private'            => array(
+				array(
+					'post_type'   => 'wp_block',
+					'post_status' => 'private',
+				),
+				false,
+			),
+			'trash'              => array(
+				array(
+					'post_type'   => 'wp_block',
+					'post_status' => 'trash',
+				),
+				false,
+			),
+			'password protected' => array(
+				array(
+					'post_type'     => 'wp_block',
+					'post_status'   => 'publish',
+					'post_password' => 'secret',
+				),
+				false,
+			),
+			'deleted'            => array(
+				array(
+					'post_type'   => 'wp_block',
+					'post_status' => 'publish',
+				),
+				true,
+			),
+			'not a pattern'      => array(
+				array(
+					'post_type'   => 'post',
+					'post_status' => 'publish',
+				),
+				false,
+			),
+		);
+	}
+
+	/**
+	 * A draft synced pattern inside a Group keeps the CSS of the Group's other blocks.
+	 */
+	public function test_unavailable_synced_pattern_in_group_keeps_css(): void {
+		$pattern_id = $this->create_pattern(
+			array(
+				'post_type'   => 'wp_block',
+				'post_status' => 'draft',
+			),
+			false
+		);
+
+		$blocks = parse_blocks( $this->block_with_css( '.ticss-before{color:blue}' ) . '<!-- wp:group --><div class="wp-block-group">' . $this->block_with_css( '.ticss-inner{color:red}' ) . '<!-- wp:block {"ref":' . $pattern_id . '} /-->' . $this->block_with_css( '.ticss-nested{color:green}' ) . '</div><!-- /wp:group -->' . $this->block_with_css( '.ticss-after{color:green}' ) );
+		$css    = ( new Blocks_CSS() )->cycle_through_blocks( $blocks, $pattern_id );
+
+		$this->assertSame( '.ticss-before{color:blue}.ticss-inner{color:red}.ticss-nested{color:green}.ticss-after{color:green}', $css );
+	}
+
+	/**
+	 * Create a synced pattern carrying custom CSS.
+	 *
+	 * @param array{post_type: string, post_status: string, post_password?: string} $args   Post args.
+	 * @param bool                                                                    $delete Whether to delete it afterwards.
+	 *
+	 * @return int
+	 */
+	private function create_pattern( array $args, bool $delete ): int {
+		$pattern_id = self::factory()->post->create( array_merge( $args, array( 'post_content' => $this->block_with_css( '.ticss-pattern{color:red}' ) ) ) );
+
+		if ( $delete ) {
+			wp_delete_post( $pattern_id, true );
+		}
+
+		return $pattern_id;
+	}
 }

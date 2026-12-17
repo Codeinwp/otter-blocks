@@ -252,11 +252,11 @@ class Blocks_CSS {
 				$reusable_block = get_post( $reference_id );
 
 				if ( ! $reusable_block || 'wp_block' !== $reusable_block->post_type ) {
-					return '';
+					continue;
 				}
 
 				if ( 'publish' !== $reusable_block->post_status || ! empty( $reusable_block->post_password ) ) {
-					return '';
+					continue;
 				}
 
 				$blocks                          = parse_blocks( $reusable_block->post_content );
