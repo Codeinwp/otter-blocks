@@ -1,4 +1,4 @@
-import { select } from '@wordpress/data';
+import { select, subscribe } from '@wordpress/data';
 import { onDeselect } from '../../../css/inject-css';
 
 jest.mock( '@wordpress/data', () => ({ select: jest.fn(), subscribe: jest.fn() }) );
@@ -70,5 +70,43 @@ it( 'adds custom CSS to the editor canvas and again after the canvas reloads', (
 		expect( document.head.querySelector( '#o-css-editor-styles' ) ).toBeNull();
 	} finally {
 		canvas.remove();
+	}
+});
+
+it( 'adds custom CSS to a canvas that replaces the previous one while the blocks stay the same', () => {
+	jest.useFakeTimers();
+	const css = '.ticss-remount p { color: red; }';
+	const blocks = [{ name: 'core/group', attributes: { hasCustomCSS: true, customCSS: css }, innerBlocks: [] }];
+	select.mockImplementation( store => ({
+		'core/block-editor': { getBlocks: () => blocks, isTyping: () => false },
+		'core/editor': { getDeviceType: () => 'Desktop' }
+	})[ store ] ?? { getEntityRecords: () => [] } );
+	const runSubscription = () => {
+		subscribe.mock.calls[ 0 ][ 0 ]();
+		jest.runOnlyPendingTimers();
+	};
+	const addCanvas = () => {
+		const canvas = document.createElement( 'iframe' );
+		canvas.setAttribute( 'name', 'editor-canvas' );
+		document.body.appendChild( canvas );
+		return canvas;
+	};
+	const getStyle = canvas => canvas.contentDocument.head.querySelector( '#o-css-editor-styles' );
+	let canvas = addCanvas();
+
+	try {
+		runSubscription();
+		expect( getStyle( canvas ).textContent ).toBe( `${ css }\n` );
+
+		canvas.remove();
+		runSubscription();
+		expect( document.head.querySelector( '#o-css-editor-styles' ) ).toBeNull();
+
+		canvas = addCanvas();
+		runSubscription();
+		expect( getStyle( canvas )?.textContent ).toBe( `${ css }\n` );
+	} finally {
+		canvas.remove();
+		jest.useRealTimers();
 	}
 });
