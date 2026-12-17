@@ -1,3 +1,12 @@
+##### [Version 3.2.16](https://github.com/Codeinwp/otter-blocks/compare/v3.2.15...v3.2.16) (2026-12-17)
+
+- Fixed custom CSS edits lost when switching blocks quickly.
+- Fixed memory exhaustion when rendering deeply nested blocks.
+- Fixed Custom CSS child selectors not applying when saved by Authors.
+- Fixed page CSS disappearing when a synced pattern is unavailable.
+- Enhanced security
+- Updated dependencies
+
 ##### [Version 3.2.15](https://github.com/Codeinwp/otter-blocks/compare/v3.2.14...v3.2.15) (2026-12-10)
 
 - Fixed the Customizer failing when post content was unavailable
