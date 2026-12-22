@@ -585,7 +585,7 @@ class CSS_Handler extends Base_CSS {
 	/**
 	 * Compress CSS
 	 *
-	 * @param string $css Compress css.
+	 * @param string $css Slashed CSS.
 	 *
 	 * @return string Compressed css.
 	 * @since   1.3.0
@@ -600,10 +600,100 @@ class CSS_Handler extends Base_CSS {
 		$compressor->setPcreBacktrackLimit( 3000000 );
 		$compressor->setPcreRecursionLimit( 150000 );
 
-		$css = htmlspecialchars_decode( $css );
-		$css = $compressor->run( $css );
+		$css      = htmlspecialchars_decode( $css );
+		$unclosed = self::count_unclosed_blocks( $css );
 
-		return $css;
+		if ( $unclosed > 0 || '}' === substr( rtrim( $css ), -1 ) ) {
+			return $compressor->run( $css . str_repeat( '}', $unclosed ) );
+		}
+
+		// The compressor loops forever on an opening brace with no closing brace after it, so always end with one.
+		$css = $compressor->run( $css . '}' );
+
+		return rtrim( '}' === substr( $css, -1 ) ? substr( $css, 0, -1 ) : $css );
+	}
+
+	/**
+	 * Count the CSS blocks that are still open at the end of the CSS.
+	 *
+	 * Scans without PCRE, whose limits can make a match fail on long CSS.
+	 *
+	 * @param string $css Slashed CSS.
+	 *
+	 * @return int
+	 */
+	private static function count_unclosed_blocks( $css ) {
+		$css      = wp_unslash( $css );
+		$length   = strlen( $css );
+		$unclosed = 0;
+		$offset   = 0;
+
+		while ( $offset < $length ) {
+			if ( '{' === $css[ $offset ] ) {
+				++$unclosed;
+			} elseif ( '}' === $css[ $offset ] ) {
+				$unclosed = max( 0, $unclosed - 1 );
+			}
+
+			$offset = self::skip_css_token( $css, $offset );
+		}
+
+		return $unclosed;
+	}
+
+	/**
+	 * Get the offset after the comment, string, unquoted URL, escape or plain text starting at an offset.
+	 *
+	 * @param string $css CSS.
+	 * @param int    $offset Offset inside the CSS.
+	 *
+	 * @return int
+	 */
+	private static function skip_css_token( $css, $offset ) {
+		switch ( $css[ $offset ] ) {
+			case '\\':
+				return $offset + 2;
+			case '"':
+			case "'":
+				return self::skip_past( $css, $offset + 1, $css[ $offset ] . "\n" );
+			case '/':
+				if ( '*' === substr( $css, $offset + 1, 1 ) ) {
+					$end = strpos( $css, '*/', $offset + 2 );
+
+					return false === $end ? strlen( $css ) : $end + 2;
+				}
+				break;
+			case '(':
+				$start = $offset + 1 + strspn( $css, " \t\r\n\f", $offset + 1 );
+
+				if ( 'url' === strtolower( substr( $css, max( 0, $offset - 3 ), 3 ) ) && ! in_array( substr( $css, $start, 1 ), array( '"', "'" ), true ) ) {
+					return self::skip_past( $css, $start, ')' );
+				}
+				break;
+		}
+
+		return $offset + 1 + strcspn( $css, '{}\\/"\'(', $offset + 1 );
+	}
+
+	/**
+	 * Get the offset after the next unescaped end character.
+	 *
+	 * @param string $css CSS.
+	 * @param int    $offset Offset to search from.
+	 * @param string $ends End characters.
+	 *
+	 * @return int
+	 */
+	private static function skip_past( $css, $offset, $ends ) {
+		$length = strlen( $css );
+
+		do {
+			$offset   += strcspn( $css, $ends . '\\', $offset );
+			$is_escape = $offset < $length && '\\' === $css[ $offset ];
+			$offset    = min( $length, $offset + ( $is_escape ? 2 : 1 ) );
+		} while ( $is_escape );
+
+		return $offset;
 	}
 
 	/**

@@ -183,6 +183,143 @@ class Test_CSS_Handler extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Compressing CSS that ends inside an open block finishes and closes that block.
+	 *
+	 * @dataProvider unclosed_css
+	 *
+	 * @param string $css      CSS with an unclosed block.
+	 * @param string $expected Compressed CSS.
+	 */
+	public function test_compress_closes_unclosed_blocks( string $css, string $expected ): void {
+		$this->assertSame( $expected, CSS_Handler::compress( $css ) );
+	}
+
+	/**
+	 * CSS that ends inside an open block, with its compressed form.
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public function unclosed_css(): array {
+		$data_uri = '.a{background:url("data:image/png;base64,' . str_repeat( 'A', 2000000 ) . '")}';
+
+		return array(
+			'empty rule'              => array( '.x{', '' ),
+			'only rule'               => array( ".x {\n\tcolor: red;\n", '.x{color:red}' ),
+			'last rule'               => array( '.a{color:red}.b{color:blue', '.a{color:red}.b{color:blue}' ),
+			'nested rule'             => array( '@media print{.a{color:red', '@media print{.a{color:red}}' ),
+			'after a stray brace'     => array( '.a{color:red}}.b{color:blue', '.a{color:red}}.b{color:blue}' ),
+			'brace inside a string'   => array( '.a{content:"}"', '.a{content:"}"}' ),
+			'brace inside a comment'  => array( '.a{color:red/* } */', '.a{color:red}' ),
+			'brace inside an import'  => array( '.a{@import url(});', '.a{@import url(})}' ),
+			'slashed string'          => array( wp_slash( '.a{content:"b"' ), wp_slash( '.a{content:"b"}' ) ),
+			'unclosed outer block'    => array( '@media print{.a{color:red}', '@media print{.a{color:red}}' ),
+			'escaped closing brace'   => array( wp_slash( '@media print{.a\}b{color:red}' ), wp_slash( '@media print{.a\}b{color:red}}' ) ),
+			'after a large data URI'  => array( $data_uri . '@media print{.b{color:red', $data_uri . '@media print{.b{color:red}}' ),
+		);
+	}
+
+	/**
+	 * Compressing CSS whose blocks are all closed adds no closing brace.
+	 *
+	 * @dataProvider closed_css
+	 *
+	 * @param string $css      CSS without an unclosed block.
+	 * @param string $expected Compressed CSS.
+	 */
+	public function test_compress_adds_no_brace_to_closed_css( string $css, string $expected ): void {
+		$this->assertSame( $expected, CSS_Handler::compress( $css ) );
+	}
+
+	/**
+	 * CSS without an unclosed block, with its compressed form.
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public function closed_css(): array {
+		return array(
+			'empty'                      => array( '', '' ),
+			'trailing whitespace'        => array( ".a { color: red; }\n", '.a{color:red}' ),
+			'trailing comment'           => array( '.a{color:red}/* note { */', '.a{color:red}' ),
+			'trailing important comment' => array( '.a{color:red}/*! note */', ".a{color:red}\n/*! note */" ),
+			'only a comment'             => array( '/* note */', '' ),
+			'import'                     => array( '@import url(x.css);', '@import url(x.css);' ),
+			'import ending in a newline' => array( "@import url(//x.test/css2?family=A:wght@400;700)\n", '@import url(//x.test/css2?family=A:wght@400;700)' ),
+			'opening brace in a string'  => array( wp_slash( '.a{content:"{"}' ), wp_slash( '.a{content:"{"}' ) ),
+			'opening brace in a URL'     => array( '.a{background:url(data:x,{)}', '.a{background:url(data:x,{)}' ),
+			'opening brace in a comment' => array( '.a{color:red/* { */}', '.a{color:red}' ),
+			'escaped opening brace'      => array( wp_slash( '.a\{b{color:red}' ), wp_slash( '.a\{b{color:red}' ) ),
+			'stray closing brace'        => array( '.a{color:red}}', '.a{color:red}}' ),
+		);
+	}
+
+	/**
+	 * Low PCRE limits do not stop open blocks from being closed.
+	 *
+	 * @dataProvider css_for_low_pcre_limits
+	 *
+	 * @param string $css      CSS.
+	 * @param string $expected Compressed CSS.
+	 */
+	public function test_compress_closes_blocks_under_low_pcre_limits( string $css, string $expected ): void {
+		$command = escapeshellarg( PHP_BINARY ) . ' -d display_errors=1 -d pcre.jit=0 -d pcre.backtrack_limit=1 ' . escapeshellarg( __DIR__ . '/php/compress-limits-sandbox.php' ) . ' ' . escapeshellarg( $css ) . ' 2>&1';
+
+		exec( $command, $output, $exit_code );
+
+		$this->assertSame( 0, $exit_code, implode( "\n", $output ) );
+		$this->assertContains( 'RESULT:' . $expected, $output );
+	}
+
+	/**
+	 * CSS compressed under low PCRE limits, with its compressed form.
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public function css_for_low_pcre_limits(): array {
+		return array(
+			'cut-off rule' => array( '.a{color:red}.b{color:blue', '.a{color:red}.b{color:blue}' ),
+			'closed rule'  => array( '.a{color:red}', '.a{color:red}' ),
+			'outer block'  => array( '@media x{.b{color:red}', '@media x{.b{color:red}}' ),
+			'both blocks'  => array( '@media x{.b{color:red', '@media x{.b{color:red}}' ),
+			'string brace' => array( '.a{content:"}"}@media x{.b{color:red', '.a{content:"}"}@media x{.b{color:red}}' ),
+		);
+	}
+
+	/**
+	 * A frontend request generates the stylesheet of a post whose custom CSS has an unclosed block.
+	 */
+	public function test_frontend_generates_stylesheet_for_unclosed_custom_css(): void {
+		$attrs   = array(
+			'hasCustomCSS'      => true,
+			'customCSSEncoding' => 'uri',
+			'customCSS'         => rawurlencode( '.ticss-open{color:red' ),
+		);
+		$post_id = self::factory()->post->create(
+			array( 'post_content' => '<!-- wp:paragraph ' . wp_json_encode( $attrs ) . ' --><p>Hi</p><!-- /wp:paragraph -->' )
+		);
+
+		// Creating the post may already have generated the stylesheet.
+		$this->delete_post_css_file( $post_id );
+		delete_post_meta( $post_id, '_themeisle_gutenberg_block_stylesheet' );
+		delete_post_meta( $post_id, '_themeisle_gutenberg_block_styles' );
+		remove_all_actions( 'wp_footer' );
+
+		try {
+			Block_Frontend::instance()->enqueue_styles( $post_id );
+
+			$this->assertTrue( CSS_Handler::has_css_file( $post_id ) );
+			$this->assertSame( '.ticss-open{color:red}', get_post_meta( $post_id, '_themeisle_gutenberg_block_styles', true ) );
+
+			ob_start();
+			do_action( 'wp_footer' );
+			$output = (string) ob_get_clean();
+		} finally {
+			$this->delete_post_css_file( $post_id );
+		}
+
+		$this->assertStringContainsString( '.ticss-open{color:red}', $output );
+	}
+
+	/**
 	 * CSS stored before the fix is neutralized when printed.
 	 */
 	public function test_stored_poisoned_css_is_neutralized_on_output(): void {
