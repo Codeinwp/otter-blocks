@@ -200,6 +200,8 @@ class Test_CSS_Handler extends WP_UnitTestCase {
 	 * @return array<string, array{string, string}>
 	 */
 	public function unclosed_css(): array {
+		$data_uri = '.a{background:url("data:image/png;base64,' . str_repeat( 'A', 2000000 ) . '")}';
+
 		return array(
 			'empty rule'              => array( '.x{', '' ),
 			'only rule'               => array( ".x {\n\tcolor: red;\n", '.x{color:red}' ),
@@ -208,8 +210,11 @@ class Test_CSS_Handler extends WP_UnitTestCase {
 			'after a stray brace'     => array( '.a{color:red}}.b{color:blue', '.a{color:red}}.b{color:blue}' ),
 			'brace inside a string'   => array( '.a{content:"}"', '.a{content:"}"}' ),
 			'brace inside a comment'  => array( '.a{color:red/* } */', '.a{color:red}' ),
-			'brace inside an import'  => array( '.a{@import url(});', '.a{@import url(})' ),
+			'brace inside an import'  => array( '.a{@import url(});', '.a{@import url(})}' ),
 			'slashed string'          => array( wp_slash( '.a{content:"b"' ), wp_slash( '.a{content:"b"}' ) ),
+			'unclosed outer block'    => array( '@media print{.a{color:red}', '@media print{.a{color:red}}' ),
+			'escaped closing brace'   => array( wp_slash( '@media print{.a\}b{color:red}' ), wp_slash( '@media print{.a\}b{color:red}}' ) ),
+			'after a large data URI'  => array( $data_uri . '@media print{.b{color:red', $data_uri . '@media print{.b{color:red}}' ),
 		);
 	}
 
@@ -239,7 +244,40 @@ class Test_CSS_Handler extends WP_UnitTestCase {
 			'only a comment'             => array( '/* note */', '' ),
 			'import'                     => array( '@import url(x.css);', '@import url(x.css);' ),
 			'import ending in a newline' => array( "@import url(//x.test/css2?family=A:wght@400;700)\n", '@import url(//x.test/css2?family=A:wght@400;700)' ),
+			'opening brace in a string'  => array( wp_slash( '.a{content:"{"}' ), wp_slash( '.a{content:"{"}' ) ),
+			'opening brace in a URL'     => array( '.a{background:url(data:x,{)}', '.a{background:url(data:x,{)}' ),
+			'opening brace in a comment' => array( '.a{color:red/* { */}', '.a{color:red}' ),
+			'escaped opening brace'      => array( wp_slash( '.a\{b{color:red}' ), wp_slash( '.a\{b{color:red}' ) ),
 			'stray closing brace'        => array( '.a{color:red}}', '.a{color:red}}' ),
+		);
+	}
+
+	/**
+	 * When PCRE limits stop the open blocks from being counted, cut-off CSS still ends closed and closed CSS is unchanged.
+	 *
+	 * @dataProvider uncountable_css
+	 *
+	 * @param string $css      CSS.
+	 * @param string $expected Compressed CSS.
+	 */
+	public function test_compress_handles_a_failed_block_count( string $css, string $expected ): void {
+		$command = escapeshellarg( PHP_BINARY ) . ' -d display_errors=1 -d pcre.jit=0 -d pcre.backtrack_limit=1 ' . escapeshellarg( __DIR__ . '/php/compress-limits-sandbox.php' ) . ' ' . escapeshellarg( $css ) . ' 2>&1';
+
+		exec( $command, $output, $exit_code );
+
+		$this->assertSame( 0, $exit_code, implode( "\n", $output ) );
+		$this->assertContains( 'RESULT:' . $expected, $output );
+	}
+
+	/**
+	 * CSS compressed while its open blocks cannot be counted.
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public function uncountable_css(): array {
+		return array(
+			'cut-off rule' => array( '.a{color:red}.b{color:blue', '.a{color:red}.b{color:blue}' ),
+			'closed rule'  => array( '.a{color:red}', '.a{color:red}' ),
 		);
 	}
 

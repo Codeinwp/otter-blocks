@@ -585,7 +585,7 @@ class CSS_Handler extends Base_CSS {
 	/**
 	 * Compress CSS
 	 *
-	 * @param string $css Compress css.
+	 * @param string $css Slashed CSS.
 	 *
 	 * @return string Compressed css.
 	 * @since   1.3.0
@@ -600,32 +600,43 @@ class CSS_Handler extends Base_CSS {
 		$compressor->setPcreBacktrackLimit( 3000000 );
 		$compressor->setPcreRecursionLimit( 150000 );
 
-		$css     = htmlspecialchars_decode( $css );
-		$trimmed = rtrim( $css );
+		$css           = htmlspecialchars_decode( $css );
+		$ends_in_brace = '}' === substr( rtrim( $css ), -1 );
+		$unclosed      = self::count_unclosed_blocks( $css );
 
-		if ( '' === $trimmed || '}' === substr( $trimmed, -1 ) ) {
-			return $compressor->run( $css );
+		if ( null === $unclosed ) {
+			$unclosed = $ends_in_brace ? 0 : 1;
+		}
+
+		if ( $ends_in_brace || $unclosed > 0 ) {
+			return $compressor->run( $css . str_repeat( '}', $unclosed ) );
 		}
 
 		// The compressor loops forever on an opening brace with no closing brace after it, so always end with one.
-		$unclosed = self::count_unclosed_blocks( $css );
-		$css      = $compressor->run( $css . str_repeat( '}', max( 1, $unclosed ) ) );
-
-		return $unclosed > 0 ? $css : rtrim( substr( $css, 0, -1 ) );
+		return rtrim( (string) preg_replace( '/\}\z/', '', $compressor->run( $css . '}' ) ) );
 	}
 
 	/**
 	 * Count the CSS blocks that are still open at the end of the CSS.
 	 *
-	 * @param string $css CSS.
+	 * @param string $css Slashed CSS.
 	 *
-	 * @return int
+	 * @return int|null Null when the CSS cannot be parsed.
 	 */
 	private static function count_unclosed_blocks( $css ) {
-		$css      = (string) preg_replace( '~/\*.*?\*/|"(?:[^"\\\\]|\\\\.)*"|\'(?:[^\'\\\\]|\\\\.)*\'~s', '', $css );
-		$unclosed = 0;
+		// Comments, unquoted URLs, strings and escapes. Possessive, so long data URIs do not exhaust the PCRE stack.
+		$ignored = '~/\*(?:[^*]++|\*(?!/))*+\*/'
+			. '|url\(\s*+(?!["\'])(?:[^)\\\\]++|\\\\.)*+\)'
+			. '|"(?:[^"\\\\\n]++|\\\\.)*+"'
+			. '|\'(?:[^\'\\\\\n]++|\\\\.)*+\''
+			. '|\\\\.~si';
+		$css     = preg_replace( $ignored, '', wp_unslash( $css ) );
 
-		preg_match_all( '/[{}]/', $css, $braces );
+		if ( null === $css || false === preg_match_all( '/[{}]/', $css, $braces ) ) {
+			return null;
+		}
+
+		$unclosed = 0;
 
 		foreach ( $braces[0] as $brace ) {
 			$unclosed = '{' === $brace ? $unclosed + 1 : max( 0, $unclosed - 1 );
