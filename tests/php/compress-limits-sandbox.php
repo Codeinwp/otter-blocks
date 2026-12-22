@@ -1,6 +1,6 @@
 <?php
 /**
- * Standalone sandbox for CSS_Handler::compress() when PCRE limits stop its open blocks from being counted.
+ * Standalone sandbox for CSS_Handler::compress() under low PCRE limits.
  *
  * Needs its own process: PCRE keeps patterns compiled under the earlier limits for the whole request.
  *

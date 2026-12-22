@@ -253,14 +253,14 @@ class Test_CSS_Handler extends WP_UnitTestCase {
 	}
 
 	/**
-	 * When PCRE limits stop the open blocks from being counted, cut-off CSS still ends closed and closed CSS is unchanged.
+	 * Low PCRE limits do not stop open blocks from being closed.
 	 *
-	 * @dataProvider uncountable_css
+	 * @dataProvider css_for_low_pcre_limits
 	 *
 	 * @param string $css      CSS.
 	 * @param string $expected Compressed CSS.
 	 */
-	public function test_compress_handles_a_failed_block_count( string $css, string $expected ): void {
+	public function test_compress_closes_blocks_under_low_pcre_limits( string $css, string $expected ): void {
 		$command = escapeshellarg( PHP_BINARY ) . ' -d display_errors=1 -d pcre.jit=0 -d pcre.backtrack_limit=1 ' . escapeshellarg( __DIR__ . '/php/compress-limits-sandbox.php' ) . ' ' . escapeshellarg( $css ) . ' 2>&1';
 
 		exec( $command, $output, $exit_code );
@@ -270,14 +270,17 @@ class Test_CSS_Handler extends WP_UnitTestCase {
 	}
 
 	/**
-	 * CSS compressed while its open blocks cannot be counted.
+	 * CSS compressed under low PCRE limits, with its compressed form.
 	 *
 	 * @return array<string, array{string, string}>
 	 */
-	public function uncountable_css(): array {
+	public function css_for_low_pcre_limits(): array {
 		return array(
 			'cut-off rule' => array( '.a{color:red}.b{color:blue', '.a{color:red}.b{color:blue}' ),
 			'closed rule'  => array( '.a{color:red}', '.a{color:red}' ),
+			'outer block'  => array( '@media x{.b{color:red}', '@media x{.b{color:red}}' ),
+			'both blocks'  => array( '@media x{.b{color:red', '@media x{.b{color:red}}' ),
+			'string brace' => array( '.a{content:"}"}@media x{.b{color:red', '.a{content:"}"}@media x{.b{color:red}}' ),
 		);
 	}
 
