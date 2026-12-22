@@ -600,10 +600,38 @@ class CSS_Handler extends Base_CSS {
 		$compressor->setPcreBacktrackLimit( 3000000 );
 		$compressor->setPcreRecursionLimit( 150000 );
 
-		$css = htmlspecialchars_decode( $css );
-		$css = $compressor->run( $css );
+		$css     = htmlspecialchars_decode( $css );
+		$trimmed = rtrim( $css );
 
-		return $css;
+		if ( '' === $trimmed || '}' === substr( $trimmed, -1 ) ) {
+			return $compressor->run( $css );
+		}
+
+		// The compressor loops forever on an opening brace with no closing brace after it, so always end with one.
+		$unclosed = self::count_unclosed_blocks( $css );
+		$css      = $compressor->run( $css . str_repeat( '}', max( 1, $unclosed ) ) );
+
+		return $unclosed > 0 ? $css : rtrim( substr( $css, 0, -1 ) );
+	}
+
+	/**
+	 * Count the CSS blocks that are still open at the end of the CSS.
+	 *
+	 * @param string $css CSS.
+	 *
+	 * @return int
+	 */
+	private static function count_unclosed_blocks( $css ) {
+		$css      = (string) preg_replace( '~/\*.*?\*/|"(?:[^"\\\\]|\\\\.)*"|\'(?:[^\'\\\\]|\\\\.)*\'~s', '', $css );
+		$unclosed = 0;
+
+		preg_match_all( '/[{}]/', $css, $braces );
+
+		foreach ( $braces[0] as $brace ) {
+			$unclosed = '{' === $brace ? $unclosed + 1 : max( 0, $unclosed - 1 );
+		}
+
+		return $unclosed;
 	}
 
 	/**
