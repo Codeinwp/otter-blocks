@@ -520,20 +520,29 @@ class Dynamic_Content {
 	 *
 	 * ACF runs `do_shortcode` while it formats a WYSIWYG field, before the value can be escaped.
 	 *
-	 * @param callable $read Reads the value.
+	 * @param callable(): mixed $read Reads the value.
 	 * @return mixed
 	 */
 	public function without_acf_shortcodes( $read ) {
-		$priority = has_filter( 'acf_the_content', 'do_shortcode' );
-		if ( false === $priority ) {
-			return $read();
-		}
+		// ACF caches formatted values for the whole request. Format here instead, so this read and other readers
+		// never share a value.
+		$format = static function ( $formatted, $value, $post_id, $field, $escape_html = false ) {
+			return null === $formatted ? apply_filters( 'acf/format_value', $value, $post_id, $field, $escape_html ) : $formatted; // phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores
+		};
 
-		remove_filter( 'acf_the_content', 'do_shortcode', $priority );
+		$priority = has_filter( 'acf_the_content', 'do_shortcode' );
+		if ( false !== $priority ) {
+			remove_filter( 'acf_the_content', 'do_shortcode', $priority );
+		}
+		add_filter( 'acf/pre_format_value', $format, PHP_INT_MAX, 5 );
+
 		try {
 			return $read();
 		} finally {
-			add_filter( 'acf_the_content', 'do_shortcode', $priority );
+			remove_filter( 'acf/pre_format_value', $format, PHP_INT_MAX );
+			if ( false !== $priority ) {
+				add_filter( 'acf_the_content', 'do_shortcode', $priority );
+			}
 		}
 	}
 
@@ -743,7 +752,9 @@ class Dynamic_Content {
 			$re,
 			function ( $matches ) use ( $seam ) {
 				$value = $this->apply_magic_tags_in_markup( $matches );
-				return isset( $matches[2] ) ? $seam . $value . $seam : $value;
+				// A resolved tag may be a string in a script body, where its brackets must become literal again.
+				$has_value = isset( $matches[2] ) || ( $value !== $matches['tag'] && ! preg_match( '/^<(?:script|style)\b/i', $matches['tag'] ) );
+				return $has_value ? $seam . $value . $seam : $value;
 			},
 			$content
 		);
@@ -1300,11 +1311,7 @@ class Dynamic_Content {
 			return $this->get_current_time( $data );
 		}
 
-		return $this->without_acf_shortcodes(
-			function () use ( $data ) {
-				return apply_filters( 'otter_blocks_evaluate_dynamic_content_text', $data['default'], $data );
-			}
-		);
+		return apply_filters( 'otter_blocks_evaluate_dynamic_content_text', $data['default'], $data );
 	}
 
 	/**

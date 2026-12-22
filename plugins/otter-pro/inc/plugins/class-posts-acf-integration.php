@@ -70,7 +70,7 @@ class Posts_ACF_Integration {
 				}
 
 				if ( isset( $field['value'] ) ) {
-					$data .= esc_html( $dynamic_content->escape_resolved_value( $field['value'] ) );
+					$data .= esc_html( is_string( $field['value'] ) ? $dynamic_content->escape_resolved_value( $field['value'] ) : $field['value'] );
 				} elseif ( isset( $field['default_value'] ) ) {
 					$data .= esc_html( $field['default_value'] );
 				}

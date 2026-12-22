@@ -314,6 +314,21 @@ class Dynamic_Content {
 	}
 
 	/**
+	 * Read a formatted ACF field without running the shortcodes stored in it.
+	 *
+	 * @param string     $selector Field name or key.
+	 * @param int|string $post_id  Post ID.
+	 * @return mixed
+	 */
+	private function read_acf_field( $selector, $post_id ) {
+		return \ThemeIsle\GutenbergBlocks\Plugins\Dynamic_Content::instance()->without_acf_shortcodes(
+			function () use ( $selector, $post_id ) {
+				return get_field( $selector, $post_id );
+			}
+		);
+	}
+
+	/**
 	 * Get ACF Meta.
 	 *
 	 * @param array $data Dynamic Data.
@@ -332,7 +347,7 @@ class Dynamic_Content {
 		if ( self::is_protected_meta_key( $field_key ) || self::is_protected_acf_field( $field_key ) ) {
 			return $default;
 		}
-		$meta = get_field( $field_key, $data['context'] );
+		$meta = $this->read_acf_field( $field_key, $data['context'] );
 
 		// Get the ACF repeater's sub-field value.
 		if ( ( null === $meta || false === $meta || '' === $meta ) && function_exists( 'acf_get_field' ) ) {
@@ -412,7 +427,7 @@ class Dynamic_Content {
 			return null;
 		}
 
-		$rows = get_field( $cursor['key'], $post_id );
+		$rows = $this->read_acf_field( $cursor['key'], $post_id );
 		if ( ! is_array( $rows ) || empty( $rows ) ) {
 			return null;
 		}
@@ -513,7 +528,7 @@ class Dynamic_Content {
 			return array();
 		}
 
-		$rows = get_field( $cursor['key'], $post_id );
+		$rows = $this->read_acf_field( $cursor['key'], $post_id );
 		if ( ! is_array( $rows ) || empty( $rows ) ) {
 			return array();
 		}
@@ -793,7 +808,7 @@ class Dynamic_Content {
 		}
 
 		if ( 'acf' === $type && ! empty( $meta ) && class_exists( 'ACF' ) && ! self::is_protected_meta_key( $meta ) && ! self::is_protected_acf_field( $meta ) ) {
-			$field = get_field( $meta, $context );
+			$field = $this->read_acf_field( $meta, $context );
 
 			// Fall back to repeater sub-field traversal when the field is a
 			// sub-field inside a repeater (get_field() returns nothing for those).
@@ -862,7 +877,7 @@ class Dynamic_Content {
 		}
 
 		if ( 'acf' === $data['type'] && ! empty( $data['meta'] ) && class_exists( 'ACF' ) && ! self::is_protected_meta_key( $data['meta'] ) && ! self::is_protected_acf_field( $data['meta'] ) ) {
-			$field = get_field( $data['meta'], $data['context'] );
+			$field = $this->read_acf_field( $data['meta'], $data['context'] );
 
 			// Fall back to repeater sub-field traversal when the field is a
 			// sub-field inside a repeater (get_field() returns nothing for those).

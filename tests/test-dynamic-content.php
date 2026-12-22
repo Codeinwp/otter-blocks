@@ -2771,6 +2771,11 @@ class TestDynamicContent extends WP_UnitTestCase
 		$result = $this->render_with_probe_shortcode( $markup );
 		$this->assertStringNotContainsString( 'PROBE-RAN', $result );
 		$this->assertStringContainsString( 't = "' . $title . ' &#91;otter_probe]"', $result );
+
+		// A tag inside a script is a string, not markup.
+		$markup = '<script data-id="{otterDynamic?type=postID}">const a = [1], t = \'<p title="[{otterDynamic?type=postID}] {otterDynamic?type=postTitle}">\', b = [2];</script>';
+		$result = $this->render_with_probe_shortcode( $markup );
+		$this->assertStringContainsString( '<script data-id="' . $this->post_id . '">const a = [1], t = \'<p title="[' . $this->post_id . '] ' . $title . ' &#91;otter_probe]">\', b = [2];</script>', $result );
 	}
 
 	public function test_acf_wysiwyg_shortcodes_do_not_run(): void {
@@ -2789,6 +2794,63 @@ class TestDynamicContent extends WP_UnitTestCase
 		$this->assertStringNotContainsString( 'PROBE-RAN', $result );
 		$this->assertSame( 2, substr_count( html_entity_decode( $result ), 'Text [otter_probe]' ), $result );
 		$this->assertSame( 11, has_filter( 'acf_the_content', 'do_shortcode' ) );
+	}
+
+	/**
+	 * ACF keeps one formatted value per request, so Otter and other readers must not share it.
+	 */
+	public function test_acf_reads_do_not_share_the_formatted_value_cache(): void {
+		if ( ! defined( 'OTTER_TEST_ACF_GET_FIELD_STUB' ) ) {
+			$this->markTestSkipped( 'The ACF test double is not active.' );
+		}
+		$this->configure_pro_dynamic_content_license( true );
+		add_filter( 'acf_the_content', 'do_shortcode', 11 );
+		add_shortcode( 'otter_probe', function () { return 'PROBE-RAN'; } );
+		$GLOBALS['otter_test_acf_fields'] = array( 'field_wysiwyg' => array( 'name' => 'wysiwyg', 'type' => 'wysiwyg', 'value' => 'Text [otter_probe]' ) );
+		$data                             = array( 'type' => 'acf', 'metaKey' => 'field_wysiwyg', 'context' => $this->post_id );
+
+		foreach ( array( true, false ) as $otter_reads_first ) {
+			$GLOBALS['otter_test_acf_cache'] = array();
+			$otter                           = $otter_reads_first ? $this->dynamic_content_pro->get_acf( $data ) : null;
+			$theme                           = get_field( 'field_wysiwyg', $this->post_id );
+			$otter                           = $otter ?? $this->dynamic_content_pro->get_acf( $data );
+
+			$this->assertSame( 'Text PROBE-RAN', $theme );
+			$this->assertSame( 'Text [otter_probe]', $otter );
+		}
+		remove_shortcode( 'otter_probe' );
+	}
+
+	public function test_acf_links_and_images_do_not_run_shortcodes(): void {
+		if ( ! defined( 'OTTER_TEST_ACF_GET_FIELD_STUB' ) ) {
+			$this->markTestSkipped( 'The ACF test double is not active.' );
+		}
+		$GLOBALS['otter_test_acf_cache']  = array();
+		$GLOBALS['otter_test_acf_fields'] = array( 'field_wysiwyg' => array( 'name' => 'wysiwyg', 'type' => 'wysiwyg', 'value' => 'https://example.org/[otter_probe].png' ) );
+		add_filter( 'acf_the_content', 'do_shortcode', 11 );
+		$runs = 0;
+		add_shortcode( 'otter_probe', function () use ( &$runs ) { $runs++; return 'PROBE-RAN'; } );
+		$request = new WP_REST_Request( 'GET', '/otter/v1/dynamic' );
+		$request->set_query_params( array( 'type' => 'acf', 'meta' => 'field_wysiwyg', 'context' => $this->post_id ) );
+
+		$this->dynamic_content_pro->evaluate_content_link( '', array( 'type' => 'acfURL', 'metaKey' => 'field_wysiwyg', 'context' => $this->post_id ) );
+		$this->dynamic_content_pro->evaluate_content_media_content( '', array( 'type' => 'acf', 'meta' => 'field_wysiwyg', 'context' => $this->post_id ) );
+		$this->dynamic_content_pro->evaluate_content_media_server( '', $request );
+		remove_shortcode( 'otter_probe' );
+
+		$this->assertSame( 0, $runs );
+	}
+
+	public function test_posts_grid_acf_array_value_does_not_fail(): void {
+		if ( ! defined( 'OTTER_TEST_ACF_GET_FIELD_STUB' ) ) {
+			$this->markTestSkipped( 'The ACF test double is not active.' );
+		}
+		$GLOBALS['otter_test_acf_fields'] = array( 'field_list' => array( 'name' => 'list', 'type' => 'checkbox', 'value' => array( 'One', 'Two' ), 'append' => 'After' ) );
+
+		// PHP warns about the array, as it did before the value was escaped.
+		$result = @( new \ThemeIsle\OtterPro\Plugins\Posts_ACF_Integration() )->render_acf_fields( '', array( 'customMetas' => array( array( 'id' => 'custom_1', 'field' => 'field_list' ) ) ), $this->post_id, 'custom_1' );
+
+		$this->assertStringContainsString( 'After</div>', $result );
 	}
 
 	public function test_about_author_and_posts_grid_keep_shortcodes_literal(): void {
