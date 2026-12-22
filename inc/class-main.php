@@ -205,10 +205,10 @@ class Main {
 	 * Otter's block tags are added to the 'post' context only while post content is saved,
 	 * so render-time 'post' calls (captions, comments, third-party output) keep core's list.
 	 *
-	 * @param array<string, array<string, mixed>> $tags Allowed HTML tags.
-	 * @param string                              $context Context.
+	 * @param array<string, array<string, mixed>|bool> $tags Allowed HTML tags.
+	 * @param string                                   $context Context.
 	 *
-	 * @return array<string, array<string, mixed>>
+	 * @return array<string, array<string, mixed>|bool>
 	 * @since   2.0.11
 	 * @access  public
 	 */
@@ -379,9 +379,9 @@ class Main {
 	/**
 	 * Add the tags Otter's saved block markup uses (Form fields and SVG icons).
 	 *
-	 * @param array<string, array<string, mixed>> $tags Allowed HTML tags.
+	 * @param array<string, array<string, mixed>|bool> $tags Allowed HTML tags.
 	 *
-	 * @return array<string, array<string, mixed>>
+	 * @return array<string, array<string, mixed>|bool>
 	 */
 	private static function add_block_tags( $tags ) {
 		$global_attributes = self::get_global_attributes();
@@ -398,8 +398,8 @@ class Main {
 			);
 		}
 
-		if ( ! isset( $tags['svg'] ) ) {
-			$tags['svg'] = array_merge(
+		$block_tags = array(
+			'svg'      => array_merge(
 				array(
 					'xmlns'   => true,
 					'width'   => true,
@@ -407,53 +407,38 @@ class Main {
 					'viewbox' => true,
 				),
 				$global_attributes
-			);
-		}
-
-		if ( ! isset( $tags['g'] ) ) {
-			$tags['g'] = array( 'fill' => true );
-		}
-
-		if ( ! isset( $tags['title'] ) ) {
-			$tags['title'] = array( 'title' => true );
-		}
-
-		if ( ! isset( $tags['path'] ) ) {
-			$tags['path'] = array(
+			),
+			'g'        => array( 'fill' => true ),
+			'title'    => array( 'title' => true ),
+			'path'     => array(
 				'd'    => true,
 				'fill' => true,
-			);
-		}
-
-		if ( ! isset( $tags['input'] ) ) {
-			$tags['input'] = array();
-		}
-
-		$tags['input'] = array_merge(
-			$tags['input'],
-			array(
-				'type'        => true,
-				'name'        => true,
-				'required'    => true,
-				'placeholder' => true,
 			),
-			$global_attributes
+			'input'    => array_merge(
+				array(
+					'type'        => true,
+					'name'        => true,
+					'required'    => true,
+					'placeholder' => true,
+				),
+				$global_attributes
+			),
+			'textarea' => array_merge(
+				array(
+					'name'        => true,
+					'required'    => true,
+					'placeholder' => true,
+					'rows'        => true,
+				),
+				$global_attributes
+			),
 		);
 
-		if ( ! isset( $tags['textarea'] ) ) {
-			$tags['textarea'] = array();
+		// Themes and plugins may already allow these tags without the attributes Otter needs.
+		foreach ( $block_tags as $tag => $attributes ) {
+			$allowed      = isset( $tags[ $tag ] ) && is_array( $tags[ $tag ] ) ? $tags[ $tag ] : array();
+			$tags[ $tag ] = array_merge( $allowed, $attributes );
 		}
-
-		$tags['textarea'] = array_merge(
-			$tags['textarea'],
-			array(
-				'name'        => true,
-				'required'    => true,
-				'placeholder' => true,
-				'rows'        => true,
-			),
-			$global_attributes
-		);
 
 		return $tags;
 	}

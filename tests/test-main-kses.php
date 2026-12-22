@@ -56,6 +56,22 @@ class Test_Main_Kses extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Allow svg and path in the 'post' context the way a theme or another plugin does.
+	 *
+	 * @param array<string, true>|true $rule Rule for both tags.
+	 */
+	private function allow_icons_in_post_context( $rule ): void {
+		add_filter(
+			'wp_kses_allowed_html',
+			static function ( array $tags, string $context ) use ( $rule ): array {
+				return 'post' === $context ? array_merge( $tags, array( 'svg' => $rule, 'path' => $rule ) ) : $tags;
+			},
+			10,
+			2
+		);
+	}
+
+	/**
 	 * Assert the Form and icon markup of OTTER_MARKUP survived and both Lottie players did not.
 	 *
 	 * @param string $html Filtered OTTER_MARKUP.
@@ -146,6 +162,49 @@ class Test_Main_Kses extends WP_UnitTestCase {
 		$this->assertSame( array(), $this->get_tag_attributes( $html, 'dotlottie-player', 1 ) );
 		$this->assertSame( array(), $this->get_tag_attributes( $html, 'lottie-player', 2 ) );
 		$this->assertStringNotContainsString( 'alert(1)', $html );
+	}
+
+	/**
+	 * Icons keep Otter's attributes when a theme or plugin already allows the tag with a narrower list.
+	 *
+	 * @dataProvider provide_foreign_svg_rules
+	 *
+	 * @param array<string, true>|true $rule     The other filter's rule for svg and path.
+	 * @param array<string, string>    $expected Attributes kept on the svg.
+	 */
+	public function test_kses_blocks_merges_with_tags_allowed_elsewhere( $rule, array $expected ): void {
+		$this->allow_icons_in_post_context( $rule );
+
+		$html = Main::kses_blocks( '<svg class="filled" stroke="red" viewbox="0 0 1 1"><path d="M0 0" fill="red"></path></svg>' );
+
+		$this->assertSame( $expected, $this->get_tag_attributes( $html, 'svg' ) );
+		$this->assertSame( array( 'd' => 'M0 0', 'fill' => 'red' ), $this->get_tag_attributes( $html, 'path' ) );
+	}
+
+	/**
+	 * Rules another filter can set for a tag.
+	 *
+	 * @return array<string, array{array<string, true>|true, array<string, string>}>
+	 */
+	public function provide_foreign_svg_rules(): array {
+		return array(
+			'attribute list'     => array( array( 'stroke' => true ), array( 'class' => 'filled', 'stroke' => 'red', 'viewbox' => '0 0 1 1' ) ),
+			'tag without a list' => array( true, array( 'class' => 'filled', 'viewbox' => '0 0 1 1' ) ),
+		);
+	}
+
+	/**
+	 * A contributor's block widget keeps icon classes when the svg tag is already allowed without them.
+	 */
+	public function test_block_widget_save_keeps_icon_class_with_svg_allowed_elsewhere(): void {
+		$this->allow_icons_in_post_context( array( 'stroke' => true ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'contributor' ) ) );
+
+		$widget       = new WP_Widget_Block();
+		$new_instance = array( 'content' => '<svg class="icon"></svg>' );
+		$instance     = apply_filters( 'widget_update_callback', $widget->update( $new_instance, array() ), $new_instance, array(), $widget );
+
+		$this->assertSame( array( 'class' => 'icon' ), $this->get_tag_attributes( $instance['content'], 'svg' ) );
 	}
 
 	/**

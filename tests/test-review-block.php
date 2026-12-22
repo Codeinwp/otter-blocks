@@ -212,6 +212,42 @@ class Test_Review_Block extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Stars stay filled up to the rating when a theme allows svg in the 'post' context without a class.
+	 */
+	public function test_render_keeps_filled_stars_with_svg_allowed_by_theme(): void {
+		add_filter(
+			'wp_kses_allowed_html',
+			static function ( array $tags, string $context ): array {
+				if ( 'post' === $context ) {
+					$tags['svg'] = array( 'viewbox' => true );
+				}
+
+				return $tags;
+			},
+			10,
+			2
+		);
+
+		$output = $this->block->render(
+			array(
+				'title'    => 'My Product',
+				'features' => array( array( 'title' => 'Speed', 'rating' => 8 ) ),
+			)
+		);
+
+		$processor = new WP_HTML_Tag_Processor( $output );
+		$filled    = array();
+
+		while ( $processor->next_tag( 'svg' ) ) {
+			$filled[] = 'filled' === $processor->get_attribute( 'class' );
+		}
+
+		// Ten overall stars, then ten for the feature.
+		$stars = array_merge( array_fill( 0, 8, true ), array_fill( 0, 2, false ) );
+		$this->assertSame( array_merge( $stars, $stars ), $filled );
+	}
+
+	/**
 	 * Without pros/cons and links, the layout classes reflect the missing sections.
 	 */
 	public function test_render_layout_classes_without_sections() {
