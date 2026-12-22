@@ -2559,6 +2559,174 @@ class TestDynamicContent extends WP_UnitTestCase
 		}
 	}
 
+	/**
+	 * Visitor text from the URL must not run as a shortcode after blocks render.
+	 *
+	 * @dataProvider provide_query_string_markup
+	 *
+	 * @param string $markup Markup holding the queryString value.
+	 */
+	public function test_query_string_shortcodes_stay_literal( string $markup ): void {
+		$this->configure_pro_dynamic_content_license( true );
+		$payload = '[otter_probe id=1]x[/otter_probe]';
+		$this->go_to( add_query_arg( 'q', rawurlencode( $payload ), get_permalink( $this->post_id ) ) );
+
+		$result = $this->render_with_probe_shortcode( $markup );
+
+		$this->assertStringNotContainsString( 'PROBE-RAN', $result );
+		$this->assertStringContainsString( $payload, html_entity_decode( $result ), $result );
+	}
+
+	/**
+	 * Every way to print a queryString value.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public function provide_query_string_markup(): array {
+		$tag = '{otterDynamic?type=queryString&parameter=q}';
+
+		return array(
+			'dynamic element'     => array( '<p><o-dynamic data-type="queryString" data-parameter="q">x</o-dynamic></p>' ),
+			'magic tag'           => array( '<p>' . $tag . '</p>' ),
+			'magic tag attribute' => array( '<p title="' . $tag . '">Text</p>' ),
+			'both in attribute'   => array( '<p title=\'<o-dynamic data-type="queryString" data-parameter="q">x</o-dynamic>{otterDynamic?type=siteTitle}\'>Text</p>' ),
+		);
+	}
+
+	/**
+	 * Text a user controls must not run as a shortcode, whichever value prints it.
+	 *
+	 * @dataProvider provide_user_controlled_types
+	 *
+	 * @param string $attributes Attributes of the dynamic element.
+	 */
+	public function test_user_controlled_values_keep_shortcodes_literal( string $attributes ): void {
+		$this->configure_pro_dynamic_content_license( true );
+		$payload = '[otter_probe]';
+		wp_update_user(
+			array(
+				'ID'           => $this->user_id,
+				'display_name' => $payload,
+				'description'  => $payload,
+			)
+		);
+		update_user_meta( $this->user_id, 'test_meta', $payload );
+		update_post_meta( $this->post_id, 'test_meta', $payload );
+		wp_update_post(
+			array(
+				'ID'           => $this->post_id,
+				'post_title'   => $payload,
+				'post_excerpt' => $payload,
+			)
+		);
+		wp_set_current_user( $this->user_id );
+		$archive_title = function () use ( $payload ) { return $payload; };
+		add_filter( 'get_the_archive_title', $archive_title );
+
+		$result = $this->render_with_probe_shortcode( '<p><o-dynamic ' . $attributes . '>x</o-dynamic></p>' );
+
+		$this->assertStringNotContainsString( 'PROBE-RAN', $result );
+		$this->assertStringContainsString( $payload, html_entity_decode( $result ), $result );
+	}
+
+	/**
+	 * Values that print text a user can edit.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public function provide_user_controlled_types(): array {
+		$types = array( 'postTitle', 'postExcerpt', 'authorName', 'authorDescription', 'loggedInUserName', 'loggedInUserDescription', 'archiveTitle', 'postMeta', 'authorMeta', 'loggedInUserMeta' );
+
+		return array_combine(
+			$types,
+			array_map(
+				function ( $type ) {
+					return array( 'data-type="' . $type . '" data-meta-key="test_meta"' );
+				},
+				$types
+			)
+		);
+	}
+
+	public function test_list_values_keep_shortcodes_literal(): void {
+		add_filter( 'otter_blocks_evaluate_dynamic_content_text', function () { return array( '[otter_probe]', 'Other [otter_probe]' ); } );
+
+		$result = $this->render_with_probe_shortcode( '<p><o-dynamic data-type="otterTestList">x</o-dynamic></p>' );
+
+		$this->assertStringNotContainsString( 'PROBE-RAN', $result );
+		$this->assertSame( 2, substr_count( html_entity_decode( $result ), '[otter_probe]' ), $result );
+	}
+
+	/**
+	 * `esc_url()` keeps square brackets in the host, so a resolved URL can hold a whole shortcode.
+	 *
+	 * @dataProvider provide_url_markup
+	 *
+	 * @param string $markup Markup holding the resolved URL.
+	 */
+	public function test_resolved_urls_keep_shortcodes_literal( string $markup ): void {
+		$url = function () { return 'http://[otter_probe]/'; };
+		add_filter( 'otter_blocks_evaluate_dynamic_content_link', $url );
+		add_filter( 'otter_blocks_evaluate_dynamic_content_media_content', $url );
+
+		$result = $this->render_with_probe_shortcode( $markup );
+
+		$this->assertStringNotContainsString( 'PROBE-RAN', $result );
+		$this->assertStringContainsString( 'http://[otter_probe]/', html_entity_decode( $result ), $result );
+	}
+
+	/**
+	 * Every way to print a resolved URL.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public function provide_url_markup(): array {
+		$src  = get_rest_url( null, 'otter/v1/dynamic/' );
+		$src .= ( false === strpos( $src, '?' ) ? '?' : '&' ) . 'type=logo';
+
+		return array(
+			'link element' => array( '<p><o-dynamic-link data-type="otterTestLink">x</o-dynamic-link></p>' ),
+			'link button'  => array( '<p><a href="#otterDynamicLink?type=otterTestLink">x</a></p>' ),
+			'image'        => array( '<p><img src="' . $src . '" /></p>' ),
+		);
+	}
+
+	public function test_query_string_shortcodes_stay_literal_through_nested_post_content(): void {
+		$this->configure_pro_dynamic_content_license( true );
+		$tag    = '{otterDynamic?type=queryString&parameter=q}';
+		$source = self::factory()->post->create( array( 'post_content' => '<!-- wp:paragraph --><p title="' . $tag . '">[otter_probe]<o-dynamic data-type="queryString" data-parameter="q">x</o-dynamic></p><!-- /wp:paragraph -->' ) );
+		$this->go_to( add_query_arg( 'q', rawurlencode( '[otter_probe id=1]' ), get_permalink( $source ) ) );
+
+		$result = $this->render_with_probe_shortcode( '<div><o-dynamic data-type="postContent">x</o-dynamic></div>' );
+
+		$this->assertSame( 1, substr_count( $result, 'PROBE-RAN' ), $result );
+		$this->assertSame( 2, substr_count( html_entity_decode( $result ), '[otter_probe id=1]' ), $result );
+	}
+
+	public function test_authored_shortcodes_still_run_around_and_inside_dynamic_values(): void {
+		$source = self::factory()->post->create( array( 'post_content' => '<!-- wp:paragraph --><p>[otter_probe]</p><!-- /wp:paragraph -->' ) );
+		$this->go_to( get_permalink( $source ) );
+
+		$result = $this->render_with_probe_shortcode( '<p>[otter_probe]</p><div><o-dynamic data-type="postContent">x</o-dynamic></div>' );
+
+		$this->assertSame( 2, substr_count( $result, 'PROBE-RAN' ), $result );
+	}
+
+	/**
+	 * Run markup through the whole `the_content` filter with a probe shortcode registered.
+	 *
+	 * @param string $markup Paragraph block markup.
+	 * @return string
+	 */
+	private function render_with_probe_shortcode( string $markup ): string {
+		add_shortcode( 'otter_probe', function () { return 'PROBE-RAN'; } );
+		try {
+			return apply_filters( 'the_content', '<!-- wp:paragraph -->' . $markup . '<!-- /wp:paragraph -->' );
+		} finally {
+			remove_shortcode( 'otter_probe' );
+		}
+	}
+
 	public function test_resolved_list_magic_tags_remain_literal_in_nested_blocks(): void {
 		$token = '{otterDynamic?type=postTitle}';
 		add_filter( 'otter_blocks_evaluate_dynamic_content_text', function () use ( $token ) { return array( $token, 'Other ' . $token ); } );

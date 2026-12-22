@@ -42,6 +42,16 @@ class Dynamic_Content {
 	);
 
 	/**
+	 * Literal representations of shortcode delimiters, which core never turns back into a live shortcode.
+	 *
+	 * @var array<string, string>
+	 */
+	private static $literal_shortcode_escapes = array(
+		'[' => '&#91;',
+		']' => '&#93;',
+	);
+
+	/**
 	 * Exception keys of the postContent tags currently being rendered.
 	 *
 	 * @var array<string, true>
@@ -494,6 +504,18 @@ class Dynamic_Content {
 	}
 
 	/**
+	 * Keep dynamic markers and shortcodes literal in a resolved value.
+	 *
+	 * Values resolve while blocks render, and core runs `do_shortcode` on the result afterwards.
+	 *
+	 * @param string $value Resolved value, already escaped for HTML.
+	 * @return string
+	 */
+	public function escape_resolved_value( $value ) {
+		return strtr( $this->escape_comment_magic_tags( $value ), self::$literal_shortcode_escapes );
+	}
+
+	/**
 	 * Generate a placeholder that neither authored nor resolved content can predict.
 	 *
 	 * @param string $prefix Placeholder prefix.
@@ -670,7 +692,8 @@ class Dynamic_Content {
 		}
 
 		$literal_markers  = array();
-		$escaped_prefixes = array_values( self::$literal_marker_escapes );
+		$resolved_escapes = self::$literal_marker_escapes + self::$literal_shortcode_escapes;
+		$escaped_prefixes = array_values( $resolved_escapes );
 		$escaped_literals = array();
 		foreach ( $escaped_prefixes as $prefix ) {
 			$escaped_literals[ $prefix ]                               = $prefix;
@@ -710,9 +733,9 @@ class Dynamic_Content {
 
 			$value = preg_replace_callback(
 				'/{(otterDynamic\?[^}]*)}/',
-				function ( $token ) use ( &$literal_markers ) {
+				function ( $token ) use ( &$literal_markers, $resolved_escapes ) {
 					$value = html_entity_decode( (string) $this->apply_magic_tags( $token ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-					return $this->protect_literals( $value, self::$literal_marker_escapes, $literal_markers );
+					return $this->protect_literals( $value, $resolved_escapes, $literal_markers );
 				},
 				$value
 			);
@@ -879,9 +902,9 @@ class Dynamic_Content {
 		foreach ( $matches as $match ) {
 			$value = $this->apply_images( $match );
 			if ( $escape_markers && is_array( $value ) ) {
-				$value = array_map( array( $this, 'escape_comment_magic_tags' ), $value );
+				$value = array_map( array( $this, 'escape_resolved_value' ), $value );
 			} elseif ( $escape_markers && is_string( $value ) ) {
-				$value = $this->escape_comment_magic_tags( $value );
+				$value = $this->escape_resolved_value( $value );
 			}
 			$resolved[] = $value;
 			if ( is_array( $value ) ) {
@@ -1023,13 +1046,15 @@ class Dynamic_Content {
 		$value = $this->get_data( $data, $magic_tags );
 
 		if ( is_string( $value ) ) {
-			$value = $this->escape_comment_magic_tags( $value );
+			// Post content already ran its own shortcodes, and its brackets may be CSS, where an entity is not decoded.
+			$is_content = isset( $data['type'] ) && 'postContent' === $data['type'];
+			$value      = $is_content ? $this->escape_comment_magic_tags( $value ) : $this->escape_resolved_value( $value );
 		}
 
 		if ( is_array( $value ) ) {
 			$updated_value = array();
 			foreach ( $value as $key => $val ) {
-				$_value = $this->apply_formatting( $val, $data );
+				$_value = $this->apply_formatting( $this->escape_resolved_value( $val ), $data );
 				
 				if ( isset( $data['default'] ) && false !== strpos( $data['default'], '<o-dynamic-link' ) ) {
 					$link = $this->apply_dynamic_link( $data['default'], $key );
@@ -1506,13 +1531,13 @@ class Dynamic_Content {
 	}
 
 	/**
-	 * Escape a resolved URL, keeping its dynamic markers literal while it still decodes to the same URL.
+	 * Escape a resolved URL, keeping its dynamic markers and shortcodes literal while it still decodes to the same URL.
 	 *
 	 * @param string $url Resolved URL.
 	 * @return string
 	 */
 	private function esc_resolved_url( $url ) {
-		return $this->escape_comment_magic_tags( esc_url( $url ) );
+		return $this->escape_resolved_value( esc_url( $url ) );
 	}
 
 	/**
