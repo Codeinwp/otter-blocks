@@ -212,13 +212,17 @@ class Test_Review_Block extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Stars stay filled up to the rating when a theme allows svg in the 'post' context without a class.
+	 * Stars stay filled up to the rating when a theme allows svg without a class.
+	 *
+	 * @dataProvider provide_theme_svg_contexts
+	 *
+	 * @param string|null $only_context Context the theme's filter is limited to, or null for every context.
 	 */
-	public function test_render_keeps_filled_stars_with_svg_allowed_by_theme(): void {
+	public function test_render_keeps_filled_stars_with_svg_allowed_by_theme( ?string $only_context ): void {
 		add_filter(
 			'wp_kses_allowed_html',
-			static function ( array $tags, string $context ): array {
-				if ( 'post' === $context ) {
+			static function ( array $tags, string $context ) use ( $only_context ): array {
+				if ( null === $only_context || $only_context === $context ) {
 					$tags['svg'] = array( 'viewbox' => true );
 				}
 
@@ -245,6 +249,18 @@ class Test_Review_Block extends WP_UnitTestCase {
 		// Ten overall stars, then ten for the feature.
 		$stars = array_merge( array_fill( 0, 8, true ), array_fill( 0, 2, false ) );
 		$this->assertSame( array_merge( $stars, $stars ), $filled );
+	}
+
+	/**
+	 * Contexts a theme's svg filter can apply to.
+	 *
+	 * @return array<string, array{string|null}>
+	 */
+	public function provide_theme_svg_contexts(): array {
+		return array(
+			'post context only' => array( 'post' ),
+			'every context'     => array( null ),
+		);
 	}
 
 	/**

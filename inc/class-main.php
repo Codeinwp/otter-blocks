@@ -44,6 +44,7 @@ class Main {
 		add_filter( 'script_loader_tag', array( $this, 'filter_script_loader_tag' ), 10, 2 );
 		add_filter( 'safe_style_css', array( $this, 'used_css_properties' ), 99 );
 		add_filter( 'wp_kses_allowed_html', array( $this, 'used_html_properties' ), 10, 2 );
+		add_filter( 'wp_kses_allowed_html', array( $this, 'keep_block_tag_attributes' ), PHP_INT_MAX, 2 );
 		add_filter( 'widget_update_callback', array( $this, 'filter_block_widget_content' ), 10, 4 );
 		add_filter( 'widget_customizer_setting_args', array( $this, 'filter_block_widget_customizer_args' ), 10, 2 );
 		add_action( 'init', array( $this, 'after_update_migration' ) );
@@ -231,11 +232,38 @@ class Main {
 			$tags['o-dynamic-link'] = $global_attributes;
 		}
 
-		if ( doing_filter( 'content_save_pre' ) || doing_filter( 'content_filtered_save_pre' ) ) {
+		if ( self::is_saving_post_content() ) {
 			$tags = self::add_block_tags( $tags );
 		}
 
 		return $tags;
+	}
+
+	/**
+	 * Restore Otter's attributes on block tags that a later filter redefined.
+	 *
+	 * Tags a later filter removed stay removed.
+	 *
+	 * @param array<string, array<string, mixed>|bool> $tags Allowed HTML tags.
+	 * @param string                                   $context Context.
+	 *
+	 * @return array<string, array<string, mixed>|bool>
+	 */
+	public function keep_block_tag_attributes( $tags, $context ) {
+		if ( self::KSES_CONTEXT !== $context && ( 'post' !== $context || ! self::is_saving_post_content() ) ) {
+			return $tags;
+		}
+
+		return array_intersect_key( self::add_block_tags( $tags ), $tags );
+	}
+
+	/**
+	 * Whether post content is being filtered for saving.
+	 *
+	 * @return bool
+	 */
+	private static function is_saving_post_content() {
+		return doing_filter( 'content_save_pre' ) || doing_filter( 'content_filtered_save_pre' );
 	}
 
 	/**
@@ -386,19 +414,8 @@ class Main {
 	private static function add_block_tags( $tags ) {
 		$global_attributes = self::get_global_attributes();
 
-		if ( isset( $tags['div'] ) ) {
-			$tags['div']['name'] = true;
-		}
-
-		if ( isset( $tags['form'] ) ) {
-			$tags['form']['class'] = true;
-		} else {
-			$tags['form'] = array(
-				'class' => true,
-			);
-		}
-
 		$block_tags = array(
+			'form'     => array( 'class' => true ),
 			'svg'      => array_merge(
 				array(
 					'xmlns'   => true,
@@ -433,6 +450,10 @@ class Main {
 				$global_attributes
 			),
 		);
+
+		if ( isset( $tags['div'] ) ) {
+			$block_tags['div'] = array( 'name' => true );
+		}
 
 		// Themes and plugins may already allow these tags without the attributes Otter needs.
 		foreach ( $block_tags as $tag => $attributes ) {

@@ -194,6 +194,31 @@ class Test_Main_Kses extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A contributor's saved post keeps Otter's attributes on tags a later filter redefines, but not tags it removes.
+	 */
+	public function test_contributor_post_save_keeps_attributes_with_tags_redefined_later(): void {
+		add_filter(
+			'wp_kses_allowed_html',
+			static function ( array $tags ): array {
+				$tags['svg']  = array( 'viewbox' => array() );
+				$tags['form'] = true;
+				$tags['div']  = true;
+				unset( $tags['path'] );
+
+				return $tags;
+			}
+		);
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'contributor' ) ) );
+
+		$html = wp_unslash( apply_filters( 'content_save_pre', wp_slash( '<form class="otter-form"><div name="field"><svg class="icon"><path d="M0 0"></path></svg></div></form>' ) ) );
+
+		$this->assertSame( array( 'class' => 'icon' ), $this->get_tag_attributes( $html, 'svg' ) );
+		$this->assertSame( array( 'class' => 'otter-form' ), $this->get_tag_attributes( $html, 'form' ) );
+		$this->assertSame( array( 'name' => 'field' ), $this->get_tag_attributes( $html, 'div' ) );
+		$this->assertNull( $this->get_tag_attributes( $html, 'path' ) );
+	}
+
+	/**
 	 * A contributor's block widget keeps icon classes when the svg tag is already allowed without them.
 	 */
 	public function test_block_widget_save_keeps_icon_class_with_svg_allowed_elsewhere(): void {
