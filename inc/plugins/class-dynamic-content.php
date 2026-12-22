@@ -516,6 +516,16 @@ class Dynamic_Content {
 	}
 
 	/**
+	 * Keep a value from completing a shortcode that the text before it leaves open.
+	 *
+	 * @param string $text Escaped text printed right before a value.
+	 * @return string
+	 */
+	public function escape_open_shortcode( $text ) {
+		return (string) preg_replace( '/\[(?=[^\s<>&\/\[\]=]*\z)/', '&#91;', $text );
+	}
+
+	/**
 	 * Read an ACF value without running the shortcodes stored in it.
 	 *
 	 * ACF runs `do_shortcode` while it formats a WYSIWYG field, before the value can be escaped.
@@ -1206,7 +1216,7 @@ class Dynamic_Content {
 	public function apply_formatting( $value, $data ) {
 		$markers = array();
 		if ( isset( $data['before'] ) ) {
-			$value = $this->protect_markers( esc_html( $data['before'] ), $markers ) . $value;
+			$value = $this->protect_markers( $this->escape_open_shortcode( esc_html( $data['before'] ) ), $markers ) . $value;
 		}
 
 		if ( isset( $data['after'] ) ) {

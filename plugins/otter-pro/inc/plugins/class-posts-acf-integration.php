@@ -66,7 +66,7 @@ class Posts_ACF_Integration {
 			if ( false !== $field ) {
 				$data .= '<div class="o-posts-custom-field">';
 				if ( isset( $field['prepend'] ) ) {
-					$data .= esc_html( $field['prepend'] );
+					$data .= $dynamic_content->escape_open_shortcode( esc_html( $field['prepend'] ) );
 				}
 
 				if ( isset( $field['value'] ) ) {

@@ -2732,7 +2732,7 @@ class TestDynamicContent extends WP_UnitTestCase
 	 */
 	public function test_value_does_not_complete_a_shortcode_in_authored_brackets( string $markup, string $expected ): void {
 		$this->configure_pro_dynamic_content_license( true );
-		$this->go_to( add_query_arg( 'q', 'otter_probe', get_permalink( $this->post_id ) ) );
+		$this->go_to( add_query_arg( array( 'q' => 'otter_probe', 'part' => 'probe' ), get_permalink( $this->post_id ) ) );
 
 		$result = $this->render_with_probe_shortcode( $markup );
 
@@ -2753,7 +2753,27 @@ class TestDynamicContent extends WP_UnitTestCase
 			'magic tag'       => array( '<p>[' . $tag . ']</p>', '[otter_probe]' ),
 			'attribute'       => array( '<p title="[' . $tag . ']">Text</p>', 'title="[otter_probe]"' ),
 			'script'          => array( '<script>var t = [' . $tag . '];</script>', 'var t = [otter_probe];' ),
+			'before, after'   => array( '<p><o-dynamic data-type="queryString" data-parameter="q" data-before="Go [" data-after="]">x</o-dynamic></p>', 'Go [otter_probe]' ),
+			'before, partial' => array( '<p><o-dynamic data-type="queryString" data-parameter="part" data-before="[otter_" data-after="]">x</o-dynamic></p>', '[otter_probe]' ),
+			'tag before'      => array( '<p>{otterDynamic?type=queryString&parameter=q&before=[&after=]}</p>', '[otter_probe]' ),
+			'attribute before' => array( '<p title="{otterDynamic?type=queryString&parameter=q&before=[&after=]}">Text</p>', 'title="[otter_probe]"' ),
+			'script before'   => array( '<script>var t = {otterDynamic?type=queryString&parameter=q&before=[&after=]};</script>', 'var t = [otter_probe];' ),
 		);
+	}
+
+	public function test_before_text_does_not_open_a_shortcode_for_list_values(): void {
+		add_filter( 'otter_blocks_evaluate_dynamic_content_text', function () { return array( 'otter_probe', 'otter_probe' ); } );
+
+		$result = $this->render_with_probe_shortcode( '<p><o-dynamic data-type="otterTestList" data-before="[" data-after="]">x</o-dynamic></p>' );
+
+		$this->assertStringNotContainsString( 'PROBE-RAN', $result );
+		$this->assertSame( 2, substr_count( html_entity_decode( $result ), '[otter_probe]' ), $result );
+	}
+
+	public function test_complete_shortcodes_in_before_and_after_still_run(): void {
+		$result = $this->render_with_probe_shortcode( '<p><o-dynamic data-type="siteTitle" data-before="[otter_probe] " data-after=" [otter_probe]">x</o-dynamic></p>' );
+
+		$this->assertStringContainsString( 'PROBE-RAN ' . get_bloginfo( 'name' ) . ' PROBE-RAN', $result );
 	}
 
 	/**
@@ -2839,6 +2859,19 @@ class TestDynamicContent extends WP_UnitTestCase
 		remove_shortcode( 'otter_probe' );
 
 		$this->assertSame( 0, $runs );
+	}
+
+	public function test_posts_grid_acf_prepend_does_not_open_a_shortcode(): void {
+		if ( ! defined( 'OTTER_TEST_ACF_GET_FIELD_STUB' ) ) {
+			$this->markTestSkipped( 'The ACF test double is not active.' );
+		}
+		$GLOBALS['otter_test_acf_fields'] = array( 'field_text' => array( 'name' => 'text', 'type' => 'text', 'value' => 'otter_probe', 'prepend' => '[', 'append' => ']' ) );
+		add_shortcode( 'otter_probe', function () { return 'PROBE-RAN'; } );
+
+		$result = do_shortcode( ( new \ThemeIsle\OtterPro\Plugins\Posts_ACF_Integration() )->render_acf_fields( '', array( 'customMetas' => array( array( 'id' => 'custom_1', 'field' => 'field_text' ) ) ), $this->post_id, 'custom_1' ) );
+		remove_shortcode( 'otter_probe' );
+
+		$this->assertStringContainsString( '>[otter_probe]<', html_entity_decode( $result ) );
 	}
 
 	public function test_posts_grid_acf_array_value_does_not_fail(): void {
