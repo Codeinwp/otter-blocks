@@ -1422,7 +1422,11 @@ class Atomic_Wind_Blocks {
 						if ( ! is_protected_meta( $meta_key, 'post' ) && ! is_protected_meta( $resolved_key, 'post' ) ) {
 							$value = '';
 							if ( function_exists( 'get_field' ) ) {
-								$acf = get_field( $meta_key, get_the_ID() );
+								$acf = Dynamic_Content::instance()->without_acf_shortcodes(
+									function () use ( $meta_key ) {
+										return get_field( $meta_key, get_the_ID() );
+									}
+								);
 								if ( is_string( $acf ) ) {
 									$value = $acf;
 								}

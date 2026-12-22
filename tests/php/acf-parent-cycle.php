@@ -15,6 +15,19 @@ function acf_get_field( $selector ) {
 	return isset( $GLOBALS['otter_test_acf_fields'][ $selector ] ) ? $GLOBALS['otter_test_acf_fields'][ $selector ] : false;
 }
 
+/**
+ * Format a value as ACF does: a WYSIWYG field runs through `acf_the_content`.
+ *
+ * @param array $field Field from the test-controlled ACF map.
+ * @return array
+ */
+function otter_test_format_acf_field( $field ) {
+	if ( isset( $field['type'], $field['value'] ) && 'wysiwyg' === $field['type'] ) {
+		$field['value'] = apply_filters( 'acf_the_content', $field['value'] );
+	}
+	return $field;
+}
+
 if ( ! function_exists( 'get_field_object' ) ) {
 	/**
 	 * Return a field object from the test-controlled ACF map.
@@ -25,7 +38,11 @@ if ( ! function_exists( 'get_field_object' ) ) {
 	 * @return array|false
 	 */
 	function get_field_object( $selector, $post_id = false, $format = true ) {
-		return isset( $GLOBALS['otter_test_acf_fields'][ $selector ] ) ? $GLOBALS['otter_test_acf_fields'][ $selector ] : false;
+		if ( ! isset( $GLOBALS['otter_test_acf_fields'][ $selector ] ) ) {
+			return false;
+		}
+		$field = $GLOBALS['otter_test_acf_fields'][ $selector ];
+		return $format ? otter_test_format_acf_field( $field ) : $field;
 	}
 }
 
@@ -39,7 +56,10 @@ if ( ! function_exists( 'get_field' ) ) {
 	 * @return mixed
 	 */
 	function get_field( $selector, $post_id = false, $format = true ) {
-		return isset( $GLOBALS['otter_test_acf_fields'][ $selector ]['value'] ) ? $GLOBALS['otter_test_acf_fields'][ $selector ]['value'] : null;
+		if ( ! isset( $GLOBALS['otter_test_acf_fields'][ $selector ]['value'] ) ) {
+			return null;
+		}
+		return otter_test_format_acf_field( $GLOBALS['otter_test_acf_fields'][ $selector ] )['value'];
 	}
 }
 

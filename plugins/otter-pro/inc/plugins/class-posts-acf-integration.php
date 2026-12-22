@@ -57,7 +57,12 @@ class Posts_ACF_Integration {
 
 		if ( ( ! isset( $custom_meta_field['display'] ) || true === $custom_meta_field['display'] ) && isset( $custom_meta_field['field'] ) && function_exists( 'get_field_object' )
 			&& ! Dynamic_Content::is_protected_meta_key( $custom_meta_field['field'] ) && ! Dynamic_Content::is_protected_acf_field( $custom_meta_field['field'] ) ) {
-			$field = get_field_object( $custom_meta_field['field'], $id );
+			$dynamic_content = \ThemeIsle\GutenbergBlocks\Plugins\Dynamic_Content::instance();
+			$field           = $dynamic_content->without_acf_shortcodes(
+				function () use ( $custom_meta_field, $id ) {
+					return get_field_object( $custom_meta_field['field'], $id );
+				}
+			);
 			if ( false !== $field ) {
 				$data .= '<div class="o-posts-custom-field">';
 				if ( isset( $field['prepend'] ) ) {
@@ -65,7 +70,7 @@ class Posts_ACF_Integration {
 				}
 
 				if ( isset( $field['value'] ) ) {
-					$data .= esc_html( $field['value'] );
+					$data .= esc_html( $dynamic_content->escape_resolved_value( $field['value'] ) );
 				} elseif ( isset( $field['default_value'] ) ) {
 					$data .= esc_html( $field['default_value'] );
 				}

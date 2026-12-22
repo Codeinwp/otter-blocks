@@ -516,6 +516,28 @@ class Dynamic_Content {
 	}
 
 	/**
+	 * Read an ACF value without running the shortcodes stored in it.
+	 *
+	 * ACF runs `do_shortcode` while it formats a WYSIWYG field, before the value can be escaped.
+	 *
+	 * @param callable $read Reads the value.
+	 * @return mixed
+	 */
+	public function without_acf_shortcodes( $read ) {
+		$priority = has_filter( 'acf_the_content', 'do_shortcode' );
+		if ( false === $priority ) {
+			return $read();
+		}
+
+		remove_filter( 'acf_the_content', 'do_shortcode', $priority );
+		try {
+			return $read();
+		} finally {
+			add_filter( 'acf_the_content', 'do_shortcode', $priority );
+		}
+	}
+
+	/**
 	 * Generate a placeholder that neither authored nor resolved content can predict.
 	 *
 	 * @param string $prefix Placeholder prefix.
@@ -558,7 +580,60 @@ class Dynamic_Content {
 	}
 
 	/**
-	 * Escape markers that only form once resolved values, delimited by $seam, join their neighbors.
+	 * Escape shortcodes that only form once resolved values, delimited by $seam, join their neighbors.
+	 *
+	 * Browsers do not decode entities in script and style bodies, so there only a bracket that opens a registered
+	 * shortcode stays encoded.
+	 *
+	 * @param string $content Markup whose resolved values have encoded brackets.
+	 * @param string $seam    Delimiter placed around each resolved value.
+	 * @return string
+	 */
+	private function escape_assembled_shortcodes( $content, $seam ) {
+		// An authored bracket whose shortcode name a value would complete.
+		$open_bracket = '/\[(?=[^\s<>&\/\[\]=]*' . $seam . ')/';
+
+		$escaped = preg_replace_callback(
+			'#(<(script|style)\b[^>]*>)(.*?)(?=</\2)#is',
+			function ( $matches ) use ( $open_bracket, $seam ) {
+				if ( false === strpos( $matches[3], $seam ) ) {
+					return $matches[0];
+				}
+
+				$bracket  = self::unguessable_placeholder( 'otter-bracket-' );
+				$segments = explode( $seam, (string) preg_replace( $open_bracket, $bracket, $matches[3] ) );
+				foreach ( $segments as $index => $segment ) {
+					// Seams come in pairs, so the odd segments are the resolved values.
+					if ( $index % 2 ) {
+						$segments[ $index ] = strtr(
+							$segment,
+							array(
+								'&#91;' => $bracket,
+								'&#93;' => ']',
+							)
+						);
+					}
+				}
+
+				$body  = implode( '', $segments );
+				$names = implode( '|', array_map( 'preg_quote', array_keys( $GLOBALS['shortcode_tags'] ) ) );
+				if ( '' !== $names ) {
+					$body = (string) preg_replace( '~' . $bracket . '(?=(?:' . str_replace( '~', '\~', $names ) . ')(?![\w-]))~', '&#91;', $body );
+				}
+
+				return $matches[1] . str_replace( $bracket, '[', $body );
+			},
+			$content
+		);
+
+		// Keep the encoded content if a PCRE limit is hit.
+		$content = is_string( $escaped ) ? $escaped : $content;
+		$escaped = preg_replace( $open_bracket, '&#91;', $content );
+		return is_string( $escaped ) ? $escaped : $content;
+	}
+
+	/**
+	 * Escape markers and shortcodes that only form once resolved values, delimited by $seam, join their neighbors.
 	 *
 	 * @param string $content Markup whose resolved values hold no live marker.
 	 * @param string $seam    Delimiter placed around each resolved value.
@@ -566,7 +641,8 @@ class Dynamic_Content {
 	 */
 	private function escape_assembled_markers( $content, $seam ) {
 		$markers = array();
-		$content = str_replace( $seam, '', $this->protect_markers( $content, $markers ) );
+		$content = $this->escape_assembled_shortcodes( $this->protect_markers( $content, $markers ), $seam );
+		$content = str_replace( $seam, '', $content );
 		return strtr( $this->escape_comment_magic_tags( $content ), $markers );
 	}
 
@@ -727,6 +803,15 @@ class Dynamic_Content {
 				'/({otterDynamic\?[^}]*})|otterDynamicLink|otter\/v1\/dynamic/',
 				function ( $token ) use ( &$literal_markers ) {
 					return isset( $token[1] ) ? $token[0] : $this->protect_markers( $token[0], $literal_markers );
+				},
+				$value
+			);
+
+			// An authored bracket whose shortcode name the value would complete.
+			$value = preg_replace_callback(
+				'/\[(?=[^\s<>&\/\[\]=]*{otterDynamic\?)/',
+				function ( $bracket ) use ( &$literal_markers ) {
+					return $this->protect_literals( $bracket[0], self::$literal_shortcode_escapes, $literal_markers );
 				},
 				$value
 			);
@@ -1215,7 +1300,11 @@ class Dynamic_Content {
 			return $this->get_current_time( $data );
 		}
 
-		return apply_filters( 'otter_blocks_evaluate_dynamic_content_text', $data['default'], $data );
+		return $this->without_acf_shortcodes(
+			function () use ( $data ) {
+				return apply_filters( 'otter_blocks_evaluate_dynamic_content_text', $data['default'], $data );
+			}
+		);
 	}
 
 	/**
