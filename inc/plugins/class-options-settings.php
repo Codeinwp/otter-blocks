@@ -479,6 +479,10 @@ class Options_Settings {
 								}
 							}
 
+							if ( isset( $item['fileFields'] ) ) {
+								$item['fileFields'] = is_array( $item['fileFields'] ) ? array_map( 'sanitize_text_field', $item['fileFields'] ) : array();
+							}
+
 							return $item;
 						},
 						$email_settings
@@ -578,6 +582,12 @@ class Options_Settings {
 									'type' => 'string',
 								),
 								'requiredFields'          => array(
+									'type'  => 'array',
+									'items' => array(
+										'type' => 'string',
+									),
+								),
+								'fileFields'              => array(
 									'type'  => 'array',
 									'items' => array(
 										'type' => 'string',

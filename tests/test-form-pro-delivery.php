@@ -322,6 +322,135 @@ class Test_Form_Pro_Delivery extends WP_UnitTestCase {
 	}
 
 	/**
+	 * File fields the form lists, the field the request names, the expected response code, and the form the request names.
+	 *
+	 * @return array<string, array{0: string[]|null, 1: string, 2: string, 3?: string}>
+	 */
+	public function form_file_fields_provider() {
+		return array(
+			'own field'                            => array( array( 'own-file' ), 'own-file', '0' ),
+			'field of another form'                => array( array( 'own-file' ), 'other-file', '16' ),
+			'form without File fields'             => array( array(), 'other-file', '16' ),
+			'form not saved since the list exists' => array( null, 'own-file', '0' ),
+			'form without a list, other form lists the field' => array( null, 'other-file', '16' ),
+			'unknown form, other form lists the field' => array( array( 'own-file' ), 'other-file', '16', 'unknown_form' ),
+			'field that both forms list' => array( array( 'shared-file' ), 'shared-file', '0' ),
+			'field that no form lists' => array( array( 'own-file' ), 'unlisted-file', '0' ),
+			'Stripe field, which has no limits'    => array( array( 'own-file' ), 'stripe-field', '16' ),
+			'Stripe field, form without a list'    => array( null, 'stripe-field', '16' ),
+		);
+	}
+
+	/**
+	 * Ensure a form accepts files only for its own File fields, so the upload rules of another form cannot be used.
+	 *
+	 * @dataProvider form_file_fields_provider
+	 *
+	 * @param string[]|null $form_fields The File fields saved for the form, or null when the form has no list.
+	 * @param string        $named_field The File field named by the request.
+	 * @param string        $code The expected response code.
+	 * @param string        $named_form The form named by the request.
+	 */
+	public function test_form_accepts_files_only_for_its_own_file_fields( $form_fields, $named_field, $code, $named_form = 'pro_delivery_form' ) {
+		$this->mock_mail();
+		$this->set_form_option( null === $form_fields ? array() : array( 'fileFields' => $form_fields ) );
+		update_option(
+			'themeisle_blocks_form_emails',
+			array_merge(
+				get_option( 'themeisle_blocks_form_emails' ),
+				array(
+					array(
+						'form'       => 'other_form',
+						'fileFields' => array( 'other-file', 'shared-file' ),
+					),
+				)
+			)
+		);
+		update_option(
+			'themeisle_blocks_form_fields_option',
+			array(
+				array(
+					'fieldOptionName' => 'own-file',
+					'fieldOptionType' => 'file',
+					'options'         => array( 'allowedFileTypes' => array( '.txt' ) ),
+				),
+				array(
+					'fieldOptionName' => 'other-file',
+					'fieldOptionType' => 'file',
+					'options'         => array( 'allowedFileTypes' => array( '.txt', '.csv' ) ),
+				),
+				array(
+					'fieldOptionName' => 'shared-file',
+					'fieldOptionType' => 'file',
+				),
+				array(
+					'fieldOptionName' => 'unlisted-file',
+					'fieldOptionType' => 'file',
+				),
+				array(
+					'fieldOptionName' => 'stripe-field',
+					'fieldOptionType' => 'stripe',
+					'stripe'          => array(
+						'product' => 'prod_1',
+						'price'   => 'price_1',
+					),
+				),
+			)
+		);
+
+		$saved = array();
+		$this->add_test_hook(
+			'wp_handle_upload',
+			function ( $upload ) use ( &$saved ) {
+				$saved[] = $upload['file'];
+				return $upload;
+			}
+		);
+		$this->add_test_hook( 'otter_form_data_preparation', array( $this->pro_features, 'save_files_to_uploads' ) );
+
+		$path = wp_tempnam( 'form-file' );
+		file_put_contents( $path, 'hello' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+
+		$request = $this->get_frontend_request();
+		$body    = json_decode( $request->get_body(), true );
+
+		$body['payload']['formOption']       = $named_form;
+		$body['payload']['formInputsData'][] = array(
+			'id'       => 'wp-block-themeisle-blocks-form-file-pro00003',
+			'type'     => 'file',
+			'label'    => 'File',
+			'value'    => 'notes.txt',
+			'metadata' => array(
+				'fieldOptionName' => $named_field,
+				'name'            => 'notes.txt',
+				'size'            => 5,
+				'data'            => 'file-0',
+				'position'        => 2,
+			),
+		);
+
+		$request->set_body( wp_json_encode( $body ) );
+		$request->set_file_params(
+			array(
+				'file-0' => array(
+					'name'     => 'notes.txt',
+					'type'     => 'text/plain',
+					'tmp_name' => $path,
+					'error'    => 0,
+					'size'     => 5,
+				),
+			)
+		);
+
+		$data = $this->form_server->frontend( $request )->get_data();
+
+		array_map( 'wp_delete_file', array_merge( $saved, array( $path ) ) );
+
+		$this->assertSame( $code, $data['code'] );
+		$this->assertCount( '0' === $code ? 1 : 0, $saved );
+	}
+
+	/**
 	 * Ensure the payment-gated pipeline works with the real Pro hooks: the submission is
 	 * marked temporary, stored as a draft Record before any delivery, and the Stripe
 	 * checkout session is created against it.

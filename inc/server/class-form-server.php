@@ -1290,6 +1290,11 @@ class Form_Server {
 				$field_name = $input['metadata']['fieldOptionName'];
 				foreach ( $global_fields_options as $field ) {
 					if ( isset( $field['fieldOptionName'] ) && $field['fieldOptionName'] === $field_name ) {
+						// The visitor sends the field name, so do not use the upload rules of another form.
+						if ( 'file' === $field['fieldOptionType'] && ! $form_data->get_wp_options()->can_use_file_field( $field_name ) ) {
+							break;
+						}
+
 						$new_field = new Form_Field_WP_Option_Data( $field_name, $field['fieldOptionType'] );
 						if ( isset( $field['options'] ) ) {
 							$new_field->set_options( $field['options'] );
