@@ -77,7 +77,7 @@ class Stripe_API {
 			$session_id = esc_attr( $_GET['stripe_session_id'] );// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 			$session    = $this->create_request( 'get_session', $session_id );
 
-			if ( isset( $session['status'] ) && 'complete' === $session['status'] ) {
+			if ( ! is_wp_error( $session ) && isset( $session['status'] ) && 'complete' === $session['status'] ) {
 				$this->save_customer_data( $session_id );
 			}
 		}
@@ -86,19 +86,26 @@ class Stripe_API {
 	/**
 	 * Build Error Message
 	 *
-	 * @param object $error Error Object.
+	 * @param \Stripe\Exception\ExceptionInterface $error Error Object.
 	 *
 	 * @return \WP_Error
 	 * @access  public
 	 */
 	public function build_error_response( $error ) {
+		$details = $error instanceof \Stripe\Exception\ApiErrorException ? $error->getError() : null;
+
+		// Stripe was not reached, or its reply was not a Stripe reply. The exception text can hold the raw reply, so do not show it.
+		if ( null === $details ) {
+			return new \WP_Error( 'otter_stripe_error', __( 'Could not get a valid response from Stripe. Please try again later.', 'otter-blocks' ) );
+		}
+
 		return new \WP_Error(
 			'otter_stripe_error',
-			$error->getError()->message,
+			$details->message,
 			array(
 				'status' => $error->getHttpStatus(),
-				'code'   => $error->getError()->code,
-				'type'   => $error->getError()->type,
+				'code'   => $details->code,
+				'type'   => $details->type,
 			)
 		);
 	}
@@ -146,7 +153,7 @@ class Stripe_API {
 		$response = array();
 
 		if ( ! self::has_keys() ) {
-			return $response;
+			return new \WP_Error( 'otter_stripe_missing_key', __( 'The Stripe API key is not set.', 'otter-blocks' ) );
 		}
 
 		try {
@@ -178,17 +185,7 @@ class Stripe_API {
 				default:
 					break;
 			}
-		} catch ( \Stripe\Exception\CardException $e ) {
-			$response = $this->build_error_response( $e );
-		} catch ( \Stripe\Exception\RateLimitException $e ) {
-			$response = $this->build_error_response( $e );
-		} catch ( \Stripe\Exception\InvalidRequestException $e ) {
-			$response = $this->build_error_response( $e );
-		} catch ( \Stripe\Exception\AuthenticationException $e ) {
-			$response = $this->build_error_response( $e );
-		} catch ( \Stripe\Exception\ApiConnectionException $e ) {
-			$response = $this->build_error_response( $e );
-		} catch ( \Stripe\Exception\ApiErrorException $e ) {
+		} catch ( \Stripe\Exception\ExceptionInterface $e ) {
 			$response = $this->build_error_response( $e );
 		}
 
@@ -201,13 +198,21 @@ class Stripe_API {
 	 * @param string $session_id Stripe Session ID.
 	 * @param string $price_id Price ID.
 	 *
-	 * @return false|string
+	 * @return false|string|\WP_Error False if the session is unknown or is for another price, an error if Stripe could not tell.
 	 * @access  public
 	 */
 	public function get_status_for_price_id( $session_id, $price_id ) {
-		$session   = $this->create_request( 'get_session', $session_id );
+		$session = $this->create_request( 'get_session', $session_id );
+		$items   = is_wp_error( $session ) ? $session : $this->create_request( 'session_items', $session_id );
+
+		if ( is_wp_error( $items ) ) {
+			$error = $items->get_error_data();
+
+			// Stripe answered that there is no such session, for example for an old or mistyped link.
+			return isset( $error['status'] ) && in_array( $error['status'], array( 400, 404 ), true ) ? false : $items;
+		}
+
 		$status    = 'complete' === $session['status'] ? 'success' : 'error';
-		$items     = $this->create_request( 'session_items', $session_id );
 		$price_ids = array();
 
 		if ( 0 < count( $items['data'] ) ) {
@@ -235,7 +240,7 @@ class Stripe_API {
 
 		$session = $this->create_request( 'get_session', $session_id );
 
-		if ( ! isset( $session['customer'] ) || empty( $session['customer'] ) ) {
+		if ( is_wp_error( $session ) || ! isset( $session['customer'] ) || empty( $session['customer'] ) ) {
 			return;
 		}
 
@@ -377,7 +382,7 @@ class Stripe_API {
 			if ( 'subscription' === $value['mode'] ) {
 				$subscription = $this->create_request( 'get_subscription', $value['subscription_id'] );
 
-				if ( 'active' !== $subscription['status'] ) {
+				if ( is_wp_error( $subscription ) || 'active' !== $subscription['status'] ) {
 					continue;
 				}
 
@@ -405,7 +410,7 @@ class Stripe_API {
 	public function get_session_email( $session_id ) {
 		$session = $this->create_request( 'get_session', $session_id );
 
-		if ( empty( $session['customer_details']['email'] ) ) {
+		if ( is_wp_error( $session ) || empty( $session['customer_details']['email'] ) ) {
 			return false;
 		}
 

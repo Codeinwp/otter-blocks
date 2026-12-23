@@ -309,4 +309,155 @@ class TestStripeCheckoutBlock extends WP_UnitTestCase {
 		$this->assertNotContains( '/v1/prices/price_1', StripeHttpClientMock::$request_paths );
 		$this->assertStringContainsString( 'checkout.stripe.com', $location );
 	}
+
+	/**
+	 * A checkout link opened after the Stripe key was removed lets the page load: no redirect, no PHP warnings.
+	 */
+	public function test_checkout_link_without_key_does_not_redirect() {
+		$params = $this->checkout_params();
+
+		delete_option( 'themeisle_stripe_api_key' );
+		$this->block = new Stripe_Checkout_Block();
+		StripeHttpClientMock::reset_request_paths();
+
+		$redirects = array();
+		$warnings  = array();
+		$record    = static function ( $location ) use ( &$redirects ) {
+			$redirects[] = $location;
+			return $location;
+		};
+
+		add_filter( 'wp_redirect', $record, 1 );
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+		set_error_handler(
+			static function ( $severity, $message ) use ( &$warnings ) {
+				$warnings[] = $message;
+				return true;
+			}
+		);
+
+		try {
+			$this->run_checkout( $params );
+		} finally {
+			restore_error_handler();
+			remove_filter( 'wp_redirect', $record, 1 );
+		}
+
+		$this->assertSame(
+			array(
+				'warnings'        => array(),
+				'redirects'       => array(),
+				'stripe_requests' => array(),
+			),
+			array(
+				'warnings'        => $warnings,
+				'redirects'       => $redirects,
+				'stripe_requests' => StripeHttpClientMock::$request_paths,
+			)
+		);
+	}
+
+	/**
+	 * Returns from Stripe where a lookup fails: the failing path, the HTTP status (0 for no connection), the product in the URL, and if the block asks to wait.
+	 *
+	 * @return array<string, array{0: string, 1: int, 2: string|null, 3: bool}>
+	 */
+	public function failed_lookups() {
+		return array(
+			'session, Stripe error'           => array( '/v1/checkout/sessions/sess_1', 500, 'prod_1', true ),
+			'line items, Stripe error'        => array( '/v1/checkout/sessions/sess_1/line_items', 500, 'prod_1', true ),
+			'session, too many requests'      => array( '/v1/checkout/sessions/sess_1', 429, 'prod_1', true ),
+			'session, refused key'            => array( '/v1/checkout/sessions/sess_1', 401, 'prod_1', true ),
+			'session, no connection'          => array( '/v1/checkout/sessions/sess_1', 0, 'prod_1', true ),
+			'no product in the URL'           => array( '/v1/checkout/sessions/sess_1', 500, null, true ),
+			'checkout was for another block'  => array( '/v1/checkout/sessions/sess_1', 500, 'prod_2', false ),
+			'Stripe does not know the session' => array( '/v1/checkout/sessions/sess_1', 404, 'prod_1', false ),
+		);
+	}
+
+	/**
+	 * A buyer whose payment can not be checked sees a message and no checkout link, and the site owner gets a log entry.
+	 *
+	 * @dataProvider failed_lookups
+	 *
+	 * @param string      $path       The path that fails.
+	 * @param int         $status     The HTTP status, or 0 for no connection.
+	 * @param string|null $product_id The product in the return URL.
+	 * @param bool        $unverified If the block must show the message.
+	 */
+	public function test_failed_lookup_does_not_offer_checkout_again( $path, $status, $product_id, $unverified ) {
+		\Stripe\ApiRequestor::setHttpClient(
+			new class( $path, $status ) extends StripeHttpClientMock {
+				/**
+				 * The path that fails.
+				 *
+				 * @var string
+				 */
+				private $path;
+
+				/**
+				 * The HTTP status.
+				 *
+				 * @var int
+				 */
+				private $status;
+
+				/**
+				 * Constructor.
+				 *
+				 * @param string $path   The path that fails.
+				 * @param int    $status The HTTP status.
+				 */
+				public function __construct( $path, $status ) {
+					$this->path   = $path;
+					$this->status = $status;
+				}
+
+				/**
+				 * Fail one path and answer the others.
+				 */
+				public function request( $method, $absUrl, $headers, $params, $hasFile ) {
+					if ( wp_parse_url( $absUrl, PHP_URL_PATH ) !== $this->path ) {
+						return parent::request( $method, $absUrl, $headers, $params, $hasFile );
+					}
+
+					if ( 0 === $this->status ) {
+						throw new \Stripe\Exception\ApiConnectionException( 'Could not connect to Stripe.' );
+					}
+
+					return array( '{"error":{"message":"Simulated failure","type":"api_error","code":"test"}}', $this->status, array() );
+				}
+			}
+		);
+
+		$successes = did_action( 'otter_blocks_stripe_checkout_success' );
+		$log       = wp_tempnam( 'stripe-log' );
+		// phpcs:ignore WordPress.PHP.IniSet.Risky
+		$previous_log = ini_set( 'error_log', $log );
+
+		$_GET['stripe_session_id'] = 'sess_1';
+		if ( null !== $product_id ) {
+			$_GET['product_id'] = $product_id;
+		}
+
+		try {
+			$output = $this->block->render(
+				array(
+					'product' => 'prod_1',
+					'price'   => 'price_1',
+				)
+			);
+		} finally {
+			// phpcs:ignore WordPress.PHP.IniSet.Risky
+			ini_set( 'error_log', $previous_log );
+			unset( $_GET['stripe_session_id'] );
+			$logged = file_get_contents( $log );
+			wp_delete_file( $log );
+		}
+
+		$this->assertSame( $unverified, false !== strpos( $output, 'could not verify your payment' ) );
+		$this->assertSame( ! $unverified, false !== strpos( $output, 'action=buy_stripe' ) );
+		$this->assertSame( $unverified, false !== strpos( $logged, 'Could not verify a payment' ) );
+		$this->assertSame( $successes, did_action( 'otter_blocks_stripe_checkout_success' ) );
+	}
 }

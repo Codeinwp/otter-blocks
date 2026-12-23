@@ -133,7 +133,15 @@ class Stripe_Checkout_Block {
 			$session_id = esc_attr( $_GET['stripe_session_id'] );// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 			$status     = $this->stripe_api->get_status_for_price_id( $session_id, esc_attr( $attributes['price'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
-			if ( false !== $status ) {
+			if ( is_wp_error( $status ) ) {
+				// The return URL names the product. Other checkout blocks on the page stay as they are.
+				if ( ! isset( $_GET['product_id'] ) || $attributes['product'] === $_GET['product_id'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+					error_log( '[Otter Blocks][Stripe Checkout] Could not verify a payment: ' . $status->get_error_message() );
+
+					return sprintf( '<p class="o-stripe-message-error">%s</p>', esc_html__( 'We could not verify your payment. Please do not pay again. Wait a few minutes, then reload this page.', 'otter-blocks' ) );
+				}
+			} elseif ( false !== $status ) {
 				if ( 'success' === $status ) {
 					$message = isset( $attributes['successMessage'] ) ? wp_kses_post( $attributes['successMessage'] ) : __( 'Your payment was successful. If you have any questions, please email orders@example.com.', 'otter-blocks' );
 
