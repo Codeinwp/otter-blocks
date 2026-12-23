@@ -10,7 +10,7 @@
  * $css = new CSS_Utility( $block, $default_queries );
  *
  * $css->add_item( array(
- *  'global'     => 'global', // Put your media query selector here. It's global by default.
+ *  'query'      => 'global', // Put your media query selector here. It's global by default.
  *  'selector'   => ' .wp-block', // ID of the Block will be prefixed to your selector. If you want to target the root, drop this property. You can also use the keyword [id] if you want to add some prefix to your ID, see AMP CSS in Circular Counter Block.
  *  'properties' => array(
  *      array(
@@ -58,34 +58,88 @@ namespace ThemeIsle\GutenbergBlocks\CSS;
 
 /**
  * Class Block_Frontend
+ *
+ * A format callback gets the attribute value (or the default) and all block attributes.
+ * Its result is joined with the unit, so it must be printable.
+ *
+ * @phpstan-type CSSFormat callable(mixed, BlockAttributes): (string|int|float|null)
+ *
+ * One token of a `pattern`: the key in `pattern_values` is the word that is replaced in the pattern.
+ * `value` is an attribute name; `default` is used when that attribute is not set.
+ *
+ * @phpstan-type CSSPatternValue array{
+ *     value?: string,
+ *     unit?: string,
+ *     default?: mixed,
+ *     format?: CSSFormat,
+ * }
+ *
+ * One CSS declaration. `value` and `hasSync` are attribute names; `hasSync` is also the
+ * name of the global CSS variable. `media` is a key of the media queries given to the constructor.
+ *
+ * @phpstan-type CSSProperty array{
+ *     property: string,
+ *     value?: string,
+ *     unit?: string,
+ *     default?: mixed,
+ *     format?: CSSFormat,
+ *     condition?: callable(BlockAttributes): bool,
+ *     hasSync?: string,
+ *     media?: string,
+ *     pattern?: string,
+ *     pattern_values?: array<string, CSSPatternValue>,
+ * }
+ *
+ * The argument of add_item(). `query` is a media query, or a key of the constructor media queries.
+ *
+ * @phpstan-type CSSItem array{
+ *     query?: string,
+ *     selector?: string,
+ *     properties: list<CSSProperty>,
+ * }
+ *
+ * A box with all four sides set.
+ *
+ * @phpstan-type CSSFullBox array{left: string, right: string, top: string, bottom: string}
  */
 class CSS_Utility {
 
 	/**
 	 * Variable to hold block array.
 	 *
+	 * Only `attrs` is read. The constructor always sets it.
+	 *
 	 * @var array
+	 * @phpstan-var array{}|array{attrs: BlockAttributes, ...<string, mixed>}
 	 */
 	public $block = array();
 
 	/**
 	 * Variable to hold media queries.
 	 *
-	 * @var array
+	 * Media name (for example `tablet`) => media query, or `global`.
+	 *
+	 * @var array<string, string>
 	 */
 	public $media_queries = array();
 
 	/**
 	 * Variable to hold media items.
 	 *
+	 * Selector => properties that have a `media` key, with the keys they had in add_item().
+	 *
 	 * @var array
+	 * @phpstan-var array<string, array<int, CSSProperty>>
 	 */
 	public $media_items = array();
 
 	/**
 	 * Variable to hold CSS array.
 	 *
+	 * Media query (or `global`) => selector => properties.
+	 *
 	 * @var array
+	 * @phpstan-var array<string, array<string, array<int, CSSProperty>>>
 	 */
 	public $css_array = array();
 
@@ -100,8 +154,9 @@ class CSS_Utility {
 	 * Constructor
 	 *
 	 * @access public
-	 * @param array $block Block object.
-	 * @param array $media_queries Media queries array.
+	 * @param array                 $block Block object.
+	 * @param array<string, string> $media_queries Media queries array.
+	 * @phpstan-param array{attrs: BlockAttributes, ...<string, mixed>} $block
 	 */
 	public function __construct( $block, $media_queries = array() ) {
 		$this->block         = $block;
@@ -114,6 +169,7 @@ class CSS_Utility {
 	 * @access public
 	 * @since 1.7.0
 	 * @param string $id Block ID.
+	 * @return void
 	 */
 	public function set_id( $id ) {
 		$this->block_id = $id;
@@ -125,6 +181,7 @@ class CSS_Utility {
 	 * @access public
 	 * @since 2.1.0
 	 * @param string $query Media Query.
+	 * @return string
 	 */
 	public function get_media_query( $query ) {
 		if ( isset( $this->media_queries[ $query ] ) && 'global' !== $this->media_queries[ $query ] ) {
@@ -140,6 +197,8 @@ class CSS_Utility {
 	 * @access public
 	 * @since 1.6.0
 	 * @param array $params CSS object parameters.
+	 * @phpstan-param CSSItem $params
+	 * @return void
 	 */
 	public function add_item( $params ) {
 		$params = wp_parse_args(
@@ -176,6 +235,9 @@ class CSS_Utility {
 	 * @since 2.1.0
 	 * @param string $selector CSS selector.
 	 * @param array  $properties CSS properties.
+	 * @phpstan-param array<int, CSSProperty> $properties
+	 * @return array The properties without a `media` key, with their keys kept.
+	 * @phpstan-return array<int, CSSProperty>
 	 */
 	public function filter_out_media_queries( $selector, $properties ) {
 		$query_items = array_filter(
@@ -203,6 +265,7 @@ class CSS_Utility {
 	 *
 	 * @access public
 	 * @since 2.1.0
+	 * @return void
 	 */
 	public function process_media_items() {
 		foreach ( $this->media_items as $selector => $items ) {
@@ -227,6 +290,7 @@ class CSS_Utility {
 	 *
 	 * @access public
 	 * @since 1.6.0
+	 * @return string
 	 */
 	public function generate() {
 		$this->process_media_items();
@@ -328,8 +392,8 @@ class CSS_Utility {
 	/**
 	 * Get the CSS string for padding, margin that comes from BoxControl.
 	 *
-	 * @param array|string $box The box.
-	 * @param array        $box_default The default box.
+	 * @param BoxValue|string $box The box.
+	 * @param BoxValue        $box_default The default box.
 	 * @return string
 	 */
 	public static function box_values( $box, $box_default = array() ) {
@@ -363,7 +427,8 @@ class CSS_Utility {
 	 *
 	 * @param string $value The value.
 	 *
-	 * @return array|string[]
+	 * @return array
+	 * @phpstan-return CSSFullBox
 	 */
 	public static function make_box( $value = '0px' ) {
 		return array(
@@ -377,9 +442,10 @@ class CSS_Utility {
 	/**
 	 * Merge tge gives views to a single box value.
 	 *
-	 * @param mixed ...$views The values from other viewports.
+	 * @param mixed ...$views The values from other viewports, as BoxValue attributes. Values that are not arrays are skipped.
 	 *
-	 * @return array|string[]
+	 * @return array
+	 * @phpstan-return CSSFullBox
 	 */
 	public static function merge_views( ...$views ) {
 		$result = self::make_box();
@@ -412,7 +478,7 @@ class CSS_Utility {
 	/**
 	 * Convert a defined box to a CSS string value.
 	 *
-	 * @param array $box The box value.
+	 * @param BoxValue $box The box value.
 	 *
 	 * @return string
 	 */

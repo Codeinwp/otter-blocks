@@ -28,14 +28,19 @@ class Registration {
 	/**
 	 * Flag to list all the blocks.
 	 *
-	 * @var array
+	 * Block names without the `themeisle-blocks/` prefix, which are also the build folder names.
+	 * Filtered by `otter_blocks_register_blocks`, so Pro adds its own.
+	 *
+	 * @var list<string>
 	 */
 	public static $blocks = array();
 
 	/**
 	 * Flag to list all the blocks dependencies.
 	 *
-	 * @var array
+	 * Block name (as in `$blocks`) => style handles that its frontend style depends on.
+	 *
+	 * @var array<string, list<string>>
 	 */
 	public static $block_dependencies = array();
 
@@ -50,6 +55,22 @@ class Registration {
 	 * Flag to mark that the scripts which have loaded.
 	 *
 	 * @var array
+	 * @phpstan-var array{
+	 *     'circle-counter': bool,
+	 *     'content-slider': bool,
+	 *     countdown: bool,
+	 *     form: bool,
+	 *     'google-map': bool,
+	 *     'leaflet-map': bool,
+	 *     lottie: bool,
+	 *     slider: bool,
+	 *     sticky: bool,
+	 *     tabs: bool,
+	 *     popup: bool,
+	 *     'progress-bar': bool,
+	 *     accordion: bool,
+	 *     condition_hide_on: bool,
+	 * }
 	 */
 	public static $scripts_loaded = array(
 		'circle-counter'    => false,
@@ -71,7 +92,9 @@ class Registration {
 	/**
 	 * Flag to mark that the styles which have loaded.
 	 *
-	 * @var array
+	 * Block names (as in `$blocks`) whose style is registered.
+	 *
+	 * @var list<string>
 	 */
 	public static $styles_loaded = array();
 
@@ -131,6 +154,8 @@ class Registration {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		add_filter( 'block_categories_all', array( $this, 'block_categories' ), 11, 2 );
@@ -159,10 +184,10 @@ class Registration {
 	/**
 	 * Register our custom block category.
 	 *
-	 * @param array                    $categories All categories.
-	 * @param \WP_Block_Editor_Context $block_editor_context The current block editor context.
+	 * @param array<array<string, mixed>> $categories All categories.
+	 * @param \WP_Block_Editor_Context    $block_editor_context The current block editor context.
 	 *
-	 * @return mixed
+	 * @return array<array<string, mixed>>
 	 * @since   2.0.0
 	 * @access public
 	 * @link   https://wordpress.org/gutenberg/handbook/extensibility/extending-blocks/#managing-block-categories
@@ -213,6 +238,7 @@ class Registration {
 	/**
 	 * Register scripts for blocks.
 	 *
+	 * @return void
 	 * @since   2.0.0
 	 * @access public
 	 */
@@ -252,6 +278,7 @@ class Registration {
 	/**
 	 * Load Gutenberg blocks.
 	 *
+	 * @return void
 	 * @since   2.0.0
 	 * @access  public
 	 */
@@ -400,6 +427,7 @@ class Registration {
 	/**
 	 * Whether to show onboarding or not.
 	 *
+	 * @return bool
 	 * @since   2.0.13
 	 * @access  public
 	 */
@@ -426,6 +454,7 @@ class Registration {
 	/**
 	 * Load frontend assets for our blocks.
 	 *
+	 * @return void
 	 * @since   2.0.0
 	 * @access  public
 	 */
@@ -507,6 +536,7 @@ class Registration {
 	 * @since   2.0.0
 	 * @param   string|int|null  $post    Current post.
 	 * @param   array<int, bool> $visited Reusable block IDs already traversed.
+	 * @return  void
 	 * @access  public
 	 */
 	public function enqueue_dependencies( $post = null, $visited = array() ) {
@@ -820,7 +850,8 @@ class Registration {
 	 * Enqueue block styles.
 	 *
 	 * @since   2.0.0
-	 * @param null $post Current post.
+	 * @param string|int|null $post Current post: an ID, block content, or null for the global post.
+	 * @return void
 	 * @access  public
 	 */
 	public function enqueue_block_styles( $post ) {
@@ -882,6 +913,7 @@ class Registration {
 	/**
 	 * Blocks Registration.
 	 *
+	 * @return void
 	 * @since   2.0.0
 	 * @access  public
 	 */
@@ -1022,6 +1054,7 @@ class Registration {
 	/**
 	 * Initialize AMP blocks.
 	 *
+	 * @return void
 	 * @since   1.0.0
 	 * @access  public
 	 */
@@ -1040,10 +1073,10 @@ class Registration {
 	/**
 	 * Subscribe to FA enqueue.
 	 *
-	 * @param string $block_content Block content parsed.
-	 * @param array  $block Block details.
+	 * @param string      $block_content Block content parsed.
+	 * @param ParsedBlock $block Block details.
 	 *
-	 * @return mixed
+	 * @return string
 	 */
 	public function subscribe_fa( $block_content, $block ) {
 		if ( ! isset( $block['blockName'] ) ) {
@@ -1134,8 +1167,8 @@ class Registration {
 	/**
 	 * Load assets in frontend.
 	 *
-	 * @param string $block_content Content of block.
-	 * @param array  $block Block Attributes.
+	 * @param string      $block_content Content of block.
+	 * @param ParsedBlock $block Block Attributes.
 	 * @return string
 	 * @since 2.0.5
 	 */
@@ -1169,6 +1202,7 @@ class Registration {
 	 * @static
 	 * @since 2.0.14
 	 * @access public
+	 * @return void
 	 */
 	public static function sticky_style() {
 		echo '<style id="o-sticky-inline-css">.o-sticky.o-sticky-float { height: 0px; } </style>';
@@ -1177,8 +1211,8 @@ class Registration {
 	/**
 	 * Load the Hide on condition styles.
 	 *
-	 * @param string $block_content The block content.
-	 * @param array  $block The block data.
+	 * @param string      $block_content The block content.
+	 * @param ParsedBlock $block The block data.
 	 * @return string
 	 */
 	public function load_condition_hide_on_styles( $block_content, $block ) {
@@ -1270,7 +1304,7 @@ class Registration {
 	 * a Group block is never found and the blocks it holds get none of their
 	 * assets registered.
 	 *
-	 * @param array<int, array<string, mixed>> $blocks Parsed blocks.
+	 * @param list<ParsedBlock> $blocks Parsed blocks.
 	 * @return array<int, int> List of reusable block IDs.
 	 * @since   3.2.3
 	 * @access  public
@@ -1294,8 +1328,8 @@ class Registration {
 	/**
 	 * Watch and save the used widgets.
 	 *
-	 * @param array $params The widget params.
-	 * @return mixed
+	 * @param array<int, array<string, mixed>> $params The widget params.
+	 * @return array<int, array<string, mixed>>
 	 */
 	public function watch_used_widgets( $params ) {
 		if ( isset( $params[0]['widget_id'] ) && ! in_array( $params[0]['widget_id'], self::$widget_used ) ) {

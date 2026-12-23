@@ -101,6 +101,7 @@ class Form_Server {
 	/**
 	 * Initialize the class
 	 *
+	 * @return void
 	 * @since 2.0.0
 	 */
 	public function init() {
@@ -193,6 +194,7 @@ class Form_Server {
 	/**
 	 * Register REST API route
 	 *
+	 * @return void
 	 * @since 2.0.0
 	 */
 	public function register_routes() {
@@ -579,6 +581,7 @@ class Form_Server {
 	 * Email the admin when an important error occurs.
 	 *
 	 * @param Form_Data_Request $form_data The form request data.
+	 * @return void
 	 * @since 2.2.3
 	 */
 	public function send_error_email_to_admin( $form_data ) {
@@ -1272,6 +1275,7 @@ class Form_Server {
 	 * Get the Field Options for the given Form.
 	 *
 	 * @param Form_Data_Request $form_data The form data.
+	 * @return Form_Data_Request
 	 * @since 2.2.3
 	 */
 	public static function pull_fields_options_for_form( $form_data ) {

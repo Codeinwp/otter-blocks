@@ -15,6 +15,11 @@ use Sabberworm\CSS\CSSList\KeyFrame;
 
 /**
  * Class Base_CSS
+ *
+ * A Google font used by the blocks: the `fontFamily` attribute and the `fontVariant` values seen for it.
+ * Saved in the `_themeisle_gutenberg_block_fonts` post meta and the `themeisle_blocks_widgets_fonts` option.
+ *
+ * @phpstan-type GoogleFont array{fontfamily: string, fontvariant: list<string>}
  */
 class Base_CSS {
 
@@ -56,14 +61,19 @@ class Base_CSS {
 	/**
 	 * The namespace under which the block classees are saved.
 	 *
-	 * @var array
+	 * Fully qualified class names. Filtered by `otter_blocks_register_css`, so Pro adds its own.
+	 *
+	 * @var list<string>
 	 */
 	protected static $blocks_classes = array();
 
 	/**
 	 * The namespace under which the fonts are saved.
 	 *
+	 * Font family => font.
+	 *
 	 * @var array
+	 * @phpstan-var array<string, GoogleFont>
 	 */
 	protected static $google_fonts = array();
 
@@ -115,6 +125,7 @@ class Base_CSS {
 	/**
 	 * Autoload classes for each block.
 	 *
+	 * @return void
 	 * @since   1.3.0
 	 * @access  public
 	 */
@@ -267,8 +278,9 @@ class Base_CSS {
 	/**
 	 * Get Google Fonts
 	 *
-	 * @param array $attr Attr values.
+	 * @param BlockAttributes $attr Attr values.
 	 *
+	 * @return void
 	 * @since   1.3.0
 	 * @access  public
 	 */
@@ -457,9 +469,9 @@ class Base_CSS {
 	/**
 	 * Cycle thorugh Static Blocks
 	 *
-	 * @param array<int, array<string, mixed>> $blocks List of blocks.
-	 * @param bool                             $animations To check for animations or not.
-	 * @param bool|null                        $for_stylesheet Whether CSS will be compressed; null uses the collector's output context.
+	 * @param list<ParsedBlock> $blocks List of blocks.
+	 * @param bool              $animations To check for animations or not.
+	 * @param bool|null         $for_stylesheet Whether CSS will be compressed; null uses the collector's output context.
 	 *
 	 * @return string Style.
 	 * @since   1.3.0
@@ -502,7 +514,7 @@ class Base_CSS {
 	/**
 	 * Get Animation CSS
 	 *
-	 * @param array $blocks List of blocks.
+	 * @param list<ParsedBlock> $blocks List of blocks.
 	 *
 	 * @return string CSS.
 	 * @since   2.0.10
@@ -752,9 +764,9 @@ class Base_CSS {
 	/**
 	 * Get Animation Classes
 	 *
-	 * @param array $blocks List of blocks.
+	 * @param list<ParsedBlock> $blocks List of blocks.
 	 *
-	 * @return array CSS classes.
+	 * @return array<int, string> CSS classes, without duplicates. The keys are not sequential.
 	 * @since   2.0.10
 	 * @access  public
 	 */
@@ -986,7 +998,7 @@ class Base_CSS {
 	/**
 	 * Cycle thorugh Reusable Blocks
 	 *
-	 * @param array $blocks List of blocks.
+	 * @param list<ParsedBlock> $blocks List of blocks.
 	 *
 	 * @return string Style.
 	 * @since   1.3.0

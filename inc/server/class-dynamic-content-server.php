@@ -37,6 +37,8 @@ class Dynamic_Content_Server {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
@@ -44,6 +46,8 @@ class Dynamic_Content_Server {
 
 	/**
 	 * Register REST API route
+	 *
+	 * @return void
 	 */
 	public function register_routes() {
 		$namespace = $this->namespace . $this->version;
@@ -217,8 +221,9 @@ class Dynamic_Content_Server {
 	 * Get dynamic image from WordPress.
 	 *
 	 * @param \WP_REST_Request $request Request arguments.
+	 * @phpstan-param \WP_REST_Request<array<string, mixed>> $request
 	 *
-	 * @return mixed|\WP_REST_Response
+	 * @return string|false The image file contents.
 	 */
 	public function get( $request ) {
 		$type          = $request->get_param( 'type' );

@@ -20,6 +20,8 @@ class Lottie_Block {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		add_filter( 'render_block', array( $this, 'render_blocks' ), 10, 2 );
@@ -28,9 +30,10 @@ class Lottie_Block {
 	/**
 	 * Block render function for server-side.
 	 *
-	 * @param array $block_content Blocks content.
-	 * @param array $block Blocks data.
-	 * @return mixed|string
+	 * @param string $block_content Blocks content; the render_block filter passes the rendered HTML string.
+	 * @param array  $block Blocks data.
+	 * @phpstan-param ParsedBlock $block
+	 * @return string
 	 */
 	public function render_blocks( $block_content, $block ) {
 		if ( 'themeisle-blocks/lottie' === $block['blockName'] && did_action( 'parse_request' ) && function_exists( 'amp_is_request' ) && amp_is_request() ) {

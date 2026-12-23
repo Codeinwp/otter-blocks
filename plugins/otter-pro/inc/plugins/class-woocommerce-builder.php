@@ -23,6 +23,8 @@ class WooCommerce_Builder {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		add_action( 'add_meta_boxes', array( $this, 'register_metabox' ) );
@@ -98,6 +100,7 @@ class WooCommerce_Builder {
 	 *
 	 * @since   2.0.1
 	 * @access  public
+	 * @return  void
 	 */
 	public function register_metabox( $post_type ) {
 		$woo_builder_enabled = get_post_meta( get_the_ID(), '_themeisle_gutenberg_woo_builder', true );
@@ -120,10 +123,11 @@ class WooCommerce_Builder {
 	/**
 	 * Render Metabox
 	 * 
-	 * @param string $post_type Post type.
+	 * @param \WP_Post $post_type The product being edited; add_meta_box() passes the post object, not the post type.
 	 * 
 	 * @since   2.0.1
 	 * @access  public
+	 * @return  void
 	 */
 	public function render_metabox( $post_type ) {
 		$woo_builder_enabled = get_post_meta( get_the_ID(), '_themeisle_gutenberg_woo_builder', true );
@@ -159,6 +163,7 @@ class WooCommerce_Builder {
 	 *
 	 * @since   2.0.1
 	 * @access  public
+	 * @return  bool
 	 */
 	public function enable_block_editor( $can_edit, $post_type ) {
 		if ( isset( $_GET['otter-woo-builder'] ) && 'product' === $post_type ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -197,6 +202,7 @@ class WooCommerce_Builder {
 	 *
 	 * @since   2.0.1
 	 * @access  public
+	 * @return  string
 	 */
 	public function wc_get_template_part( $template, $slug, $name ) {
 		$woo_builder_enabled = get_post_meta( get_the_ID(), '_themeisle_gutenberg_woo_builder', true );
@@ -236,11 +242,11 @@ class WooCommerce_Builder {
 	/**
 	 * Add Body Class
 	 * 
-	 * @param array $classes Body classes.
+	 * @param string[] $classes Body classes.
 	 *
 	 * @since   2.0.1
 	 * @access  public
-	 * @return  array
+	 * @return  string[]
 	 */
 	public function add_body_class( $classes ) {
 		$woo_builder_enabled = get_post_meta( get_the_ID(), '_themeisle_gutenberg_woo_builder', true );

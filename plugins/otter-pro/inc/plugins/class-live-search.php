@@ -20,6 +20,8 @@ class Live_Search {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		add_filter( 'render_block', array( $this, 'render_blocks' ), 10, 2 );
@@ -31,7 +33,8 @@ class Live_Search {
 	 *
 	 * @param string $block_content Blocks content.
 	 * @param array  $block Blocks data.
-	 * @return mixed|string
+	 * @phpstan-param ParsedBlock $block
+	 * @return string
 	 */
 	public function render_blocks( $block_content, $block ) {
 		$has_license = in_array( License::get_license_type(), array( 2, 3 ) ) || ( License::has_active_license() && isset( License::get_license_data()->otter_pro ) );

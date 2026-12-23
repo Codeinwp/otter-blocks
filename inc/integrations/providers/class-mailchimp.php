@@ -11,6 +11,10 @@ namespace ThemeIsle\GutenbergBlocks\Integration;
  * Class Mailchimp_Integration
  *
  * @since 2.0.3
+ *
+ * @phpstan-import-type HttpResponse from FormSubscribeServiceInterface
+ * @phpstan-import-type ApiKeyValidation from FormSubscribeServiceInterface
+ * @phpstan-import-type ProviderLists from FormSubscribeServiceInterface
  */
 class Mailchimp_Integration implements FormSubscribeServiceInterface {
 
@@ -54,6 +58,7 @@ class Mailchimp_Integration implements FormSubscribeServiceInterface {
 	 *
 	 * @access  public
 	 * @param Form_Settings_Data $wp_options_form The integration data.
+	 * @return $this
 	 * @since 2.0.3
 	 */
 	public function extract_data_from_integration( $wp_options_form ) {
@@ -65,7 +70,8 @@ class Mailchimp_Integration implements FormSubscribeServiceInterface {
 	/**
 	 * Get information about contact lists from Mailchimp.
 	 *
-	 * @return mixed
+	 * @return array
+	 * @phpstan-return ProviderLists
 	 *
 	 * @see https://mailchimp.com/developer/marketing/api/list-members/
 	 * @since 2.0.3
@@ -115,6 +121,7 @@ class Mailchimp_Integration implements FormSubscribeServiceInterface {
 	 *
 	 * @param string $email The email address.
 	 * @return array|\WP_Error The response from Mailchimp.
+	 * @phpstan-return HttpResponse|\WP_Error
 	 * 
 	 * @see https://mailchimp.com/developer/marketing/api/list-members/add-member-to-list/
 	 */
@@ -177,7 +184,8 @@ class Mailchimp_Integration implements FormSubscribeServiceInterface {
 	/**
 	 * Set the API Key.
 	 *
-	 * @param string $api_key The API Key of the provider.
+	 * @param string|null $api_key The API Key of the provider.
+	 * @return $this|void Nothing when the API Key is not valid.
 	 * @since 2.0.3
 	 */
 	public function set_api_key( $api_key ) {
@@ -208,12 +216,9 @@ class Mailchimp_Integration implements FormSubscribeServiceInterface {
 	/**
 	 * Validate the given API Key.
 	 *
-	 * @param string $api_key The API Key of the provider.
-	 * @return array[
-	 *  'validate' => boolean,
-	 *  'reason' => string,
-	 *  'code' => string
-	 * ]
+	 * @param string|null $api_key The API Key of the provider.
+	 * @return array{valid: bool, reason: string, code: string}
+	 * @phpstan-return ApiKeyValidation
 	 * @since 2.0.3
 	 */
 	public static function validate_api_key( $api_key ) {
@@ -277,7 +282,8 @@ class Mailchimp_Integration implements FormSubscribeServiceInterface {
 	 * Get the data from the provider, like: contact list.
 	 *
 	 * @param Form_Data_Request $request The request.
-	 * @return false[]|mixed
+	 * @return array
+	 * @phpstan-return ProviderLists
 	 * @since 2.0.3
 	 */
 	public function get_information_from_provider( $request ) {
@@ -292,7 +298,7 @@ class Mailchimp_Integration implements FormSubscribeServiceInterface {
 	/**
 	 * Check if the response is caused by invalid credential.
 	 *
-	 * @param int $response_code The response code.
+	 * @param mixed $response_code The response code (the `status` of the Mailchimp error body).
 	 * @return bool
 	 * @see https://mailchimp.com/developer/marketing/docs/errors/
 	 * @since 2.0.3
@@ -304,7 +310,7 @@ class Mailchimp_Integration implements FormSubscribeServiceInterface {
 	/**
 	 * Get the merge fields from Mailchimp.
 	 *
-	 * @return array An array of merge fields, each containing:
+	 * @return array<array-key, mixed> An array of merge fields, each containing:
 	 *               - string $tag The merge field's tag
 	 *               - string $type The merge field's type (e.g., 'text')
 	 * @since 2.7.0
@@ -348,7 +354,7 @@ class Mailchimp_Integration implements FormSubscribeServiceInterface {
 	/**
 	 * Link the form fields with their corresponding merge fields.
 	 * 
-	 * @return array The available merge fields to link with the form fields.
+	 * @return array<array-key, mixed> The available merge fields to link with the form fields, as tag => submitted value.
 	 * @since 2.7.0
 	 */
 	protected function get_linked_merge_fields() {

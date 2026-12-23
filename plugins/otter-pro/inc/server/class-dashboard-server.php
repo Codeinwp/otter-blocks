@@ -11,6 +11,8 @@ use ThemeIsle\OtterPro\Plugins\License;
 
 /**
  * Class Dashboard_Server
+ *
+ * @phpstan-import-type DashboardData from \ThemeIsle\GutenbergBlocks\Plugins\Dashboard
  */
 class Dashboard_Server {
 
@@ -51,6 +53,8 @@ class Dashboard_Server {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
@@ -65,6 +69,9 @@ class Dashboard_Server {
 	 * @param array $data Localized Data.
 	 * @since 2.0.1
 	 * @return array
+	 *
+	 * @phpstan-param DashboardData $data
+	 * @phpstan-return DashboardData
 	 */
 	public function apply_dashboard_data( $data ) {
 		return array_merge(
@@ -86,6 +93,8 @@ class Dashboard_Server {
 
 	/**
 	 * Register REST API route
+	 *
+	 * @return void
 	 */
 	public function register_routes() {
 		$namespace = $this->namespace . $this->version;

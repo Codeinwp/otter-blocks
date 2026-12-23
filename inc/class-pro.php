@@ -25,6 +25,7 @@ class Pro {
 	 *
 	 * @since   1.0.0
 	 * @access  public
+	 * @return  void
 	 */
 	public function init() {
 		if ( 'valid' === apply_filters( 'product_neve_license_status', false ) && true === apply_filters( 'neve_has_block_editor_module', false ) && ! ( defined( 'NEVE_PRO_HIDE_UPDATE_NOTICE' ) && true === NEVE_PRO_HIDE_UPDATE_NOTICE ) ) {
@@ -41,6 +42,7 @@ class Pro {
 	 *
 	 * @since   2.0.9
 	 * @access  public
+	 * @return  void
 	 */
 	public function init_upsells() {
 		if ( self::is_pro_active() ) {
@@ -106,7 +108,7 @@ class Pro {
 	 * @since   2.0.14
 	 * @access  public
 	 *
-	 * @return string Reference key.
+	 * @return string|null Reference key, or null when none is saved.
 	 */
 	public static function get_reference() {
 		$ref = get_option( 'otter_reference_key', '' );
@@ -161,6 +163,7 @@ class Pro {
 	 *
 	 * @since   2.0.8
 	 * @access  public
+	 * @return  void
 	 */
 	public function should_show_dashboard_upsell() {
 		if ( defined( 'OTTER_PRO_VERSION' ) ) {
@@ -203,6 +206,7 @@ class Pro {
 	 *
 	 * @since   2.0.3
 	 * @access  public
+	 * @return  void
 	 */
 	public function register_metabox( $post_type ) {
 		add_meta_box(
@@ -222,6 +226,7 @@ class Pro {
 	 *
 	 * @since   2.0.3
 	 * @access  public
+	 * @return  void
 	 */
 	public function render_metabox_upsell( $post_type ) {
 		if ( ! self::is_pro_installed() ) {
@@ -274,6 +279,7 @@ class Pro {
 	 *
 	 * @since   2.0.3
 	 * @access  public
+	 * @return  void
 	 */
 	public function old_neve_notice() {
 		$plugin_name = __( 'Block Editor Booster', 'otter-blocks' );
@@ -293,6 +299,7 @@ class Pro {
 	 *
 	 * @since   2.0.8
 	 * @access  public
+	 * @return  void
 	 */
 	public function dashboard_upsell_notice() {
 		?>
@@ -342,6 +349,7 @@ class Pro {
 	 *
 	 * @since   2.0.8
 	 * @access  public
+	 * @return  void
 	 */
 	public function dismiss_dashboard_notice() {
 		if ( ! isset( $_POST['nonce'] ) ) {
@@ -361,10 +369,11 @@ class Pro {
 	/**
 	 * Add new cron schedule.
 	 *
-	 * @param array $schedules Cron Schedules.
+	 * @param array<int|string, array{interval: int, display: string}> $schedules Cron Schedules.
 	 *
 	 * @since   2.0.8
 	 * @access  public
+	 * @return  array<int|string, array{interval: int, display: string}>
 	 */
 	public function add_cron_schedules( $schedules = array() ) {
 		// Adds once monthly to the existing schedules.
@@ -381,6 +390,7 @@ class Pro {
 	 *
 	 * @since   2.0.8
 	 * @access  public
+	 * @return  void
 	 */
 	public function schedule_cron_events() {
 		if ( ! wp_next_scheduled( 'otter_montly_scheduled_events' ) ) {
@@ -393,6 +403,7 @@ class Pro {
 	 *
 	 * @since   2.0.8
 	 * @access  public
+	 * @return  void
 	 */
 	public function reset_dashboard_notice() {
 		$notifications = get_option( 'themeisle_blocks_settings_notifications', array() );
@@ -406,10 +417,11 @@ class Pro {
 	/**
 	 * Add Pro Link to Plugins Page
 	 *
-	 * @param array $links Action Links.
+	 * @param array<int|string, string> $links Action Links.
 	 *
 	 * @since  2.1.6
 	 * @access public
+	 * @return array<int|string, string>
 	 */
 	public function add_pro_link( $links ) {
 

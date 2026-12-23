@@ -13,6 +13,8 @@ use Exception;
 
 /**
  * Class LimitedOffers
+ *
+ * @phpstan-type DealData array{active: bool, dealSlug: string, bannerUrl?: string, bannerAlt?: string, bannerStoreUrl?: string, urgencyText?: string}
  */
 class LimitedOffers {
 
@@ -34,13 +36,17 @@ class LimitedOffers {
 	 * Metadata for announcements.
 	 *
 	 * @var array
+	 * @phpstan-var array{bannerUrl?: string, bannerAlt?: string, bannerStoreUrl?: string, urgencyText?: string}
 	 */
 	public $assets = array();
 
 	/**
 	 * Timeline for the offers.
 	 *
-	 * @var array
+	 * Keyed by announcement slug (for example `black_friday_2023`). The values come from the
+	 * `themeisle_sdk_announcements` filter and are checked before use, so they can be anything.
+	 *
+	 * @var array<string, mixed>
 	 */
 	public $announcements = array();
 
@@ -109,6 +115,8 @@ class LimitedOffers {
 	 * @param array $data Event data.
 	 *
 	 * @return void
+	 *
+	 * @phpstan-param array{active: mixed, otter_dashboard_url: string, urgency_text: string, ...<string, mixed>} $data
 	 */
 	public function prepare_black_friday_assets( $data ) {
 		$this->assets = array_merge(
@@ -135,6 +143,8 @@ class LimitedOffers {
 	 * Get the localized data for the plugin.
 	 *
 	 * @return array Localized data.
+	 *
+	 * @phpstan-return DealData
 	 */
 	public function get_localized_data() {
 		return array_merge(
@@ -263,8 +273,8 @@ class LimitedOffers {
 	/**
 	 * Add product priority to the filter.
 	 *
-	 * @param array $products Registered products.
-	 * @return array Array enhanced with Neve priority.
+	 * @param array<string, int> $products Registered products.
+	 * @return array<string, int> Array enhanced with Neve priority.
 	 */
 	public function add_priority( $products ) {
 		$products['otter'] = 1;

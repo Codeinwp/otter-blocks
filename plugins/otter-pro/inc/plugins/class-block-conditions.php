@@ -11,6 +11,8 @@ use ThemeIsle\OtterPro\Plugins\License, ThemeIsle\OtterPro\Plugins\Dynamic_Conte
 
 /**
  * Class Block_Conditions
+ *
+ * @phpstan-import-type BlockCondition from \ThemeIsle\GutenbergBlocks\Plugins\Block_Conditions
  */
 class Block_Conditions {
 
@@ -23,6 +25,8 @@ class Block_Conditions {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		if ( License::has_active_license() ) {
@@ -36,6 +40,7 @@ class Block_Conditions {
 	 * @param bool  $default_value a default true value.
 	 * @param array $condition condition.
 	 * @param bool  $visibility visibility.
+	 * @phpstan-param BlockCondition $condition
 	 *
 	 * @since 2.0.1
 	 * @return bool
@@ -121,9 +126,12 @@ class Block_Conditions {
 	 *
 	 * @param array  $condition Condition.
 	 * @param string $type If it's a post or the user.
+	 * @phpstan-param array{type: 'loggedInUserMeta'|'postMeta', meta_key: string, meta_compare?: 'is_true'|'is_false'|'is_empty'|'if_equals'|'if_contains', meta_value?: string, visibility?: bool} $condition
+	 * @phpstan-param 'post'|'user' $type
 	 *
 	 * @since  1.7.0
 	 * @access public
+	 * @return bool
 	 */
 	public function has_meta( $condition, $type = 'post' ) {
 		if ( ! isset( $condition['meta_key'] ) || ! isset( $condition['meta_compare'] ) ) {
@@ -175,9 +183,11 @@ class Block_Conditions {
 	 * Returns true if URL matches the parameters from the condition.
 	 *
 	 * @param array $condition Condition.
+	 * @phpstan-param array{type: 'queryString', query_string: string, match: 'any'|'all', visibility?: bool} $condition
 	 *
 	 * @since  2.0.0
 	 * @access public
+	 * @return bool
 	 */
 	public function has_query_string( $condition ) {
 		$url = home_url( add_query_arg( null, null ) );
@@ -249,9 +259,11 @@ class Block_Conditions {
 	 * Check based on user's country.
 	 *
 	 * @param array $condition Condition.
+	 * @phpstan-param array{type: 'country', value: string, visibility?: bool} $condition
 	 *
 	 * @since  2.1.6
 	 * @access public
+	 * @return bool
 	 */
 	public function has_country( $condition ) {
 		$location = Dynamic_Content::get_user_location( 'countryCode' );
@@ -271,9 +283,11 @@ class Block_Conditions {
 	 * Check cookie compare.
 	 *
 	 * @param array $condition Condition.
+	 * @phpstan-param array{type: 'cookie', cookie_key: string, cookie_compare?: 'is_true'|'is_false'|'is_empty'|'if_equals'|'if_contains', cookie_value?: string, visibility?: bool} $condition
 	 *
 	 * @since  1.7.0
 	 * @access public
+	 * @return bool
 	 */
 	public function has_cookie( $condition ) {
 		if ( ! isset( $condition['cookie_key'] ) || ! isset( $condition['cookie_compare'] ) ) {
@@ -313,9 +327,11 @@ class Block_Conditions {
 	 * Check date range.
 	 *
 	 * @param array $condition Condition.
+	 * @phpstan-param array{type: 'dateRange', start_date: string, end_date?: string, visibility?: bool} $condition
 	 *
 	 * @since  1.7.0
 	 * @access public
+	 * @return bool
 	 */
 	public function has_date_range( $condition ) {
 		if ( ! isset( $condition['start_date'] ) ) {
@@ -343,10 +359,11 @@ class Block_Conditions {
 	/**
 	 * Check recurring days.
 	 *
-	 * @param array $days Days of Week.
+	 * @param list<string> $days Days of Week.
 	 *
 	 * @since  1.7.0
 	 * @access public
+	 * @return bool
 	 */
 	public function has_date_recurring( $days ) {
 		$time = current_time( 'l' );
@@ -363,9 +380,11 @@ class Block_Conditions {
 	 * Check recurring days.
 	 *
 	 * @param array $condition Condition.
+	 * @phpstan-param array{type: 'timeRecurring', start_time: string, end_time?: string, visibility?: bool} $condition
 	 *
 	 * @since  1.7.0
 	 * @access public
+	 * @return bool
 	 */
 	public function has_time_recurring( $condition ) {
 		if ( ! isset( $condition['start_time'] ) ) {
@@ -395,6 +414,7 @@ class Block_Conditions {
 	 *
 	 * @since  1.7.0
 	 * @access public
+	 * @return string
 	 */
 	public function get_timezone() {
 		$offset   = 60 * get_option( 'gmt_offset' );
@@ -408,12 +428,14 @@ class Block_Conditions {
 	 * Check based on WooCommerce cart.
 	 *
 	 * @param array $condition Condition.
+	 * @phpstan-param array{type: 'wooProductsInCart', on: 'products'|'categories', products?: list<int>, categories?: list<int>, visibility?: bool} $condition
 	 *
 	 * @since  2.0.0
 	 * @access public
+	 * @return bool
 	 */
 	public function has_products_in_cart( $condition ) {
-		if ( ! ( \WC()->cart instanceof \WC_Cart ) ) { // @phpstan-ignore instanceof.alwaysTrue (WooCommerce leaves the cart null outside front-end requests.)
+		if ( ! ( \WC()->cart instanceof \WC_Cart ) ) { // WooCommerce leaves the cart null outside front-end requests.
 			return false;
 		}
 
@@ -447,10 +469,11 @@ class Block_Conditions {
 	/**
 	 * Check based on WooCommerce cart value.
 	 *
-	 * @param array $value Cart Value.
+	 * @param string $value Cart Value.
 	 *
 	 * @since  2.0.0
 	 * @access public
+	 * @return bool
 	 */
 	public function has_total_cart_value( $value ) {
 		if ( ! isset( \WC()->cart->total ) ) {
@@ -469,10 +492,11 @@ class Block_Conditions {
 	/**
 	 * Check based on WooCommerce total spent.
 	 *
-	 * @param array $value Total Money Spent.
+	 * @param string $value Total Money Spent.
 	 *
 	 * @since  2.0.0
 	 * @access public
+	 * @return bool
 	 */
 	public function has_total_spent( $value ) {
 		$total = wc_get_customer_total_spent( get_current_user_id() );
@@ -487,10 +511,11 @@ class Block_Conditions {
 	/**
 	 * Check based on WooCommerce product history.
 	 *
-	 * @param array $products IDs of Products.
+	 * @param list<int> $products IDs of Products.
 	 *
 	 * @since  2.0.0
 	 * @access public
+	 * @return bool
 	 */
 	public function has_products( $products ) {
 		$current_user = wp_get_current_user();
@@ -507,10 +532,11 @@ class Block_Conditions {
 	/**
 	 * Check based on WooCommerce product category.
 	 *
-	 * @param array $categories IDs of Categories.
+	 * @param list<int> $categories IDs of Categories.
 	 *
 	 * @since  2.7.0
 	 * @access public
+	 * @return bool
 	 */
 	public function has_product_category( $categories ) {
 		global $product;
@@ -537,10 +563,11 @@ class Block_Conditions {
 	/**
 	 * Check based on WooCommerce product tags.
 	 * 
-	 * @param array $tags IDs of Tags.
+	 * @param list<int> $tags IDs of Tags.
 	 * 
 	 * @since  2.7.0
 	 * @access public
+	 * @return bool
 	 */
 	public function has_product_tag( $tags ) {
 		global $product;
@@ -568,9 +595,11 @@ class Block_Conditions {
 	 * Check based on WooCommerce product attribute.
 	 *
 	 * @param array $condition Condition.
+	 * @phpstan-param array{type: 'wooAttribute', attribute: string, terms?: list<string>, visibility?: bool} $condition
 	 *
 	 * @since  2.7.0
 	 * @access public
+	 * @return bool
 	 */
 	public function has_product_attribute( $condition ) {
 		if ( ! isset( $condition['attribute'] ) ) {
@@ -624,9 +653,11 @@ class Block_Conditions {
 	 * Check based on LearnDash product history.
 	 *
 	 * @param array $condition Condition.
+	 * @phpstan-param array{type: 'learnDashPurchaseHistory', on: 'courses'|'groups', courses?: list<int>, groups?: list<int>, visibility?: bool} $condition
 	 *
 	 * @since  2.0.0
 	 * @access public
+	 * @return bool
 	 */
 	public function has_courses_or_groups( $condition ) {
 		$current_user = wp_get_current_user();
@@ -656,9 +687,11 @@ class Block_Conditions {
 	 * Check based on LearnDash course status.
 	 *
 	 * @param array $condition Condition.
+	 * @phpstan-param array{type: 'learnDashCourseStatus', course: int, status?: 'not_started'|'in_progress'|'completed', visibility?: bool} $condition
 	 *
 	 * @since  2.0.0
 	 * @access public
+	 * @return bool
 	 */
 	public function has_course_status( $condition ) {
 		$current_user = wp_get_current_user();

@@ -37,6 +37,7 @@ class Patterns {
 	 *
 	 * @since   1.0.0
 	 * @access  public
+	 * @return  void
 	 */
 	public function init() {
 		add_action( 'init', array( $this, 'register_patterns' ) );
@@ -50,6 +51,7 @@ class Patterns {
 	 * Register Patterns
 	 *
 	 * @access  public
+	 * @return  void
 	 */
 	public function register_patterns() {
 		$block_pattern_categories = array(

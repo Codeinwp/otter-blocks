@@ -71,7 +71,7 @@ class Form_Records_List_Table {
 	/**
 	 * Set the table columns.
 	 *
-	 * @return array
+	 * @return array<string, string>
 	 */
 	public function form_record_columns() {
 		return array(
@@ -88,7 +88,7 @@ class Form_Records_List_Table {
 	/**
 	 * Set the table sortable columns.
 	 *
-	 * @return array
+	 * @return array<string, string>
 	 */
 	public function form_record_sortable_columns() {
 		return array(
@@ -101,7 +101,7 @@ class Form_Records_List_Table {
 	/**
 	 * Set form records bulk actions.
 	 *
-	 * @return array
+	 * @return array<string, string>
 	 */
 	public function form_record_bulk_actions() {
 		$status       = isset( $_GET['post_status'] ) ? sanitize_text_field( wp_unslash( $_GET['post_status'] ) ) : 'all'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -128,10 +128,10 @@ class Form_Records_List_Table {
 	/**
 	 * Manage form records row actions.
 	 *
-	 * @param array   $actions The current row actions.
-	 * @param WP_Post $post The current post object.
+	 * @param array<string, string> $actions The current row actions.
+	 * @param WP_Post               $post The current post object.
 	 *
-	 * @return array
+	 * @return array<string, string>
 	 */
 	public function form_record_row_actions( $actions, $post ) {
 		if ( Form_Submissions::FORM_RECORD_TYPE !== $post->post_type ) {
@@ -315,6 +315,7 @@ class Form_Records_List_Table {
 	 *
 	 * @param string $content Content.
 	 * @param string $status The post status.
+	 * @return void
 	 */
 	private function format_based_on_status( $content, $status ) {
 		if ( 'unread' === $status ) {

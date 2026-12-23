@@ -11,11 +11,16 @@ use ThemeIsle\GutenbergBlocks\Base_CSS;
 
 /**
  * Class Shared_CSS
+ *
+ * @phpstan-import-type CSSProperty from \ThemeIsle\GutenbergBlocks\CSS\CSS_Utility
  */
 class Shared_CSS {
 
 	/**
 	 * Section Shared CSS
+	 *
+	 * @return array CSS properties for CSS_Utility::add_item().
+	 * @phpstan-return list<CSSProperty>
 	 */
 	public static function section_shared() {
 		$css = array(
@@ -319,6 +324,9 @@ class Shared_CSS {
 
 	/**
 	 * Section Overlay CSS
+	 *
+	 * @return array CSS properties for CSS_Utility::add_item().
+	 * @phpstan-return list<CSSProperty>
 	 */
 	public static function section_overlay() {
 		$css = array(

@@ -15,6 +15,8 @@ use WP_REST_Request;
 
 /**
  * Class Block_Frontend
+ *
+ * @phpstan-import-type GoogleFont from Base_CSS
  */
 class Block_Frontend extends Base_CSS {
 
@@ -55,6 +57,8 @@ class Block_Frontend extends Base_CSS {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		add_filter( 'get_the_excerpt', array( $this, 'get_excerpt_start' ), 1 );
@@ -103,6 +107,7 @@ class Block_Frontend extends Base_CSS {
 	 *
 	 * @param int|null $post_id Post id.
 	 *
+	 * @return void
 	 * @since   1.3.0
 	 * @access  public
 	 */
@@ -138,6 +143,7 @@ class Block_Frontend extends Base_CSS {
 	/**
 	 * Method to define hooks needed.
 	 *
+	 * @return void
 	 * @since   1.3.0
 	 * @access  public
 	 */
@@ -159,7 +165,9 @@ class Block_Frontend extends Base_CSS {
 	 * Method to Get Fonts URL.
 	 *
 	 * @param array $fonts_list Fonts List.
+	 * @phpstan-param array<GoogleFont> $fonts_list
 	 *
+	 * @return array{fonts: list<string>, url: string} The `family` values and the Google Fonts URL.
 	 * @since   2.0.5
 	 * @access  public
 	 */
@@ -208,8 +216,9 @@ class Block_Frontend extends Base_CSS {
 	/**
 	 * Get Google Fonts for Reusable Blocks
 	 *
-	 * @param array $blocks Blocks list.
+	 * @param list<ParsedBlock> $blocks Blocks list.
 	 *
+	 * @return void
 	 * @since   1.3.0
 	 * @access  public
 	 */
@@ -221,7 +230,7 @@ class Block_Frontend extends Base_CSS {
 	 * Run a loader method for each synced pattern referenced in the blocks,
 	 * skipping patterns that method is already expanding in the current chain.
 	 *
-	 * @param array<int, array<string, mixed>>        $blocks Blocks to inspect.
+	 * @param list<ParsedBlock>                       $blocks Blocks to inspect.
 	 * @param 'enqueue_google_fonts'|'enqueue_styles' $loader Method that receives the pattern ID.
 	 *
 	 * @return void
@@ -254,6 +263,7 @@ class Block_Frontend extends Base_CSS {
 	/**
 	 * Render server-side CSS
 	 *
+	 * @return void
 	 * @since   1.3.0
 	 * @access  public
 	 */
@@ -289,6 +299,7 @@ class Block_Frontend extends Base_CSS {
 	 *
 	 * @param int|null $post_id Post id.
 	 *
+	 * @return void
 	 * @since   1.3.0
 	 * @access  public
 	 */
@@ -379,8 +390,9 @@ class Block_Frontend extends Base_CSS {
 	/**
 	 * Enqueue CSS file for Reusable Blocks
 	 *
-	 * @param array $blocks List of blocks.
+	 * @param list<ParsedBlock> $blocks List of blocks.
 	 *
+	 * @return void
 	 * @since   1.3.0
 	 * @access  public
 	 */
@@ -391,8 +403,9 @@ class Block_Frontend extends Base_CSS {
 	/**
 	 * Get Post CSS
 	 *
-	 * @param int $post_id Post id.
+	 * @param int|null $post_id Post id.
 	 *
+	 * @return void
 	 * @since   1.3.0
 	 * @access  public
 	 */
@@ -454,7 +467,7 @@ class Block_Frontend extends Base_CSS {
 	/**
 	 * Get Reusable Block Meta
 	 *
-	 * @param array $blocks List of blocks.
+	 * @param list<ParsedBlock> $blocks List of blocks.
 	 *
 	 * @return string
 	 * @since   1.3.0
@@ -523,8 +536,8 @@ class Block_Frontend extends Base_CSS {
 	/**
 	 * Cycle thorugh Blocks
 	 *
-	 * @param array $blocks List of blocks.
-	 * @param bool  $animations To check for animations or not.
+	 * @param list<ParsedBlock> $blocks List of blocks.
+	 * @param bool              $animations To check for animations or not.
 	 *
 	 * @return string Block styles.
 	 * @since   1.3.0
@@ -541,6 +554,7 @@ class Block_Frontend extends Base_CSS {
 	/**
 	 * Enqueue widgets CSS file
 	 *
+	 * @return string|void An empty string on some early returns; the value is not used.
 	 * @since   1.7.0
 	 * @access  public
 	 */
@@ -608,6 +622,7 @@ class Block_Frontend extends Base_CSS {
 	/**
 	 * Enqueue FSE CSS file
 	 *
+	 * @return string|void An empty string on one early return; the value is not used.
 	 * @since   2.0.10
 	 * @access  public
 	 */
@@ -685,6 +700,7 @@ class Block_Frontend extends Base_CSS {
 	/**
 	 * Enqueue global defaults
 	 *
+	 * @return void
 	 * @since   2.0.0
 	 * @access  public
 	 */
@@ -705,6 +721,7 @@ class Block_Frontend extends Base_CSS {
 	/**
 	 * Filter to let third-party products hook Otter styles.
 	 *
+	 * @return void
 	 * @since   2.0.1
 	 * @access  public
 	 */

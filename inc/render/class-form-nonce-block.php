@@ -19,6 +19,7 @@ class Form_Nonce_Block {
 	 * the server side output of the block.
 	 *
 	 * @param array $attributes Block attrs.
+	 * @phpstan-param array{formId?: string, ...<string, mixed>} $attributes
 	 * @return mixed|string
 	 */
 	public function render( $attributes ) {

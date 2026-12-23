@@ -49,6 +49,8 @@ class Options_Settings {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		$this->maybe_default_atomic_wind_blocks();
@@ -84,6 +86,7 @@ class Options_Settings {
 	 *
 	 * @since   1.2.0
 	 * @access  public
+	 * @return void
 	 */
 	public function register_settings() {
 		register_setting(
@@ -1071,6 +1074,7 @@ class Options_Settings {
 	 * @since  1.7.0
 	 * @access public
 	 * @link   https://developer.wordpress.org/reference/functions/register_meta/
+	 * @return void
 	 */
 	public function register_meta() {
 		register_post_meta(
@@ -1092,6 +1096,7 @@ class Options_Settings {
 	 *
 	 * @since   1.2.0
 	 * @access  public
+	 * @return void
 	 */
 	public function default_block() {
 		if ( ! get_option( 'themeisle_blocks_settings_default_block', false ) ) {
@@ -1445,7 +1450,7 @@ class Options_Settings {
 	 *
 	 * @static
 	 * @access public
-	 * @return array
+	 * @return array<string, array<string, mixed>>
 	 */
 	public static function get_allowed_mail_html() {
 		$allowed_html = wp_kses_allowed_html( 'post' );

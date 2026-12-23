@@ -35,6 +35,8 @@ class Posts_ACF_Server {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
@@ -44,6 +46,7 @@ class Posts_ACF_Server {
 	 * Register REST API route
 	 *
 	 * @since 1.7.6
+	 * @return void
 	 */
 	public function register_routes() {
 		$namespace = $this->namespace . $this->version;

@@ -22,6 +22,8 @@ class Stripe_Pro_Features {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		if ( License::has_active_license() ) {
@@ -35,6 +37,7 @@ class Stripe_Pro_Features {
 	 * @param mixed                                              $attributes Block attributes.
 	 * @param \ThemeIsle\GutenbergBlocks\Plugins\Stripe_API|null $stripe Stripe API object.
 	 * @param string|null                                        $session_id Session ID.
+	 * @return void
 	 */
 	public function autoresponder( $attributes, $stripe, $session_id ) {
 

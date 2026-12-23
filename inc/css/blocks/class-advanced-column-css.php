@@ -463,8 +463,8 @@ class Advanced_Column_CSS extends Base_CSS {
 	/**
 	 * Merge old attribibutes that were deprecated in 2.0.
 	 *
-	 * @param array $attrs Block Attributes.
-	 * @return array
+	 * @param BlockAttributes $attrs Block Attributes.
+	 * @return BlockAttributes
 	 * @since   2.0.0
 	 * @access  public
 	 */

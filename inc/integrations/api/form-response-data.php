@@ -14,6 +14,20 @@ use WP_REST_Response;
 /**
  * Class Form_Data_Response
  *
+ * @phpstan-type ErrorCode self::ERROR_*
+ * @phpstan-type ResponseCode self::SUCCESS_*|self::ERROR_*
+ * @phpstan-type ResponseData array{
+ *     success: bool,
+ *     reasons: list<string>,
+ *     code: ResponseCode|null,
+ *     displayError: string,
+ *     submitMessage: string|null,
+ *     error?: string,
+ *     provider?: string,
+ *     redirectLink?: string,
+ *     ...<string, mixed>
+ * }
+ *
  * @since 2.0.0
  */
 class Form_Data_Response {
@@ -77,6 +91,7 @@ class Form_Data_Response {
 	 * @since 2.0.0
 	 *
 	 * @var array
+	 * @phpstan-var ResponseData|array{} Empty only until the constructor fills it.
 	 */
 	protected $response = array();
 
@@ -112,8 +127,9 @@ class Form_Data_Response {
 	/**
 	 * Set error message.
 	 *
-	 * @param string $err_msg Error message.
-	 * @param string $provider Service provider.
+	 * @param string      $err_msg Error message.
+	 * @param string|null $provider Service provider.
+	 * @return $this
 	 * @since 2.0.0
 	 */
 	public function set_error( $err_msg, $provider = null ) {
@@ -127,7 +143,9 @@ class Form_Data_Response {
 	/**
 	 * Set error code.
 	 *
-	 * @param string $code Error code.
+	 * @param string|null $code Error code.
+	 * @phpstan-param ResponseCode|null $code
+	 * @return $this
 	 * @since 2.1.7
 	 */
 	public function set_code( $code ) {
@@ -139,6 +157,7 @@ class Form_Data_Response {
 	 * Set error that the user is going to see.
 	 *
 	 * @param string $err_msg Error code.
+	 * @return $this
 	 * @since 2.1.7
 	 */
 	public function set_display_error( $err_msg ) {
@@ -150,6 +169,7 @@ class Form_Data_Response {
 	 * Add error reason.
 	 *
 	 * @param string $reason Error reason.
+	 * @return $this
 	 * @since 2.0.0
 	 */
 	public function add_reason( $reason ) {
@@ -160,7 +180,8 @@ class Form_Data_Response {
 	/**
 	 * Set error reason.
 	 *
-	 * @param string[] $reasons Error reason.
+	 * @param list<string> $reasons Error reason.
+	 * @return $this
 	 * @since 2.0.0
 	 */
 	public function set_reasons( $reasons ) {
@@ -171,7 +192,8 @@ class Form_Data_Response {
 	/**
 	 * Set success message.
 	 *
-	 * @param string $message The message.
+	 * @param string|null $message The message.
+	 * @return $this
 	 * @since 2.4
 	 */
 	public function set_success_message( $message ) {
@@ -182,7 +204,7 @@ class Form_Data_Response {
 	/**
 	 * Check if success.
 	 *
-	 * @return string
+	 * @return bool
 	 * @since 2.0.0
 	 */
 	public function is_success() {
@@ -241,7 +263,7 @@ class Form_Data_Response {
 	/**
 	 * Copy response.
 	 *
-	 * @param object $other Response data.
+	 * @param Form_Data_Response $other Response data.
 	 * @return $this
 	 * @since 2.0.0
 	 */
@@ -255,7 +277,7 @@ class Form_Data_Response {
 	/**
 	 * Get error message.
 	 *
-	 * @return string
+	 * @return string|null
 	 * @since 2.0.0
 	 */
 	public function get_error() {
@@ -265,7 +287,7 @@ class Form_Data_Response {
 	/**
 	 * Get error reasons.
 	 *
-	 * @return string
+	 * @return list<string>
 	 * @since 2.0.0
 	 */
 	public function get_reasons() {
@@ -275,7 +297,7 @@ class Form_Data_Response {
 	/**
 	 * Set the response.
 	 *
-	 * @param array $response The response.
+	 * @param array<string, mixed> $response The response.
 	 * @return $this
 	 * @since 2.0.0
 	 */
@@ -299,7 +321,7 @@ class Form_Data_Response {
 	/**
 	 * Add new data to the response.
 	 *
-	 * @param array $values The new data.
+	 * @param array<string, mixed> $values The new data.
 	 * @return $this
 	 * @since 2.0.0
 	 */
@@ -356,7 +378,7 @@ class Form_Data_Response {
 	/**
 	 * Get the error message based on the error code.
 	 *
-	 * @param string $error_code The error code.
+	 * @param string|null $error_code The error code.
 	 * @return string
 	 * @since 2.2.3
 	 */

@@ -23,6 +23,8 @@ class Fonts_Module {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		if ( License::has_active_license() ) {
@@ -42,6 +44,7 @@ class Fonts_Module {
 	 * 
 	 * @since   2.0.5
 	 * @access  public
+	 * @return  string
 	 */
 	public function register_webfont_loader( $fonts_url ) {
 		$vendor_file = trailingslashit( OTTER_BLOCKS_PATH ) . 'vendor/wptt/webfont-loader/wptt-webfont-loader.php';
@@ -58,6 +61,7 @@ class Fonts_Module {
 	 * 
 	 * @since   2.0.5
 	 * @access  public
+	 * @return  void
 	 */
 	public function toggle_neve_option( $old_value, $new_value ) {
 		if ( boolval( $new_value ) !== boolval( get_option( 'nv_pro_enable_local_fonts', false ) ) ) {
@@ -73,6 +77,7 @@ class Fonts_Module {
 	 * 
 	 * @since   2.0.5
 	 * @access  public
+	 * @return  void
 	 */
 	public function toggle_otter_option( $old_value, $new_value ) {
 		if ( boolval( $new_value ) !== boolval( get_option( 'otter_offload_fonts', false ) ) ) {

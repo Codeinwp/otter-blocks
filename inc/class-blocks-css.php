@@ -21,6 +21,8 @@ class Blocks_CSS {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		if ( ! defined( 'BLOCKS_CSS_URL' ) ) {
@@ -38,6 +40,7 @@ class Blocks_CSS {
 	/**
 	 * Load Gutenberg assets.
 	 *
+	 * @return void
 	 * @since   1.0.0
 	 * @access  public
 	 */
@@ -100,6 +103,7 @@ class Blocks_CSS {
 	/**
 	 * Render server-side CSS
 	 *
+	 * @return void
 	 * @since   1.0.0
 	 * @access  public
 	 */
@@ -212,9 +216,10 @@ class Blocks_CSS {
 	/**
 	 * Cycle through Blocks
 	 *
-	 * @param array $inner_blocks Array of blocks.
-	 * @param int   $id Post ID.
+	 * @param list<ParsedBlock> $inner_blocks Array of blocks.
+	 * @param int               $id Post ID.
 	 *
+	 * @return string
 	 * @since   1.0.0
 	 * @access  public
 	 */
@@ -225,9 +230,9 @@ class Blocks_CSS {
 	/**
 	 * Collect custom CSS while tracking the current synced-pattern chain.
 	 *
-	 * @param array<int, array<string, mixed>> $inner_blocks Blocks to inspect.
-	 * @param int                              $id Post ID.
-	 * @param array<int, bool>                 $seen_refs Synced-pattern IDs in the current chain.
+	 * @param list<ParsedBlock> $inner_blocks Blocks to inspect.
+	 * @param int               $id Post ID.
+	 * @param array<int, bool>  $seen_refs Synced-pattern IDs in the current chain.
 	 *
 	 * @return string
 	 */
@@ -277,6 +282,7 @@ class Blocks_CSS {
 	/**
 	 * Register custom CSS storage attributes for block validation.
 	 *
+	 * @return void
 	 * @since   1.0.3
 	 * @access  public
 	 */

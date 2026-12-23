@@ -19,8 +19,9 @@ class Google_Map_Block {
 	 * the server side output of the block.
 	 *
 	 * @param array $attributes Blocks attrs.
+	 * @phpstan-param array{id?: string, latitude?: string, longitude?: string, height: int|float|string, align?: string, ...<string, mixed>} $attributes Height is a number of pixels or a CSS length such as '400px'.
 	 *
-	 * @return mixed|string
+	 * @return string|void Nothing on AMP pages when no API key is set.
 	 */
 	public function render( $attributes ) {
 		if ( did_action( 'parse_request' ) && function_exists( 'amp_is_request' ) && amp_is_request() ) {

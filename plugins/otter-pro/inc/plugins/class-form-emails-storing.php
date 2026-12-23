@@ -17,6 +17,8 @@ use WP_Query;
 
 /**
  * Class Form_Block
+ *
+ * @phpstan-import-type FormRecordInput from \ThemeIsle\GutenbergBlocks\Plugins\Form_Submissions
  */
 class Form_Emails_Storing {
 	/**
@@ -49,6 +51,8 @@ class Form_Emails_Storing {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		if ( ! License::has_active_license() ) {
@@ -198,6 +202,7 @@ class Form_Emails_Storing {
 	 * Store form record in custom post type.
 	 *
 	 * @param Form_Data_Request $form_data The form data object.
+	 * @return Form_Data_Request The form data object.
 	 */
 	public function store_form_record( $form_data ) {
 		if (
@@ -344,7 +349,7 @@ class Form_Emails_Storing {
 	/**
 	 * Set the table columns.
 	 *
-	 * @return array
+	 * @return array<string, string>
 	 */
 	public function form_record_columns() {
 		return array(
@@ -360,7 +365,7 @@ class Form_Emails_Storing {
 	/**
 	 * Set the table sortable columns.
 	 *
-	 * @return array
+	 * @return array<string, string>
 	 */
 	public function form_record_sortable_columns() {
 		return array(
@@ -373,7 +378,7 @@ class Form_Emails_Storing {
 	/**
 	 * Set form records bulk actions.
 	 *
-	 * @return array
+	 * @return array<string, string>
 	 */
 	public function form_record_bulk_actions() {
 		$status       = isset( $_GET['post_status'] ) ? sanitize_text_field( wp_unslash( $_GET['post_status'] ) ) : 'all'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -400,10 +405,10 @@ class Form_Emails_Storing {
 	/**
 	 * Manage form records row actions.
 	 *
-	 * @param array   $actions The current row actions.
-	 * @param WP_Post $post The current post object.
+	 * @param array<string, string> $actions The current row actions.
+	 * @param WP_Post               $post The current post object.
 	 *
-	 * @return array
+	 * @return array<string, string>
 	 */
 	public function form_record_row_actions( $actions, $post ) {
 		if ( 'otter_form_record' !== $post->post_type ) {
@@ -448,7 +453,7 @@ class Form_Emails_Storing {
 	 *
 	 * @param string $redirect The redirect URL.
 	 * @param string $doaction The action being taken.
-	 * @param array  $object_ids The object IDs.
+	 * @param int[]  $object_ids The object IDs.
 	 *
 	 * @return string
 	 */
@@ -814,8 +819,9 @@ class Form_Emails_Storing {
 	/**
 	 * Render form record meta box.
 	 *
-	 * @param array $field The field data.
-	 * @param int   $id The field id.
+	 * @param array      $field The field data.
+	 * @param int|string $id The field id: the key of the field in the record `inputs` meta.
+	 * @phpstan-param FormRecordInput $field
 	 * @return void
 	 */
 	public function render_field( $field, $id ) {
@@ -1100,8 +1106,9 @@ class Form_Emails_Storing {
 	 * Get filter options.
 	 *
 	 * @param string $filter Filter.
+	 * @phpstan-param 'form'|'post' $filter
 	 *
-	 * @return array
+	 * @return array<array-key, string> Option value => option label.
 	 */
 	private function get_filter( $filter ) {
 		/**
@@ -1225,6 +1232,7 @@ class Form_Emails_Storing {
 	 *
 	 * @param string $content Content.
 	 * @param string $status The post status.
+	 * @return void
 	 */
 	private function format_based_on_status( $content, $status ) {
 		if ( 'unread' === $status ) {
@@ -1240,6 +1248,7 @@ class Form_Emails_Storing {
 	 *
 	 * @param Form_Data_Response $response The response.
 	 * @param \WP_REST_Request   $request The request.
+	 * @phpstan-param \WP_REST_Request<array<string, mixed>> $request
 	 * @return Form_Data_Response
 	 */
 	public function confirm_submission( $response, $request ) {
@@ -1299,6 +1308,7 @@ class Form_Emails_Storing {
 	 * Apply the 'after_submit' action when changing the status from 'draft' to 'unread'.
 	 *
 	 * @param WP_Post $post The post.
+	 * @return void
 	 */
 	public function apply_hooks_on_draft_transition( $post ) {
 		if ( self::FORM_RECORD_TYPE !== $post->post_type ) {
@@ -1335,6 +1345,7 @@ class Form_Emails_Storing {
 	 *
 	 * @param Form_Data_Request $form_data The form data.
 	 * @param int               $record_id The record ID.
+	 * @return void
 	 */
 	public function update_submission_dump_data( $form_data, $record_id ) {
 
@@ -1359,6 +1370,8 @@ class Form_Emails_Storing {
 
 	/**
 	 * Move old drafts to unread.
+	 *
+	 * @return void
 	 */
 	public function move_old_stripe_draft_sessions_to_unread() {
 		$now = current_time( 'mysql' );
@@ -1436,6 +1449,8 @@ class Form_Emails_Storing {
 
 	/**
 	 * Export submissions with ajax.
+	 *
+	 * @return void
 	 */
 	public function export_submissions() {
 		$nonce = isset( $_POST['_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_nonce'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended

@@ -26,6 +26,8 @@ class CSS_Handler extends Base_CSS {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
@@ -61,10 +63,10 @@ class CSS_Handler extends Base_CSS {
 	/**
 	 * Method used to add a filter for widget rendering before the partial is rendered.
 	 *
-	 * @param array  $partial_args Partial args.
-	 * @param string $partial_id Partial ID.
+	 * @param false|array<string, mixed> $partial_args Partial args.
+	 * @param string                     $partial_id Partial ID.
 	 *
-	 * @return array
+	 * @return false|array<string, mixed>
 	 */
 	public function customize_dynamic_partial_args( $partial_args, $partial_id ) {
 		if ( preg_match( '/^widget\[(?P<widget_id>.+)\]$/', $partial_id, $matches ) ) {
@@ -77,9 +79,9 @@ class CSS_Handler extends Base_CSS {
 	/**
 	 * Add inline styles for partially rendered block inside customizer.
 	 *
-	 * @param string     $block_content The block content.
-	 * @param array      $block The block data.
-	 * @param \WP_Widget $instance The widget instance.
+	 * @param string               $block_content The block content.
+	 * @param array<string, mixed> $block The settings of the Block widget (the `widget_block_content` filter passes these, not a block).
+	 * @param \WP_Widget           $instance The widget instance.
 	 *
 	 * @return string
 	 */
@@ -120,6 +122,7 @@ class CSS_Handler extends Base_CSS {
 	/**
 	 * Register REST API route
 	 *
+	 * @return void
 	 * @since   1.3.0
 	 * @access  public
 	 */
@@ -232,6 +235,7 @@ class CSS_Handler extends Base_CSS {
 	 * Generate CSS file.
 	 *
 	 * @param int $post_id Post id.
+	 * @return void
 	 */
 	public static function generate_css_file( $post_id ) {
 		$failures = self::get_render_failures();
@@ -382,6 +386,7 @@ class CSS_Handler extends Base_CSS {
 	 * @param int    $post_id Post id.
 	 * @param string $css CSS string.
 	 *
+	 * @return false|void False when the user cannot edit posts or the uploads folder is not writable.
 	 * @since   1.3.0
 	 * @access  public
 	 */
@@ -442,6 +447,7 @@ class CSS_Handler extends Base_CSS {
 	 *
 	 * @param int $post_id Post id.
 	 *
+	 * @return false|void False when the user cannot edit posts.
 	 * @since   1.3.0
 	 * @access  public
 	 */
@@ -481,6 +487,8 @@ class CSS_Handler extends Base_CSS {
 	/**
 	 * Function to save/resave widget styles.
 	 *
+	 * @return bool|void False when a renderer failed, nothing was deleted or the uploads folder is not writable.
+	 *                   The result of the file delete when there is no CSS.
 	 * @since   1.7.0
 	 * @access  public
 	 */
@@ -715,6 +723,7 @@ class CSS_Handler extends Base_CSS {
 	 * Mark in post meta if the post has a review block.
 	 *
 	 * @param int $post_id Post ID.
+	 * @return void
 	 * @since 2.4.0
 	 * @access public
 	 */
@@ -748,6 +757,7 @@ class CSS_Handler extends Base_CSS {
 	 * @param \WP_Post         $post The post object.
 	 * @param \WP_REST_Request $request The request object.
 	 * @param bool             $creating Whether the post is being created.
+	 * @return void
 	 * @access public
 	 */
 	public function insert_pattern( $post, $request, $creating ) {

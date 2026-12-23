@@ -23,6 +23,21 @@ class Form_Stripe_Block {
 	 * the server side output of the block.
 	 *
 	 * @param array $attributes Block attrs.
+	 * @phpstan-param array{
+	 *     id?: string,
+	 *     fieldOptionName?: string,
+	 *     type?: string,
+	 *     label?: string,
+	 *     labelColor?: string,
+	 *     mappedName?: string,
+	 *     inputWidth?: int|float,
+	 *     borderRadius?: array<string, mixed>,
+	 *     borderWidth?: array<string, mixed>,
+	 *     borderColor?: string,
+	 *     product?: string,
+	 *     price?: string,
+	 *     ...<string, mixed>
+	 * } $attributes
 	 * @return mixed|string
 	 */
 	public function render( $attributes ) {

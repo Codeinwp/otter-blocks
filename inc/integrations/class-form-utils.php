@@ -12,6 +12,8 @@ use enshrined\svgSanitize\Sanitizer;
 /**
  * Form Utils
  *
+ * @phpstan-import-type FormInput from Form_Data_Request
+ *
  * @since 2.0.3
  */
 class Form_Utils {
@@ -57,8 +59,10 @@ class Form_Utils {
 	/**
 	 * Check if field is a file field.
 	 *
-	 * @param array $field Field data.
+	 * @param array|string $field Field data.
+	 * @phpstan-param FormInput|string $field
 	 * @return bool
+	 * @phpstan-assert-if-true array{type: 'file', ...} $field
 	 * @since 2.2.3
 	 */
 	public static function is_file_field( $field ) {
@@ -68,8 +72,10 @@ class Form_Utils {
 	/**
 	 * Check if file fields has valid data.
 	 *
-	 * @param array $field Field data.
+	 * @param array|string $field Field data.
+	 * @phpstan-param FormInput|string $field
 	 * @return bool
+	 * @phpstan-assert-if-true array{metadata: array{name: string, size: numeric-string, data: string, ...}, ...} $field
 	 * @since 2.2.3
 	 */
 	public static function is_file_field_valid( $field ) {
@@ -81,7 +87,10 @@ class Form_Utils {
 	 *
 	 * @param array $field Field data.
 	 * @param array $files Files array.
+	 * @phpstan-param FormInput $field
+	 * @phpstan-param array<array-key, array<string, string|int|array<mixed>>> $files Uploaded files from the request, as in `$_FILES`.
 	 * @return array
+	 * @phpstan-return array{success: true, file_name: string, file_path: string, file_type: string, file_url: string, error: null}|array{success: false, file_name: string, file_path: string, file_type: string, error: string|null}
 	 * @since 2.3
 	 */
 	public static function save_file_from_field( $field, $files ) {

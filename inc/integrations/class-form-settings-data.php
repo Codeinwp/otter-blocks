@@ -12,6 +12,36 @@ use ThemeIsle\GutenbergBlocks\Pro;
 /**
  * Form settings
  *
+ * The shapes follow the REST schema of the `themeisle_blocks_form_emails` option
+ * (see Options_Settings::register_settings()). Extra keys can occur.
+ *
+ * @phpstan-type IntegrationSettings array{provider?: string, apiKey?: string, listId?: string, action?: string, ...<string, mixed>}
+ * @phpstan-type AutoresponderSettings array{subject?: string, body?: string, ...<string, mixed>}
+ * @phpstan-type FormOptions array{
+ *     form?: string,
+ *     email?: string,
+ *     hasCaptcha?: bool|int|float|string,
+ *     captchaProvider?: string,
+ *     fromName?: string,
+ *     fromEmail?: string,
+ *     redirectLink?: string,
+ *     emailSubject?: string,
+ *     submitMessage?: string,
+ *     errorMessage?: string,
+ *     cc?: string,
+ *     bcc?: string,
+ *     replyTo?: string,
+ *     autoresponder?: AutoresponderSettings,
+ *     aiAutoresponder?: array{enabled?: bool, prompt?: string, ...<string, mixed>},
+ *     integration?: IntegrationSettings,
+ *     submissionsSaveLocation?: string,
+ *     emailNotification?: bool|int|float|string,
+ *     webhookId?: string,
+ *     requiredFields?: array<array-key, string>,
+ *     ...<string, mixed>
+ * }
+ * @phpstan-type SubmitData array{redirectLink: string, submitMessage: string|null, displayError: string}
+ *
  * @since 2.0.3
  */
 class Form_Settings_Data {
@@ -47,7 +77,7 @@ class Form_Settings_Data {
 	/**
 	 * The form has reCaptcha.
 	 *
-	 * @var bool
+	 * @var bool|int|float|string
 	 */
 	private $has_captcha = false;
 
@@ -63,6 +93,7 @@ class Form_Settings_Data {
 	 * The metadata.
 	 *
 	 * @var array
+	 * @phpstan-var FormOptions
 	 */
 	private $meta = array();
 
@@ -133,6 +164,7 @@ class Form_Settings_Data {
 	 * The autoresponder data.
 	 *
 	 * @var array
+	 * @phpstan-var AutoresponderSettings
 	 */
 	private $autoresponder = array();
 
@@ -173,14 +205,14 @@ class Form_Settings_Data {
 	/**
 	 * The required fields.
 	 *
-	 * @var array
+	 * @var array<array-key, string>
 	 */
 	private $required_fields = array();
 
 	/**
 	 * The default constructor.
 	 *
-	 * @param array $integration_data The integration data.
+	 * @param array<string, mixed> $integration_data The integration data.
 	 */
 	public function __construct( $integration_data ) {
 
@@ -200,6 +232,7 @@ class Form_Settings_Data {
 	 * Extract the settings from 3rd party integration.
 	 *
 	 * @param array $integration_data The integration data.
+	 * @phpstan-param IntegrationSettings $integration_data
 	 * @return void
 	 * @since 2.0.3
 	 */
@@ -229,6 +262,7 @@ class Form_Settings_Data {
 	 * Check if it has the necessary data set.
 	 *
 	 * @return string The issues about the missing settings.
+	 * @phpstan-return Form_Data_Response::ERROR_MISSING_PROVIDER|Form_Data_Response::ERROR_MISSING_API_KEY|Form_Data_Response::ERROR_MISSING_MAIL_LIST_ID|''
 	 * @since 2.0.3
 	 */
 	public function check_data() {
@@ -409,6 +443,7 @@ class Form_Settings_Data {
 	 * Set the meta.
 	 *
 	 * @param array $meta The metadata.
+	 * @phpstan-param FormOptions $meta
 	 *
 	 * @return $this
 	 * @since 2.0.3
@@ -421,7 +456,7 @@ class Form_Settings_Data {
 	/**
 	 * Set if the form has captcha.
 	 *
-	 * @param bool $has_captcha The value of the flag.
+	 * @param bool|int|float|string $has_captcha The value of the flag.
 	 * @return Form_Settings_Data
 	 * @since 2.0.3
 	 */
@@ -448,7 +483,7 @@ class Form_Settings_Data {
 	/**
 	 * Check if it has the API Key and the list id set.
 	 *
-	 * @return bool.
+	 * @return bool
 	 * @since 2.0.3
 	 */
 	public function has_credentials() {
@@ -459,6 +494,7 @@ class Form_Settings_Data {
 	 * Check if it has the provider set.
 	 *
 	 * @return bool
+	 * @phpstan-assert-if-true non-empty-string $this->get_provider()
 	 * @since 2.0.3
 	 */
 	public function has_provider() {
@@ -469,6 +505,7 @@ class Form_Settings_Data {
 	 * Check if it has the API Key set.
 	 *
 	 * @return bool
+	 * @phpstan-assert-if-true non-empty-string $this->get_api_key()
 	 * @since 2.0.3
 	 */
 	public function has_api_key() {
@@ -479,6 +516,7 @@ class Form_Settings_Data {
 	 * Check if it has the list id set.
 	 *
 	 * @return bool
+	 * @phpstan-assert-if-true non-empty-string $this->get_list_id()
 	 * @since 2.0.3
 	 */
 	public function has_list_id() {
@@ -489,6 +527,7 @@ class Form_Settings_Data {
 	 * Check if it has the action set.
 	 *
 	 * @return bool
+	 * @phpstan-assert-if-true non-empty-string $this->get_action()
 	 * @since 2.0.3
 	 */
 	public function has_action() {
@@ -499,6 +538,7 @@ class Form_Settings_Data {
 	 * Check if it has the email_subject set.
 	 *
 	 * @return bool
+	 * @phpstan-assert-if-true non-empty-string $this->get_email_subject()
 	 * @since 2.0.3
 	 */
 	public function has_email_subject() {
@@ -509,6 +549,7 @@ class Form_Settings_Data {
 	 * Check if it has the submit_message set.
 	 *
 	 * @return bool
+	 * @phpstan-assert-if-true non-empty-string $this->get_submit_message()
 	 * @since 2.0.3
 	 */
 	public function has_submit_message() {
@@ -519,6 +560,7 @@ class Form_Settings_Data {
 	 * Check if it has the submit_message set.
 	 *
 	 * @return bool
+	 * @phpstan-assert-if-true non-empty-string $this->get_from_name()
 	 * @since 2.0.3
 	 */
 	public function has_from_name() {
@@ -529,6 +571,7 @@ class Form_Settings_Data {
 	 * Check if it has the from_email set.
 	 *
 	 * @return bool
+	 * @phpstan-assert-if-true string $this->get_from_email()
 	 * @since 2.0.3
 	 */
 	public function has_from_email() {
@@ -596,7 +639,7 @@ class Form_Settings_Data {
 	/**
 	 * Get the provider.
 	 *
-	 * @return string
+	 * @return string|null
 	 * @since 2.0.3
 	 */
 	public function get_provider() {
@@ -606,7 +649,7 @@ class Form_Settings_Data {
 	/**
 	 * Get the API Key.
 	 *
-	 * @return string
+	 * @return string|null
 	 * @since 2.0.3
 	 */
 	public function get_api_key() {
@@ -616,7 +659,7 @@ class Form_Settings_Data {
 	/**
 	 * Get the list ID.
 	 *
-	 * @return string
+	 * @return string|null
 	 * @since 2.0.3
 	 */
 	public function get_list_id() {
@@ -626,7 +669,7 @@ class Form_Settings_Data {
 	/**
 	 * Get the action.
 	 *
-	 * @return string
+	 * @return string|null
 	 * @since 2.0.3
 	 */
 	public function get_action() {
@@ -637,6 +680,7 @@ class Form_Settings_Data {
 	 * Get the meta.
 	 *
 	 * @return array
+	 * @phpstan-return FormOptions
 	 * @since 2.0.3
 	 */
 	public function get_meta() {
@@ -646,7 +690,7 @@ class Form_Settings_Data {
 	/**
 	 * Get the captcha.
 	 *
-	 * @return bool
+	 * @return bool|int|float|string
 	 * @since 2.0.3
 	 */
 	public function form_has_captcha() {
@@ -686,7 +730,7 @@ class Form_Settings_Data {
 	/**
 	 * Get the email subject.
 	 *
-	 * @return string
+	 * @return string|null
 	 * @since 2.0.3
 	 */
 	public function get_email_subject() {
@@ -696,7 +740,7 @@ class Form_Settings_Data {
 	/**
 	 * Get the message for submit.
 	 *
-	 * @return string
+	 * @return string|null
 	 * @since 2.0.3
 	 */
 	public function get_submit_message() {
@@ -717,6 +761,7 @@ class Form_Settings_Data {
 	 * Get the OnSuccess submit data: redirectLink, submitMessage.
 	 *
 	 * @return array
+	 * @phpstan-return SubmitData
 	 * @since 2.0.3
 	 */
 	public function get_submit_data() {
@@ -730,7 +775,7 @@ class Form_Settings_Data {
 	/**
 	 * Get the name of the sender.
 	 *
-	 * @return string
+	 * @return string|null
 	 * @since 2.0.3
 	 */
 	public function get_from_name() {
@@ -754,7 +799,7 @@ class Form_Settings_Data {
 	/**
 	 * Get the email of the sender.
 	 *
-	 * @return string
+	 * @return string|null
 	 */
 	public function get_from_email() {
 		return $this->from_email;
@@ -852,6 +897,7 @@ class Form_Settings_Data {
 	 * Get the autoresponder.
 	 *
 	 * @return array
+	 * @phpstan-return AutoresponderSettings
 	 */
 	public function get_autoresponder() {
 		return $this->autoresponder;
@@ -870,6 +916,7 @@ class Form_Settings_Data {
 	 * Set the autoresponder.
 	 *
 	 * @param array $autoresponder The email bcc.
+	 * @phpstan-param AutoresponderSettings $autoresponder
 	 * @return Form_Settings_Data
 	 */
 	public function set_autoresponder( $autoresponder ) {
@@ -972,7 +1019,7 @@ class Form_Settings_Data {
 	/**
 	 * Set the required fields.
 	 *
-	 * @param array $required_fields The required fields.
+	 * @param array<array-key, string> $required_fields The required fields.
 	 * @return $this
 	 */
 	public function set_required_fields( $required_fields ) {
@@ -984,7 +1031,7 @@ class Form_Settings_Data {
 	/**
 	 * Get the required fields.
 	 *
-	 * @return array
+	 * @return array<array-key, string>
 	 */
 	public function get_required_fields() {
 		return $this->required_fields;

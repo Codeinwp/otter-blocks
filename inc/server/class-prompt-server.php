@@ -56,6 +56,8 @@ class Prompt_Server {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
@@ -63,6 +65,8 @@ class Prompt_Server {
 
 	/**
 	 * Register REST API route
+	 *
+	 * @return void
 	 */
 	public function register_routes() {
 		$namespace = $this->namespace . $this->version;
@@ -307,7 +311,16 @@ class Prompt_Server {
 	 *
 	 * Retrieve prompts from server.
 	 *
+	 * The prompts are the decoded JSON from the central server. Only a non-empty array is checked;
+	 * the item shape is the contract that the editor reads (PromptData in src/blocks/helpers/prompt.ts).
+	 *
 	 * @return array
+	 *
+	 * @phpstan-return array{
+	 *     prompts: non-empty-list<array{otter_name: string, model: string, messages: list<array{role: string, content: string}>, ...<string, mixed>}>,
+	 *     code: '0',
+	 *     error: ''
+	 * }|array{response: array{}, code: '2'|'3', error: string}
 	 */
 	public function retrieve_prompts_from_server() {
 

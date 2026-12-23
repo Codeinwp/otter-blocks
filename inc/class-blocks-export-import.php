@@ -21,6 +21,8 @@ class Blocks_Export_Import {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		if ( ! defined( 'BLOCKS_EXPORT_IMPORT_URL' ) ) {
@@ -37,6 +39,7 @@ class Blocks_Export_Import {
 	 *
 	 * @since   1.0.0
 	 * @access  public
+	 * @return  void
 	 */
 	public function enqueue_editor_assets() {
 		$asset_file = include BLOCKS_EXPORT_IMPORT_PATH . '/build/export-import/index.asset.php';

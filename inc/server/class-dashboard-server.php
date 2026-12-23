@@ -38,6 +38,8 @@ class Dashboard_Server {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
@@ -46,6 +48,8 @@ class Dashboard_Server {
 
 	/**
 	 * Register REST API route
+	 *
+	 * @return void
 	 */
 	public function register_routes() {
 		$namespace = $this->namespace . $this->version;
@@ -81,10 +85,11 @@ class Dashboard_Server {
 	/**
 	 * Regenerate styles on theme change.
 	 * 
-	 * @param string $new_name New theme name.
-	 * @param string $new_theme New theme object.
+	 * @param string    $new_name New theme name.
+	 * @param \WP_Theme $new_theme New theme object.
 	 *
 	 * @since 2.3
+	 * @return void
 	 */
 	public function regenerate_styles_on_theme_change( $new_name, $new_theme ) {
 		self::regenerate_styles();
@@ -174,6 +179,7 @@ class Dashboard_Server {
 	 *
 	 * @since   1.5.3
 	 * @access  public
+	 * @return void
 	 */
 	public static function delete_files( $target ) {
 		global $wp_filesystem;

@@ -19,7 +19,8 @@ class Leaflet_Map_Block {
 	 * the server side output of the block.
 	 *
 	 * @param array $attributes Blocks attrs.
-	 * @return mixed|string
+	 * @phpstan-param array{id?: string, bbox: string, height: int|float|string, align?: string, ...<string, mixed>} $attributes Height is a number of pixels or a CSS length such as '400px'.
+	 * @return string
 	 */
 	public function render( $attributes ) {
 		if ( did_action( 'parse_request' ) && function_exists( 'amp_is_request' ) && amp_is_request() ) {

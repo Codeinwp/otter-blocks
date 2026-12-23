@@ -11,6 +11,35 @@ use ThemeIsle\GutenbergBlocks\Plugins\Stripe_API;
 
 /**
  * Class Block_Conditions
+ *
+ * The `otterConditions` block attribute is a list of groups. A block shows when all conditions of any non-empty
+ * group are met. The editor (free and Pro) writes each condition with the keys of its `type`; a condition reset
+ * to "none" is empty. Unknown types and comparison values are not errors: they fall through to a default result.
+ *
+ * @phpstan-type BlockCondition array{}
+ *     |array{type: 'screenSize', screen_sizes?: list<'mobile'|'tablet'|'desktop'>, visibility?: bool}
+ *     |array{type: 'loggedInUser'|'loggedOutUser', visibility?: bool}
+ *     |array{type: 'userRoles', roles?: list<string>, visibility?: bool}
+ *     |array{type: 'postAuthor', authors?: list<string>, visibility?: bool}
+ *     |array{type: 'postType', post_types?: list<string>, visibility?: bool}
+ *     |array{type: 'postCategory', categories?: list<string>, visibility?: bool}
+ *     |array{type: 'postTag', tags?: list<string>, visibility?: bool}
+ *     |array{type: 'stripePurchaseHistory', product?: string, visibility?: bool}
+ *     |array{type: 'loggedInUserMeta'|'postMeta', meta_key?: string, meta_compare?: 'is_true'|'is_false'|'is_empty'|'if_equals'|'if_contains', meta_value?: string, visibility?: bool}
+ *     |array{type: 'queryString', query_string?: string, match?: 'any'|'all', visibility?: bool}
+ *     |array{type: 'country', value?: string, visibility?: bool}
+ *     |array{type: 'cookie', cookie_key?: string, cookie_compare?: 'is_true'|'is_false'|'is_empty'|'if_equals'|'if_contains', cookie_value?: string, visibility?: bool}
+ *     |array{type: 'dateRange', start_date?: string, end_date?: string, visibility?: bool}
+ *     |array{type: 'dateRecurring', days?: list<'monday'|'tuesday'|'wednesday'|'thursday'|'friday'|'saturday'|'sunday'>, visibility?: bool}
+ *     |array{type: 'timeRecurring', start_time?: string, end_time?: string, visibility?: bool}
+ *     |array{type: 'wooProductsInCart', on?: 'products'|'categories', products?: list<int>, categories?: list<int>, visibility?: bool}
+ *     |array{type: 'wooTotalCartValue'|'wooTotalSpent', value?: string, compare?: 'greater_than'|'less_than', visibility?: bool}
+ *     |array{type: 'wooPurchaseHistory', products?: list<int>, visibility?: bool}
+ *     |array{type: 'wooCategory', categories?: list<int>, visibility?: bool}
+ *     |array{type: 'wooTag', tags?: list<int>, visibility?: bool}
+ *     |array{type: 'wooAttribute', attribute?: string, terms?: list<string>, visibility?: bool}
+ *     |array{type: 'learnDashPurchaseHistory', on?: 'courses'|'groups', courses?: list<int>, groups?: list<int>, visibility?: bool}
+ *     |array{type: 'learnDashCourseStatus', course?: int, status?: 'not_started'|'in_progress'|'completed', visibility?: bool}
  */
 class Block_Conditions {
 
@@ -30,6 +59,8 @@ class Block_Conditions {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		if ( get_option( 'themeisle_blocks_settings_block_conditions', true ) ) {
@@ -45,6 +76,7 @@ class Block_Conditions {
 	 *
 	 * @param string $block_content Content of block.
 	 * @param array  $block Block Attributes.
+	 * @phpstan-param ParsedBlock $block
 	 * 
 	 * @return string
 	 *
@@ -135,7 +167,8 @@ class Block_Conditions {
 	/**
 	 * Evaluate conditions
 	 *
-	 * @param array<array> $collection The conditions collection to evaluate.
+	 * @param array $collection The conditions collection to evaluate.
+	 * @phpstan-param list<list<BlockCondition>> $collection
 	 * @return bool Whether the conditions are met.
 	 */
 	public function evaluate_condition_collection( $collection ) {
@@ -170,8 +203,10 @@ class Block_Conditions {
 	/**
 	 * Get the hide CSS condition.
 	 * 
-	 * @param array<array> $collection The conditions collection to evaluate.
-	 * @return array|bool The hide CSS condition, or false if none is found.
+	 * @param array $collection The conditions collection to evaluate.
+	 * @phpstan-param list<list<BlockCondition>> $collection
+	 * @return array|false The hide CSS condition, or false if none is found.
+	 * @phpstan-return BlockCondition|false
 	 */
 	public function get_hide_css_condition( $collection ) {
 		foreach ( $collection as $group ) {
@@ -195,6 +230,7 @@ class Block_Conditions {
 	 *
 	 * @since   1.7.0
 	 * @access  public
+	 * @return void
 	 */
 	public function add_attributes_to_blocks() {
 		$registered_blocks = \WP_Block_Type_Registry::get_instance()->get_all_registered();
@@ -211,6 +247,7 @@ class Block_Conditions {
 	 * Evaluate single condition
 	 *
 	 * @param array $condition condition.
+	 * @phpstan-param BlockCondition $condition
 	 *
 	 * @return bool
 	 */
@@ -263,10 +300,11 @@ class Block_Conditions {
 	/**
 	 * Check current user's role.
 	 *
-	 * @param array $roles Selected user roles.
+	 * @param list<string> $roles Selected user roles.
 	 *
 	 * @since  1.7.0
 	 * @access public
+	 * @return bool
 	 */
 	public function has_user_roles( $roles ) {
 		$user = wp_get_current_user();
@@ -285,10 +323,11 @@ class Block_Conditions {
 	/**
 	 * Check current user's role.
 	 *
-	 * @param array $authors Selected user roles.
+	 * @param list<string> $authors Selected user roles.
 	 *
 	 * @since  1.7.0
 	 * @access public
+	 * @return bool
 	 */
 	public function has_author( $authors ) {
 		$id       = get_the_author_meta( 'ID' );
@@ -305,9 +344,10 @@ class Block_Conditions {
 	/**
 	 * Check post type.
 	 *
-	 * @param array $types Selected post types.
+	 * @param list<string> $types Selected post types.
 	 *
 	 * @access public
+	 * @return bool
 	 */
 	public function is_type( $types ) {
 		$type = get_post_type();
@@ -317,9 +357,10 @@ class Block_Conditions {
 	/**
 	 * Check post category.
 	 *
-	 * @param array $categories Selected post categories.
+	 * @param list<string> $categories Selected post categories.
 	 *
 	 * @access public
+	 * @return bool
 	 */
 	public function has_category( $categories ) {
 		$used = get_the_category();
@@ -340,6 +381,7 @@ class Block_Conditions {
 	 * @param string $product Selected Stripe product.
 	 *
 	 * @access public
+	 * @return bool
 	 */
 	public function has_stripe_product( $product ) {
 		$stripe = new Stripe_API();
@@ -349,9 +391,10 @@ class Block_Conditions {
 	/**
 	 * If the block has a hide condition, add the appropriate CSS class.
 	 *
-	 * @param array  $condition Condition.
-	 * @param string $block_content Reference to block content.
-	 * @return string|bool
+	 * @param array|false $condition Condition.
+	 * @param string      $block_content Reference to block content.
+	 * @phpstan-param BlockCondition|false $condition
+	 * @return string|false
 	 */
 	public function should_add_hide_css_class( $condition, $block_content ) {
 

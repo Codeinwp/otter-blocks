@@ -12,6 +12,21 @@ use ThemeIsle\GutenbergBlocks\Plugins\Dynamic_Content;
 
 /**
  * Class Review_Block
+ *
+ * ReviewFeature: one rated feature; the editor rates from 1 to 10.
+ * ReviewLink: one buy button; WooCommerce product links have no target.
+ * ReviewImage: the editor stores id, url and alt of a media item. WooCommerce product data
+ * sets id to the product image ID (a numeric string) and url to false when the product has no image.
+ * ReviewAttributes: block.json attributes plus `product` (added by Otter Pro). Price fields are
+ * numbers in the editor and strings after the WooCommerce data replaces them.
+ *
+ * @phpstan-type ReviewFeature array{title: string, rating: int|float, description?: string}
+ * @phpstan-type ReviewLink array{label: string, href: string, isSponsored?: bool, target?: string}
+ * @phpstan-type ReviewImage array{id?: int|string, url: string|false, alt?: string}
+ * @phpstan-type ReviewAttributes array{id?: string, title?: string, currency: string, price?: int|float|string, discounted?: int|float|string, image?: ReviewImage, description?: string, features: list<ReviewFeature>, pros: list<string>, cons: list<string>, links: list<ReviewLink>, prosLabel: string, consLabel: string, buttonsLabel: string, imageWidth?: int, imageSize?: string, mainHeading?: string, subHeading?: string, product?: int, ...<string, mixed>}
+ * @phpstan-type ReviewListItem array{'@type': 'ListItem', position: int, name: string}
+ * @phpstan-type ReviewOffer array{'@type': 'Offer', url: string, priceCurrency: string, price: string}
+ * @phpstan-type ReviewJsonLd array{'@context': 'https://schema.org/', '@type': 'Product', name: string, image?: string, description?: string, review: array{'@type': 'Review', reviewRating: array{'@type': 'Rating', ratingValue: int|float, bestRating: 5}, author: array{'@type': 'Person', name: string}, positiveNotes?: array{'@type': 'ItemList', itemListElement: list<ReviewListItem>}, negativeNotes?: array{'@type': 'ItemList', itemListElement: list<ReviewListItem>}}, offers?: ReviewOffer|list<ReviewOffer>, ...<string, mixed>}
  */
 class Review_Block {
 
@@ -20,7 +35,7 @@ class Review_Block {
 	 *
 	 * This is used to prevent adding the same schema multiple times on the same page.
 	 *
-	 * @var array
+	 * @var array<int, true> Post IDs that already printed their schema.
 	 */
 	private static $added_schemas = array();
 
@@ -31,7 +46,8 @@ class Review_Block {
 	 * the server side output of the block.
 	 *
 	 * @param array $attributes Blocks attrs.
-	 * @return mixed|string
+	 * @phpstan-param ReviewAttributes $attributes
+	 * @return string
 	 */
 	public function render( $attributes ) {
 		if ( isset( $attributes['product'] ) && intval( $attributes['product'] ) >= 0 && Pro::is_pro_installed() && class_exists( 'WooCommerce' ) ) {
@@ -235,8 +251,9 @@ class Review_Block {
 	 *
 	 * @param array $features An array of features.
 	 * @param int   $divide The scale of ratings.
+	 * @phpstan-param list<ReviewFeature> $features
 	 *
-	 * @return int
+	 * @return int|float Average rating divided by the scale, rounded to one decimal, at least 1; 0 without features.
 	 */
 	public function get_overall_ratings( $features, $divide = 1 ) {
 		if ( count( $features ) <= 0 ) {
@@ -260,8 +277,8 @@ class Review_Block {
 	/**
 	 * Get overall ratings stars
 	 *
-	 * @param int $ratings Overall ratings of features.
-	 * @param int $divide The scale of ratings.
+	 * @param int|float $ratings Overall ratings of features.
+	 * @param int       $divide The scale of ratings.
 	 *
 	 * @return string
 	 */
@@ -284,10 +301,12 @@ class Review_Block {
 	/**
 	 * Generate JSON-LD schema
 	 *
-	 * @param array $attributes Block attributes.
-	 * @param int   $post_id Post ID.
+	 * @param array     $attributes Block attributes.
+	 * @param int|false $post_id Post ID, or false outside the loop.
+	 * @phpstan-param ReviewAttributes $attributes
 	 *
-	 * @return array
+	 * @return array Schema after the otter_blocks_review_block_schema filter.
+	 * @phpstan-return ReviewJsonLd
 	 */
 	public function get_json_ld( $attributes, $post_id ) {
 		$json = array(

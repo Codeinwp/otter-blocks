@@ -11,6 +11,10 @@ namespace ThemeIsle\GutenbergBlocks\Integration;
  * Class Sendinblue_Integration
  *
  * @since 2.0.3
+ *
+ * @phpstan-import-type HttpResponse from FormSubscribeServiceInterface
+ * @phpstan-import-type ApiKeyValidation from FormSubscribeServiceInterface
+ * @phpstan-import-type ProviderLists from FormSubscribeServiceInterface
  */
 class Sendinblue_Integration implements FormSubscribeServiceInterface {
 	/**
@@ -37,6 +41,7 @@ class Sendinblue_Integration implements FormSubscribeServiceInterface {
 	 *
 	 * @access  public
 	 * @param Form_Settings_Data $wp_options_form The integration data.
+	 * @return $this
 	 */
 	public function extract_data_from_integration( $wp_options_form ) {
 		$this->set_api_key( $wp_options_form->get_api_key() );
@@ -47,7 +52,8 @@ class Sendinblue_Integration implements FormSubscribeServiceInterface {
 	/**
 	 * Get information about contact lists from Sendinblue
 	 *
-	 * @return mixed|\WP_REST_Response
+	 * @return array
+	 * @phpstan-return ProviderLists
 	 *
 	 * @see https://developers.sendinblue.com/reference/getlists-1
 	 */
@@ -95,6 +101,7 @@ class Sendinblue_Integration implements FormSubscribeServiceInterface {
 	 *
 	 * @param string $email The client email.
 	 * @return array|\WP_Error The response from the API.
+	 * @phpstan-return HttpResponse|\WP_Error
 	 */
 	public function make_subscribe_request( $email ) {
 		$url = 'https://api.sendinblue.com/v3/contacts';
@@ -155,7 +162,8 @@ class Sendinblue_Integration implements FormSubscribeServiceInterface {
 	/**
 	 * Set the API Key
 	 *
-	 * @param string $api_key The API Key of the provider.
+	 * @param string|null $api_key The API Key of the provider.
+	 * @return $this
 	 * @since 2.0.3
 	 */
 	public function set_api_key( $api_key ) {
@@ -174,12 +182,9 @@ class Sendinblue_Integration implements FormSubscribeServiceInterface {
 	/**
 	 * Validate the given API Key
 	 *
-	 * @param string $api_key The API Key of the provider.
-	 * @return array[
-	 *  'validate' => boolean,
-	 *  'reason' => string,
-	 *  'code' => string
-	 * ]
+	 * @param string|null $api_key The API Key of the provider.
+	 * @return array{valid: bool, reason: string, code: string}
+	 * @phpstan-return ApiKeyValidation
 	 * @since 2.0.3
 	 */
 	public static function validate_api_key( $api_key ) {
@@ -214,7 +219,8 @@ class Sendinblue_Integration implements FormSubscribeServiceInterface {
 	 * Get the data from the provider.
 	 *
 	 * @param Form_Data_Request $request The request.
-	 * @return false[]|mixed
+	 * @return array
+	 * @phpstan-return ProviderLists
 	 * @since 2.0.3
 	 */
 	public function get_information_from_provider( $request ) {
@@ -229,7 +235,7 @@ class Sendinblue_Integration implements FormSubscribeServiceInterface {
 	/**
 	 * Check if the response is caused by invalid credential.
 	 *
-	 * @param string $response_code The response code.
+	 * @param mixed $response_code The response code (the `code` of the Brevo error body).
 	 * @return bool
 	 *
 	 * @see https://developers.sendinblue.com/docs/how-it-works#error-codes

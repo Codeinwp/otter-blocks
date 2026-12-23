@@ -21,7 +21,8 @@ class Plugin_Card_Block {
 	 * the server side output of the block.
 	 *
 	 * @param array $attributes Blocks attrs.
-	 * @return mixed|string
+	 * @phpstan-param array{slug?: string, ...<string, mixed>} $attributes
+	 * @return string|void Nothing without a slug or when the WordPress.org lookup fails.
 	 */
 	public function render( $attributes ) {
 		if ( empty( $attributes['slug'] ) ) {
@@ -119,9 +120,9 @@ class Plugin_Card_Block {
 	 *
 	 * Search WordPress plugin using WordPress.org API.
 	 *
-	 * @param mixed $request Rest request.
+	 * @param string $request Plugin slug.
 	 *
-	 * @return mixed
+	 * @return array{success: bool, data: object|string} On success data is the plugins_api() object (fresh or cached); on failure it is the string 'error'.
 	 */
 	protected function search( $request ) {
 		$return = array(
@@ -186,9 +187,9 @@ class Plugin_Card_Block {
 	 *
 	 * Get 0-5 star rating from rating score.
 	 *
-	 * @param string $rating Rating value.
+	 * @param int|string $rating Rating value, 0 to 100, as plugins_api() returns it.
 	 *
-	 * @return mixed|string
+	 * @return string
 	 */
 	protected function get_ratings( $rating ) {
 		$rating      = round( (int) $rating / 10, 0 ) / 2;
