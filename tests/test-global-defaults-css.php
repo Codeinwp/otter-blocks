@@ -43,7 +43,6 @@ class Test_Global_Defaults_CSS extends WP_UnitTestCase {
 		return array(
 			// Form.
 			'form helper label color'    => array( $form, 'form', array( 'helpLabelColor' ), array( 'helpLabelColor' => '#111111' ), array( 'labelColor' => '#333333', 'helpLabelColor' => '#222222' ), '--form-help-label-color: #222222;', '--help-label-color: var( --form-help-label-color );', '#111111' ),
-			'form success message color' => array( $form, 'form', array( 'submitMessageColor' ), array( 'submitMessageColor' => '#111111' ), array( 'submitMessageColor' => '#222222' ), '--form-submit-msg-color: #222222;', '--submit-msg-color: var( --form-submit-msg-color );', '#111111' ),
 			'form button font size'      => array( $form, 'form', array( 'submitFontSize' ), array( 'submitFontSize' => '11px' ), array( 'submitFontSize' => '22px' ), '--form-submit-font-size: 22px;', '--submit-font-size: var( --form-submit-font-size );', '11px' ),
 			'form message font size'     => array( $form, 'form', array( 'messageFontSize' ), array( 'messageFontSize' => '11px' ), array( 'messageFontSize' => '22px' ), '--form-message-font-size: 22px;', '--message-font-size: var( --form-message-font-size );', '11px' ),
 			'form input padding tablet'  => array( $form, 'form', array( 'inputPaddingTablet' ), array( 'inputPaddingTablet' => $own ), array( 'inputPaddingTablet' => $global ), '--form-padding-tablet: 1px 2px 3px 4px;', '--padding-tablet: var( --form-padding-tablet, var( --padding ) );', '9px' ),
@@ -142,6 +141,32 @@ class Test_Global_Defaults_CSS extends WP_UnitTestCase {
 			'.wp-block-themeisle-blocks-form {' . $variable . ': #222222;}.wp-block-themeisle-blocks-form .wp-block-button__link' . $state . ' {' . $property . ': #222222;}',
 			$form->render_global_css()
 		);
+	}
+
+	/**
+	 * A synced Form message color shows the global value, then the own value, then the color of the stylesheet.
+	 */
+	public function test_form_synced_message_color_falls_back_like_the_editor(): void {
+		$form   = new \ThemeIsle\GutenbergBlocks\CSS\Blocks\Form_CSS();
+		$synced = array( 'submitMessageColor', 'submitMessageErrorColor' );
+		$own    = array( 'submitMessageColor' => '#111111', 'submitMessageErrorColor' => '#222222' );
+
+		$this->assertSame(
+			'#form {--submit-msg-color: var( --form-submit-msg-color, #111111 );--submit-error-color: var( --form-submit-error-color, #222222 );}',
+			$form->render_css( array( 'attrs' => array_merge( $own, array( 'id' => 'form', 'isSynced' => $synced ) ) ) )
+		);
+		$this->assertSame(
+			'#form {--submit-msg-color: var( --form-submit-msg-color, green );--submit-error-color: var( --form-submit-error-color, red );}',
+			$form->render_css( array( 'attrs' => array( 'id' => 'form', 'isSynced' => $synced ) ) )
+		);
+		$this->assertSame(
+			'#form {--submit-msg-color: #111111;--submit-error-color: #222222;}',
+			$form->render_css( array( 'attrs' => array_merge( $own, array( 'id' => 'form' ) ) ) )
+		);
+		$this->assertSame( '', $form->render_css( array( 'attrs' => array( 'id' => 'form' ) ) ) );
+
+		update_option( 'themeisle_blocks_settings_global_defaults', wp_json_encode( array( 'themeisle-blocks/form' => $own ) ) );
+		$this->assertStringContainsString( '--form-submit-msg-color: #111111;--form-submit-error-color: #222222;', (string) $form->render_global_css() );
 	}
 
 	/**

@@ -141,14 +141,22 @@ class Form_CSS extends Base_CSS {
 						'hasSync'  => 'form-help-label-color',
 					),
 					array(
-						'property' => '--submit-msg-color',
-						'value'    => 'submitMessageColor',
-						'hasSync'  => 'form-submit-msg-color',
+						'property'  => '--submit-msg-color',
+						'value'     => 'submitMessageColor',
+						'default'   => isset( $block['attrs']['submitMessageColor'] ) ? $block['attrs']['submitMessageColor'] : 'green', // The own value or the stylesheet color. Used when the Global Defaults have no color.
+						'condition' => function ( $attrs ) {
+							return isset( $attrs['submitMessageColor'] );
+						},
+						'hasSync'   => 'form-submit-msg-color',
 					),
 					array(
-						'property' => '--submit-error-color',
-						'value'    => 'submitMessageErrorColor',
-						'hasSync'  => 'form-submit-error-color',
+						'property'  => '--submit-error-color',
+						'value'     => 'submitMessageErrorColor',
+						'default'   => isset( $block['attrs']['submitMessageErrorColor'] ) ? $block['attrs']['submitMessageErrorColor'] : 'red',
+						'condition' => function ( $attrs ) {
+							return isset( $attrs['submitMessageErrorColor'] );
+						},
+						'hasSync'   => 'form-submit-error-color',
 					),
 					array(
 						'property' => '--inputs-gap',

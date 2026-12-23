@@ -131,8 +131,8 @@ const Edit = ({
 		return attributes?.[field];
 	};
 
-	// Like the CSS on the site, a synced button color keeps the own value until the Global Defaults have one.
-	const getButtonColor = field => getSyncValue( field ) ?? attributes[field];
+	// Like the CSS on the site, a synced button or message color keeps the own value until the Global Defaults have one.
+	const getSyncedColor = field => getSyncValue( field ) ?? attributes[field];
 
 	/** @type {[import('./type').FormOptions, React.Dispatch<React.SetStateAction<import('./type').FormOptions>>]} */
 	const [ formOptions, setFormOptions ] = useState({
@@ -914,10 +914,10 @@ const Edit = ({
 		'--border-color': getSyncValue( 'inputBorderColor' ),
 		'--label-color': getSyncValue( 'labelColor' ),
 		'--input-width': getSyncValue( 'inputWidth' ) !== undefined && ( getSyncValue( 'inputWidth' ) + '%' ),
-		'--submit-color': getButtonColor( 'submitColor' ),
-		'--submit-bg-color': getButtonColor( 'submitBackgroundColor' ),
-		'--submit-color-hover': getButtonColor( 'submitColorHover' ),
-		'--submit-bg-color-hover': getButtonColor( 'submitBackgroundColorHover' ),
+		'--submit-color': getSyncedColor( 'submitColor' ),
+		'--submit-bg-color': getSyncedColor( 'submitBackgroundColor' ),
+		'--submit-color-hover': getSyncedColor( 'submitColorHover' ),
+		'--submit-bg-color-hover': getSyncedColor( 'submitBackgroundColorHover' ),
 		'--required-color': getSyncValue( 'inputRequiredColor' ),
 		'--input-gap': getSyncValue( 'inputGap' ) !== undefined && ( getSyncValue( 'inputGap' ) + 'px' ),
 		'--inputs-gap': getSyncValue( 'inputsGap' ) !== undefined && ( getSyncValue( 'inputsGap' ) + 'px' ),
@@ -1017,14 +1017,14 @@ const Edit = ({
 								<style>
 									{
 										`#block-${ clientId } .wp-block-button .wp-block-button__link:not(:hover) ` + _cssBlock([
-											[ 'color', getButtonColor( 'submitColor' ) ],
-											[ 'background-color', getButtonColor( 'submitBackgroundColor' )  ]
+											[ 'color', getSyncedColor( 'submitColor' ) ],
+											[ 'background-color', getSyncedColor( 'submitBackgroundColor' )  ]
 										])
 									}
 									{
 										`#block-${ clientId } .wp-block-button .wp-block-button__link:hover ` + _cssBlock([
-											[ 'color', getButtonColor( 'submitColorHover' ) ],
-											[ 'background-color', getButtonColor( 'submitBackgroundColorHover' ) ]
+											[ 'color', getSyncedColor( 'submitColorHover' ) ],
+											[ 'background-color', getSyncedColor( 'submitBackgroundColorHover' ) ]
 										])
 									}
 								</style>
@@ -1089,10 +1089,10 @@ const Edit = ({
 									{ isSelected && (
 										<Fragment>
 											<div>
-												<div className='o-form-server-response o-success' style={{ color: getSyncValue( 'submitMessageColor' ) }}>
+												<div className='o-form-server-response o-success' style={{ color: getSyncedColor( 'submitMessageColor' ) }}>
 													{ formOptions.submitMessage ?? __( 'Success', 'otter-blocks' ) }
 												</div>
-												<div className='o-form-server-response o-error' style={{ color: getSyncValue( 'submitMessageErrorColor' ), margin: '0px' }}>
+												<div className='o-form-server-response o-error' style={{ color: getSyncedColor( 'submitMessageErrorColor' ), margin: '0px' }}>
 													{ formOptions.errorMessage ?? __( 'Error. Please try again.', 'otter-blocks' ) }
 												</div>
 											</div>

@@ -108,5 +108,12 @@ describe( 'Form sync with Global Defaults', () => {
 
 		await preview({ ...messages, isSynced: Object.keys( messages ) }, defaults );
 		expect( messageColors() ).toEqual([ 'green', 'black' ]);
+
+		// Without a global color: the own color, then the color of the stylesheet.
+		await preview({ ...messages, isSynced: Object.keys( messages ) });
+		expect( messageColors() ).toEqual([ 'red', 'blue' ]);
+
+		await preview({ isSynced: Object.keys( messages ) });
+		expect( messageColors() ).toEqual([ '', '' ]);
 	});
 });
