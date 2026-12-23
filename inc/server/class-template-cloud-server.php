@@ -158,7 +158,7 @@ class Template_Cloud_Server {
 
 		$name = $this->validate_source_and_get_name( $params['url'], $params['key'] );
 
-		if ( ! $name || ! is_string( $name ) ) {
+		if ( ! $name || ! is_string( $name ) || '' === sanitize_text_field( $name ) ) {
 			return new WP_REST_Response(
 				array(
 					'message' => __( 'Invalid source. Please make sure you have the correct key and url.', 'otter-blocks' ),
@@ -324,8 +324,13 @@ class Template_Cloud_Server {
 
 				$value[ $idx ][ $key ] = sanitize_text_field( $val );
 			}
+
+			// A source without a key can not connect, and the dashboard can not remove it.
+			if ( ! isset( $value[ $idx ]['key'] ) || '' === $value[ $idx ]['key'] ) {
+				unset( $value[ $idx ] );
+			}
 		}
 
-		return $value;
+		return array_values( $value );
 	}
 }

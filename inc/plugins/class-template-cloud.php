@@ -246,9 +246,10 @@ class Template_Cloud {
 
 		$errors = array();
 
+		// Clean the sources of older versions first, so the names and the patterns are stored under the final keys.
+		self::save_pattern_sources( $sources );
 
-
-		foreach ( $sources as $source ) {
+		foreach ( self::get_pattern_sources() as $source ) {
 			$url  = trailingslashit( $source['url'] ) . self::API_ENDPOINT_SUFFIX;
 			$args = array(
 				'reject_unsafe_urls' => true,

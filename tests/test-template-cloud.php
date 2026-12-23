@@ -347,6 +347,56 @@ class Test_Template_Cloud extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A source is not added when its remote name has no usable text.
+	 *
+	 * @dataProvider unusable_key_names
+	 *
+	 * @param mixed $key_name The key name sent by the remote site.
+	 */
+	public function test_add_source_rejects_unusable_remote_name( $key_name ) {
+		$this->mock_remote_key_name( $key_name );
+
+		$request = new WP_REST_Request( 'POST', '/otter/v1/template-cloud/add-source' );
+		$request->set_param( 'key', 'test-key' );
+		$request->set_param( 'url', 'https://example.com' );
+
+		$this->assertSame( 400, $this->server->add_source( $request )->get_status() );
+		$this->assertSame( array(), Template_Cloud::get_pattern_sources() );
+	}
+
+	/**
+	 * A sync stores the name and the patterns of every old source under its clean key.
+	 */
+	public function test_sync_uses_the_clean_key_of_every_old_source() {
+		$this->store_legacy_sources( array( 'one<i>1</i>', 'two<i>2</i>' ) );
+		$this->mock_remote_key_name( 'Renamed' );
+
+		Template_Cloud::sync_sources();
+
+		$this->assertSame(
+			array( 'one1' => 'Renamed', 'two2' => 'Renamed' ),
+			wp_list_pluck( Template_Cloud::get_pattern_sources(), 'name', 'key' )
+		);
+		$this->assertSame( '[]', get_transient( Template_Cloud::get_cache_key( 'two2' ) ) );
+	}
+
+	/**
+	 * A sync removes a stored source without a key, because it can not connect and the dashboard can not remove it.
+	 */
+	public function test_sync_removes_sources_without_a_key() {
+		$this->store_legacy_sources( array( '', 'test-key' ) );
+		$this->mock_remote_key_name( 'Test Source' );
+
+		$sources   = Template_Cloud::get_pattern_sources();
+		$sources[] = array( 'url' => 'https://example.com' );
+		update_option( Template_Cloud::SOURCES_SETTING_KEY, $sources );
+
+		Template_Cloud::sync_sources();
+
+		$this->assertSame( array( 'test-key' ), wp_list_pluck( Template_Cloud::get_pattern_sources(), 'key' ) );
+	}
+
+	/**
 	 * Every stored key can be removed, also one that the route path or the sanitizer would change.
 	 *
 	 * @dataProvider stored_keys
