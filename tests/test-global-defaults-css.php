@@ -223,6 +223,44 @@ class Test_Global_Defaults_CSS extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The global tablet and mobile widths of the Section apply in the media queries that the block uses.
+	 */
+	public function test_section_global_width_uses_media_queries(): void {
+		$css = $this->render_global_css(
+			Advanced_Columns_CSS::class,
+			'themeisle-blocks/advanced-columns',
+			array(
+				'columnsWidth'       => '1200px',
+				'columnsWidthTablet' => '700px',
+				'columnsWidthMobile' => '300px',
+			)
+		);
+
+		$this->assertSame(
+			'.wp-block-themeisle-blocks-advanced-columns {--section-columns-width: 1200px;}'
+			. '@media ( max-width: 960px ){.wp-block-themeisle-blocks-advanced-columns {--section-columns-width: 700px;}}'
+			. '@media ( max-width: 600px ){.wp-block-themeisle-blocks-advanced-columns {--section-columns-width: 300px;}}',
+			$css
+		);
+
+		// A block that syncs only the tablet width keeps its own mobile width.
+		$block_css = ( new Advanced_Columns_CSS() )->render_css(
+			array(
+				'attrs' => array(
+					'id'                 => 'wp-block-themeisle-blocks-advanced-columns-1',
+					'isSynced'           => array( 'columnsWidthTablet' ),
+					'columnsWidthTablet' => '900px',
+					'columnsWidthMobile' => '350px',
+				),
+			)
+		);
+
+		$this->assertStringContainsString( '--columns-width: var( --section-columns-width );', $block_css );
+		$this->assertStringNotContainsString( '900px', $block_css );
+		$this->assertStringContainsString( '--columns-width: 350px;', $block_css );
+	}
+
+	/**
 	 * Section and Section Column renderers with their variable prefix.
 	 *
 	 * @return array{'section column': array{0: class-string<Advanced_Column_CSS>, 1: 'themeisle-blocks/advanced-column', 2: 'column'}, section: array{0: class-string<Advanced_Columns_CSS>, 1: 'themeisle-blocks/advanced-columns', 2: 'section'}}

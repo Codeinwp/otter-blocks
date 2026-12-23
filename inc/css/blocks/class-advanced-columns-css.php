@@ -812,7 +812,13 @@ class Advanced_Columns_CSS extends Base_CSS {
 			'attrs' => $defaults[ $block ],
 		);
 
-		$css = new CSS_Utility( $block );
+		$css = new CSS_Utility(
+			$block,
+			array(
+				'tablet' => '@media ( max-width: 960px )',
+				'mobile' => '@media ( max-width: 600px )',
+			)
+		);
 
 		$css->add_item(
 			array(
