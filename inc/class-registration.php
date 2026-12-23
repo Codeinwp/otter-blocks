@@ -197,8 +197,6 @@ class Registration {
 			return false;
 		}
 
-		$metadata = array();
-
 		if ( function_exists( 'wpcom_vip_file_get_contents' ) ) {
 			$metadata = json_decode( wpcom_vip_file_get_contents( $metadata_file ), true );
 		} else {
@@ -529,8 +527,7 @@ class Registration {
 		} elseif ( 'block-templates' === $post ) {
 			global $_wp_current_template_content;
 
-			$content = '';
-			$slugs   = array();
+			$slugs = array();
 
 			// If we have template content (full block templates), extract template part slugs.
 			if ( ! empty( $_wp_current_template_content ) ) {

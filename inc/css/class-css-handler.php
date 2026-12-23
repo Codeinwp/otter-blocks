@@ -306,8 +306,6 @@ class CSS_Handler extends Base_CSS {
 	 * @return string|false File url.
 	 */
 	public static function get_css_url( $type = 'widgets' ) {
-		$file_name = '';
-
 		if ( 'widgets' === $type ) {
 			$file_name = get_option( 'themeisle_blocks_widgets_css_file' );
 		} else {
@@ -332,8 +330,6 @@ class CSS_Handler extends Base_CSS {
 	 * @return bool
 	 */
 	public static function has_css_file( $type = 'widgets' ) {
-		$file_name = '';
-
 		if ( 'widgets' === $type ) {
 			$file_name = get_option( 'themeisle_blocks_widgets_css_file' );
 		} else {

@@ -322,7 +322,6 @@ class Dynamic_Content {
 	 */
 	public function get_acf( $data ) {
 		$default = isset( $data['default'] ) ? esc_html( $data['default'] ) : '';
-		$meta    = '';
 
 		if ( ! isset( $data['metaKey'] ) ) {
 			return $default;
@@ -666,7 +665,6 @@ class Dynamic_Content {
 	 * @return string
 	 */
 	public static function get_client_ip() {
-		$ipaddress = '';
 		// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPressVIPMinimum.Variables.ServerVariables.UserControlledHeaders, WordPressVIPMinimum.Variables.RestrictedVariables.cache_constraints___SERVER__REMOTE_ADDR__
 		if ( isset( $_SERVER['HTTP_CLIENT_IP'] ) ) {
 			$ipaddress = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CLIENT_IP'] ) );
@@ -714,8 +712,6 @@ class Dynamic_Content {
 				'X-Key' => $api,
 			),
 		);
-
-		$response = '';
 
 		if ( function_exists( 'vip_safe_wp_remote_get' ) ) {
 			$response = vip_safe_wp_remote_get( $url, '', 3, 1, 20, $args );

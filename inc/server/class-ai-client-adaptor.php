@@ -57,8 +57,6 @@ class AI_Client_Adaptor {
 			return self::$available_cache;
 		}
 
-		$available = false;
-
 		if (
 			function_exists( 'wp_ai_client_prompt' ) &&
 			function_exists( 'wp_supports_ai' ) &&
@@ -70,6 +68,8 @@ class AI_Client_Adaptor {
 			} catch ( \Exception $e ) {
 				$available = false;
 			}
+		} else {
+			$available = false;
 		}
 
 		/**

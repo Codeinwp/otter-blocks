@@ -581,7 +581,7 @@ class Dynamic_Content {
 			if ( is_array( $replacement ) ) {
 				$re      = '/#otterDynamicLink[^"\'<>]*/';
 				$matches = array();
-				$num     = preg_match_all( $re, $content, $matches, PREG_SET_ORDER, 0 );
+				preg_match_all( $re, $content, $matches, PREG_SET_ORDER, 0 );
 
 				if ( isset( $matches[0] ) ) {
 					$link = $this->apply_link_button( $matches[0] );

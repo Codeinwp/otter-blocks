@@ -58,7 +58,7 @@ class Add_To_Cart_Button_Block {
 
 		return sprintf(
 			'<div %1$s>%2$s</div>',
-			$wrapper_attributes = get_block_wrapper_attributes( array( 'class' => 'wp-block-button' ) ),
+			get_block_wrapper_attributes( array( 'class' => 'wp-block-button' ) ),
 			$button
 		);
 	}
