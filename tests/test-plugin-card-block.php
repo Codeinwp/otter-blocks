@@ -107,6 +107,53 @@ class Test_Plugin_Card_Block extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A failed lookup must print no card and raise no PHP warning; a successful lookup still prints the card.
+	 */
+	public function test_failed_lookup_renders_no_card() {
+		$fail = function () {
+			return new WP_Error( 'plugins_api_failed', 'Plugin not found.' );
+		};
+		add_filter( 'plugins_api', $fail );
+
+		$warnings = array();
+		set_error_handler(
+			function ( $errno, $errstr ) use ( &$warnings ) {
+				$warnings[] = $errstr;
+				return true;
+			},
+			E_WARNING | E_NOTICE
+		);
+		$failed = apply_filters( 'the_content', '<!-- wp:themeisle-blocks/plugin-cards {"slug":"otter-blocks"} /-->' );
+		restore_error_handler();
+		remove_filter( 'plugins_api', $fail );
+
+		$this->assertSame( array(), $warnings );
+		$this->assertSame( '', trim( $failed ) );
+
+		add_filter(
+			'plugins_api',
+			function () {
+				return (object) array(
+					'name'              => 'Otter Blocks',
+					'author'            => 'Themeisle',
+					'short_description' => 'Blocks.',
+					'slug'              => 'otter-blocks',
+					'icons'             => array( 'default' => 'https://example.org/icon.png' ),
+					'rating'            => 90,
+					'active_installs'   => 10,
+					'version'           => '1.0',
+					'tested'            => '7.2',
+					'download_link'     => 'https://example.org/plugin.zip',
+				);
+			}
+		);
+		$success = apply_filters( 'the_content', '<!-- wp:themeisle-blocks/plugin-cards {"slug":"otter-blocks"} /-->' );
+
+		$this->assertStringContainsString( 'o-plugin-cards-wrapper', $success );
+		$this->assertStringContainsString( '<h4>Otter Blocks</h4>', $success );
+	}
+
+	/**
 	 * Ensure a failed lookup is not cached, so a later retry can succeed.
 	 */
 	public function test_search_does_not_cache_errors() {
