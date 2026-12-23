@@ -516,13 +516,98 @@ class Dynamic_Content {
 	}
 
 	/**
-	 * Keep a value from completing a shortcode that the text before it leaves open.
+	 * Join resolved values with the authored text around them, so that a value never writes shortcode syntax.
 	 *
-	 * @param string $text Escaped text printed right before a value.
+	 * Inside an authored shortcode, a value may only fill an attribute that the author named, as in `[product id=`.
+	 * There it is cut where it would leave the attribute. In any other place of the shortcode tag, the bracket is
+	 * escaped and the shortcode prints as text.
+	 *
+	 * @param string[] $segments Authored text at even indexes, resolved values with encoded brackets at odd indexes.
+	 * @param string   $bracket  Text that replaces an escaped authored bracket.
 	 * @return string
 	 */
-	public function escape_open_shortcode( $text ) {
-		return (string) preg_replace( '/\[(?=[^\s<>&\/\[\]=]*\z)/', '&#91;', $text );
+	public function join_resolved_values( $segments, $bracket = '&#91;' ) {
+		$opener = '~\[(?=(' . self::shortcode_names() . ')(?![\w-]))~';
+		// Everything after the shortcode name: complete attributes, then the open one with its quote, if any.
+		$slot = '~^\s+(?:(?>(?:[\w-]+\s*=\s*)?(?:"[^"]*"|\'[^\']*\'|[^\s"\']+)\s+))*[\w-]+\s*=\s*(?:(["\'])(?:(?!\1).)*|[^\s"\']*)$~Ds';
+
+		$total     = count( $segments );
+		$joined    = '';
+		$is_fitted = false;
+		foreach ( $segments as $index => $segment ) {
+			// A slash before the closing bracket would end the shortcode without its content.
+			if ( $is_fitted && '' !== $segment && ']' === $segment[0] ) {
+				$joined = rtrim( $joined, '/' );
+			}
+
+			$start = (int) strrpos( $joined, ']' );
+			$open  = substr( $joined, $start );
+			if ( 0 === $index % 2 || false === strpos( $open, '[' ) ) {
+				$is_fitted = $is_fitted && '' === $segment;
+				$joined   .= $segment;
+				continue;
+			}
+
+			// A bracket whose shortcode name the value would complete.
+			$open      = self::replace_brackets( '~\[(?=[^\s<>&/\[\]=]*$)~D', $bracket, $open );
+			$count     = preg_match_all( $opener, $open, $names, PREG_OFFSET_CAPTURE );
+			$is_fitted = false;
+			if ( 1 === $count ) {
+				// Core reads these two characters as spaces.
+				$attributes = str_replace( array( "\xC2\xA0", "\xE2\x80\x8B" ), ' ', substr( $open, $names[1][0][1] + strlen( $names[1][0][0] ) ) );
+				$is_fitted  = 1 === preg_match( $slot, $attributes, $quote );
+				if ( $is_fitted && isset( $quote[1] ) ) {
+					$rest = '';
+					for ( $next = $index + 1; $next < $total; $next += 2 ) {
+						$rest .= $segments[ $next ];
+					}
+					$is_fitted = 1 === preg_match( '~^[^\[\]' . $quote[1] . ']*' . $quote[1] . '[\s/\]]~', $rest );
+				}
+			}
+
+			if ( $is_fitted ) {
+				$end = isset( $quote[1] )
+					? '~[\[\]' . $quote[1] . ']~'
+					: '~[\s\[\]"\']|\x{a0}|\x{200b}|&(?:#0*(?:9|1[0-3]|32|160|8203)(?!\d)|#x0*(?:9|[a-d]|20|a0|200b)(?![\da-f])|nbsp|Tab;|NewLine;|ZeroWidthSpace;)~iu';
+				$cut = preg_split( $end, $segment, 2 );
+				// Core decodes backslash sequences, which can spell a bracket.
+				$segment = is_array( $cut ) ? str_replace( '\\', '', $cut[0] ) : '';
+			} elseif ( 0 !== $count ) {
+				$open = self::replace_brackets( $opener, $bracket, $open );
+			}
+
+			$joined = substr( $joined, 0, $start ) . $open . $segment;
+		}
+
+		return $is_fitted ? rtrim( $joined, '/' ) : $joined;
+	}
+
+	/**
+	 * Replace the brackets a pattern matches, or every bracket if a PCRE limit is hit.
+	 *
+	 * @param string $pattern Pattern that matches a bracket.
+	 * @param string $bracket Replacement.
+	 * @param string $text    Text to change.
+	 * @return string
+	 */
+	private static function replace_brackets( $pattern, $bracket, $text ) {
+		$replaced = preg_replace( $pattern, $bracket, $text );
+		return is_string( $replaced ) ? $replaced : str_replace( '[', $bracket, $text );
+	}
+
+	/**
+	 * Registered shortcode names, as a regex alternation that never matches when there are none.
+	 *
+	 * @return string
+	 */
+	private static function shortcode_names() {
+		$names = array_map(
+			static function ( $name ) {
+				return preg_quote( (string) $name, '~' );
+			},
+			array_keys( $GLOBALS['shortcode_tags'] )
+		);
+		return empty( $names ) ? '(?!)' : implode( '|', $names );
 	}
 
 	/**
@@ -579,7 +664,7 @@ class Dynamic_Content {
 			if ( false === strpos( $value, $literal ) ) {
 				continue;
 			}
-			$marker             = self::unguessable_placeholder( 'otter-literal-' );
+			$marker             = self::unguessable_placeholder( '!otter-literal-' );
 			$value              = str_replace( $literal, $marker, $value );
 			$markers[ $marker ] = $restored;
 		}
@@ -609,18 +694,16 @@ class Dynamic_Content {
 	 * @return string
 	 */
 	private function escape_assembled_shortcodes( $content, $seam ) {
-		// An authored bracket whose shortcode name a value would complete.
-		$open_bracket = '/\[(?=[^\s<>&\/\[\]=]*' . $seam . ')/';
-
 		$escaped = preg_replace_callback(
 			'#(<(script|style)\b[^>]*>)(.*?)(?=</\2)#is',
-			function ( $matches ) use ( $open_bracket, $seam ) {
+			function ( $matches ) use ( $seam ) {
 				if ( false === strpos( $matches[3], $seam ) ) {
 					return $matches[0];
 				}
 
-				$bracket  = self::unguessable_placeholder( 'otter-bracket-' );
-				$segments = explode( $seam, (string) preg_replace( $open_bracket, $bracket, $matches[3] ) );
+				// Not a word character first, so it still ends a shortcode name before it.
+				$bracket  = self::unguessable_placeholder( '!otter-bracket-' );
+				$segments = explode( $seam, $matches[3] );
 				foreach ( $segments as $index => $segment ) {
 					// Seams come in pairs, so the odd segments are the resolved values.
 					if ( $index % 2 ) {
@@ -634,11 +717,8 @@ class Dynamic_Content {
 					}
 				}
 
-				$body  = implode( '', $segments );
-				$names = implode( '|', array_map( 'preg_quote', array_keys( $GLOBALS['shortcode_tags'] ) ) );
-				if ( '' !== $names ) {
-					$body = (string) preg_replace( '~' . $bracket . '(?=(?:' . str_replace( '~', '\~', $names ) . ')(?![\w-]))~', '&#91;', $body );
-				}
+				$body = $this->join_resolved_values( $segments, $bracket );
+				$body = (string) preg_replace( '~' . $bracket . '(?=/?(?:' . self::shortcode_names() . ')(?![\w-]))~', '&#91;', $body );
 
 				return $matches[1] . str_replace( $bracket, '[', $body );
 			},
@@ -646,9 +726,7 @@ class Dynamic_Content {
 		);
 
 		// Keep the encoded content if a PCRE limit is hit.
-		$content = is_string( $escaped ) ? $escaped : $content;
-		$escaped = preg_replace( $open_bracket, '&#91;', $content );
-		return is_string( $escaped ) ? $escaped : $content;
+		return $this->join_resolved_values( explode( $seam, is_string( $escaped ) ? $escaped : $content ) );
 	}
 
 	/**
@@ -660,8 +738,20 @@ class Dynamic_Content {
 	 */
 	private function escape_assembled_markers( $content, $seam ) {
 		$markers = array();
+		// A Magic Tag that is still to be resolved must not end or open a shortcode with its own settings.
+		$content = (string) preg_replace_callback(
+			'/{otterDynamic\?[^}]*}/',
+			function ( $token ) use ( &$markers, $seam ) {
+				if ( false !== strpos( $token[0], $seam ) ) {
+					return $token[0];
+				}
+				// With a raw quote it resolves only in some places, so its brackets are always text.
+				$restored = false === strpbrk( $token[0], '"\'' ) ? $token[0] : str_replace( '[', '&#91;', $token[0] );
+				return $this->protect_literals( $token[0], array( $token[0] => $restored ), $markers );
+			},
+			$content
+		);
 		$content = $this->escape_assembled_shortcodes( $this->protect_markers( $content, $markers ), $seam );
-		$content = str_replace( $seam, '', $content );
 		return strtr( $this->escape_comment_magic_tags( $content ), $markers );
 	}
 
@@ -796,7 +886,9 @@ class Dynamic_Content {
 			$escaped_literals[ $prefix ]                               = $prefix;
 			$escaped_literals[ wp_kses_normalize_entities( $prefix ) ] = $prefix;
 		}
-		$markup = $this->protect_literals( $matches['tag'], $escaped_literals, $literal_markers );
+		// Another resolved value in this tag may spell its brackets in a different way.
+		$markup = (string) preg_replace( array( '/&#(?:0*91(?!\d)|x0*5b(?![\da-f]));?|&(?:lsqb|lbrack);/i', '/&#(?:0*93(?!\d)|x0*5d(?![\da-f]));?|&(?:rsqb|rbrack);/i' ), array( '&#91;', '&#93;' ), $matches['tag'] );
+		$markup = $this->protect_literals( $markup, $escaped_literals, $literal_markers );
 		// Attribute values are decoded below, so only openers written literally may resolve.
 		$opener = self::unguessable_placeholder( 'otter-opener-' );
 		$markup = str_replace( '{otterDynamic?', $opener, $markup );
@@ -828,23 +920,18 @@ class Dynamic_Content {
 				$value
 			);
 
-			// An authored bracket whose shortcode name the value would complete.
-			$value = preg_replace_callback(
-				'/\[(?=[^\s<>&\/\[\]=]*{otterDynamic\?)/',
-				function ( $bracket ) use ( &$literal_markers ) {
-					return $this->protect_literals( $bracket[0], self::$literal_shortcode_escapes, $literal_markers );
-				},
-				$value
-			);
-
-			$value = preg_replace_callback(
-				'/{(otterDynamic\?[^}]*)}/',
-				function ( $token ) use ( &$literal_markers, $resolved_escapes ) {
-					$value = html_entity_decode( (string) $this->apply_magic_tags( $token ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-					return $this->protect_literals( $value, $resolved_escapes, $literal_markers );
-				},
-				$value
-			);
+			// The odd segments are the Magic Tag queries.
+			$segments = (array) preg_split( '/{(otterDynamic\?[^}]*)}/', $value, -1, PREG_SPLIT_DELIM_CAPTURE );
+			foreach ( $segments as $index => $segment ) {
+				if ( $index % 2 ) {
+					$resolved           = html_entity_decode( (string) $this->apply_magic_tags( array( 1 => $segment ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+					$segments[ $index ] = $this->protect_literals( $resolved, $resolved_escapes, $literal_markers );
+				}
+			}
+			$bracket = $this->protect_literals( '[', self::$literal_shortcode_escapes, $literal_markers );
+			$value   = $this->join_resolved_values( $segments, $bracket );
+			// The tag processor encodes quotes, so they no longer hold a value together inside a shortcode.
+			$value = self::replace_brackets( '~\[(?=(?:' . self::shortcode_names() . ')(?![\w-])[^\]]*["\'])~', $bracket, $value );
 			$value = $this->protect_literals( $value, self::$literal_marker_escapes, $literal_markers );
 
 			// SVG links still follow xlink:href, which core's URI list omits; it may hold a bare relative reference.
@@ -1215,13 +1302,9 @@ class Dynamic_Content {
 	 */
 	public function apply_formatting( $value, $data ) {
 		$markers = array();
-		if ( isset( $data['before'] ) ) {
-			$value = $this->protect_markers( $this->escape_open_shortcode( esc_html( $data['before'] ) ), $markers ) . $value;
-		}
-
-		if ( isset( $data['after'] ) ) {
-			$value = $value . $this->protect_markers( esc_html( $data['after'] ), $markers );
-		}
+		$before  = isset( $data['before'] ) ? $this->protect_markers( esc_html( $data['before'] ), $markers ) : '';
+		$after   = isset( $data['after'] ) ? $this->protect_markers( esc_html( $data['after'] ), $markers ) : '';
+		$value   = $this->join_resolved_values( array( $before, (string) $value, $after ) );
 
 		return strtr( $this->escape_comment_magic_tags( $value ), $markers );
 	}

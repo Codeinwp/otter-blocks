@@ -2761,6 +2761,101 @@ class TestDynamicContent extends WP_UnitTestCase
 		);
 	}
 
+	/**
+	 * A value may only fill an attribute that the author named, and never leave it.
+	 *
+	 * @dataProvider provide_shortcode_slots
+	 *
+	 * @param string $markup   Markup with an authored shortcode around the `q` value.
+	 * @param string $value    Visitor value.
+	 * @param string $expected Output, with the attributes and content the shortcode received as JSON.
+	 */
+	public function test_value_stays_in_the_shortcode_attribute_the_author_named( string $markup, string $value, string $expected ): void {
+		$this->configure_pro_dynamic_content_license( true );
+		$this->go_to( add_query_arg( 'q', rawurlencode( $value ), get_permalink( $this->post_id ) ) );
+		$GLOBALS['post'] = get_post( $this->post_id );
+		add_shortcode( 'otter_probe', function ( $atts, $content ) { return 'RAN' . wp_json_encode( array( $atts, $content ) ); } );
+
+		$result = apply_filters( 'the_content', '<!-- wp:paragraph -->' . $markup . '<!-- /wp:paragraph -->' );
+		remove_shortcode( 'otter_probe' );
+
+		$this->assertStringContainsString( $expected, html_entity_decode( $result, ENT_QUOTES | ENT_HTML5 ), $result );
+	}
+
+	/**
+	 * Authored shortcodes, a value that tries to leave its place, and the output.
+	 *
+	 * @return array<string, array{0: string, 1: string, 2: string}>
+	 */
+	public function provide_shortcode_slots(): array {
+		$tag     = '{otterDynamic?type=queryString&parameter=q}';
+		$element = '<o-dynamic data-type="queryString" data-parameter="q">x</o-dynamic>';
+		$around  = static function ( $before, $after = ']' ) {
+			return '<p><o-dynamic data-type="queryString" data-parameter="q" data-before="' . $before . '" data-after="' . $after . '">x</o-dynamic></p>';
+		};
+		$five    = 'RAN[{"id":"5"},""]';
+
+		return array(
+			// The author names the attribute, so the shortcode runs.
+			'before, plain'             => array( $around( '[otter_probe id=' ), '5', $five ),
+			'before, space'             => array( $around( '[otter_probe id=' ), '5 evil=1', $five ),
+			'before, encoded quotes'    => array( $around( '[otter_probe id=&quot;', '&quot;]' ), '5 evil=1', 'RAN[{"id":""5""},""]' ),
+			'before, second attribute'  => array( $around( '[otter_probe a=1 id=' ), '5 evil=1', 'RAN[{"a":"1","id":"5"},""]' ),
+			'before, slash'             => array( $around( '[otter_probe id=', ']IN[/otter_probe]' ), '5/', 'RAN[{"id":"5"},"IN"]' ),
+			'tag, space'                => array( "<p>[otter_probe id=$tag]</p>", '5 evil=1', $five ),
+			'tag, no-break space'       => array( "<p>[otter_probe id=$tag]</p>", "5\u{a0}evil=1", $five ),
+			'tag, zero width space'     => array( "<p>[otter_probe id=$tag]</p>", "5\u{200b}evil=1", $five ),
+			'tag, slash'                => array( "<p>[otter_probe id=$tag]IN[/otter_probe]</p>", '5/', 'RAN[{"id":"5"},"IN"]' ),
+			'tag, quoted'               => array( "<p>[otter_probe id=\"$tag\"]</p>", '5 evil=1', 'RAN[{"id":"5 evil=1"},""]' ),
+			'tag, quoted, backslash'    => array( "<p>[otter_probe id=\"$tag\"]</p>", '\x5botter_probe\x5d', 'RAN[{"id":"x5botter_probex5d"},""]' ),
+			'tag, quote not closed'     => array( "<p>[otter_probe id=\"$tag]</p>", '5 evil=1', '5 evil=1]</p>' ),
+			'two tags in one attribute' => array( "<p>[otter_probe id=$tag$tag]</p>", '5 evil=1', 'RAN[{"id":"55"},""]' ),
+			'two attributes'            => array( "<p>[otter_probe id=$tag b=\"$tag\"]</p>", '5 evil=1', 'RAN[{"id":"5","b":"5 evil=1"},""]' ),
+			'element, space'            => array( "<p>[otter_probe id=$element]</p>", '5 evil=1', $five ),
+			'element, quoted'           => array( "<p>[otter_probe id=\"$element\"]</p>", '5 evil=1', 'RAN[{"id":"5 evil=1"},""]' ),
+			'html attribute'            => array( "<p title='[otter_probe id=$tag b=$tag]'>T</p>", '5 evil=1', 'RAN[{"id":"5","b":"5"},""]' ),
+			'html attribute, quoted'    => array( "<p title='[otter_probe id=\"$tag\"]'>T</p>", '5 evil=1', 'title="[otter_probe id="5 evil=1"]"' ),
+			'html attribute, quoted element' => array( "<p title='[otter_probe id=\"$element\"]$tag'>T</p>", '5 evil=1', 'title="[otter_probe id="5 evil=1"]5 evil=1"' ),
+			'html attribute, mixed'     => array( "<p title='[otter_probe id=$element b=$tag]'>T</p>", '5&#32;evil=1', 'RAN[{"id":"5","b":"5"},""]' ),
+			'script'                    => array( "<script>[otter_probe id=$tag]</script>", '5]x', $five ),
+			'content'                   => array( "<p>[otter_probe]{$tag}[/otter_probe]</p>", '5 evil=1', 'RAN[[],"5 evil=1"]' ),
+			'script content'            => array( "<script>[otter_probe]{$tag}[/otter_probe]</script>", 'a[/otter_probe]b', 'RAN[[],"a[\/otter_probe]b"]' ),
+
+			// The author names no attribute, so the text prints.
+			'before, no attribute'      => array( $around( '[otter_probe ' ), 'Hello', '[otter_probe Hello]' ),
+			'before, named by value'    => array( $around( '[otter_probe a=1 ' ), 'evil=1', '[otter_probe a=1 evil=1]' ),
+			'tag, no attribute'         => array( "<p>[otter_probe $tag]</p>", 'evil=1', '[otter_probe evil=1]' ),
+			'element, no attribute'     => array( "<p>[otter_probe $element]</p>", 'evil=1', '[otter_probe evil=1]' ),
+			'html attribute, no attribute' => array( "<p title='[otter_probe $tag]'>T</p>", 'evil=1', 'title="[otter_probe evil=1]"' ),
+			'html attribute, encoded'   => array( "<p title='$element$tag'>T</p>", '&#x5b;otter_probe&#x5D;', 'title="[otter_probe][otter_probe]"' ),
+
+			'html attribute, encoded without semicolon' => array( "<p title='$element$tag'>T</p>", '&#91otter_probe&#93', 'otter_probe' ),
+			'html attribute, tag with brackets' => array( "<p title='[otter_probe a={otterDynamic?type=postID&before=[&after=]} id=$element]'>T</p>", '5&#32;evil=1', ',"id":"5"},""]' ),
+			'script, brackets in value' => array( "<script>[$tag]</script>", 'otter_probe[x]', '[otter_probe[x]]' ),
+
+			// Brackets that are not a shortcode do not change the value.
+			'not a shortcode'           => array( "<p>[Note from=$tag]</p>", 'A B "C"', '[Note from=A B "C"]' ),
+			'array in script'           => array( "<script>var a = [b, c=\"$tag\"];</script>", 'A] B', 'var a = [b, c="A] B"];' ),
+		);
+	}
+
+	public function test_unfinished_magic_tag_before_a_value_leaves_no_placeholder(): void {
+		$result = do_blocks( '<!-- wp:paragraph --><p>{otterDynamic? "<o-dynamic data-type="postID">x</o-dynamic>"}</p><!-- /wp:paragraph -->' );
+
+		$this->assertStringContainsString( '{otterDynamic? "' . $this->post_id . '"}', html_entity_decode( $result ), $result );
+	}
+
+	public function test_display_name_does_not_leave_a_quoted_shortcode_attribute(): void {
+		wp_update_user( array( 'ID' => $this->user_id, 'display_name' => 'A" evil="1' ) );
+		$GLOBALS['post'] = get_post( $this->post_id );
+		add_shortcode( 'otter_probe', function ( $atts ) { return 'RAN' . wp_json_encode( $atts ); } );
+
+		$result = apply_filters( 'the_content', '<!-- wp:paragraph --><p>[otter_probe id="{otterDynamic?type=authorName}"]</p><!-- /wp:paragraph -->' );
+		remove_shortcode( 'otter_probe' );
+
+		$this->assertStringContainsString( 'RAN{"id":"A"}', $result );
+	}
+
 	public function test_before_text_does_not_open_a_shortcode_for_list_values(): void {
 		add_filter( 'otter_blocks_evaluate_dynamic_content_text', function () { return array( 'otter_probe', 'otter_probe' ); } );
 
@@ -2861,17 +2956,26 @@ class TestDynamicContent extends WP_UnitTestCase
 		$this->assertSame( 0, $runs );
 	}
 
-	public function test_posts_grid_acf_prepend_does_not_open_a_shortcode(): void {
+	/**
+	 * @testWith ["[", "otter_probe", "[otter_probe]"]
+	 *           ["[otter_probe ", "evil=1", "[otter_probe evil=1]"]
+	 *           ["[otter_probe id=", "5 evil=1", "RAN{\"id\":\"5\"}"]
+	 *
+	 * @param string $prepend  Text the field prints before the value.
+	 * @param string $value    Field value.
+	 * @param string $expected Decoded output.
+	 */
+	public function test_posts_grid_acf_prepend_does_not_open_a_shortcode( string $prepend, string $value, string $expected ): void {
 		if ( ! defined( 'OTTER_TEST_ACF_GET_FIELD_STUB' ) ) {
 			$this->markTestSkipped( 'The ACF test double is not active.' );
 		}
-		$GLOBALS['otter_test_acf_fields'] = array( 'field_text' => array( 'name' => 'text', 'type' => 'text', 'value' => 'otter_probe', 'prepend' => '[', 'append' => ']' ) );
-		add_shortcode( 'otter_probe', function () { return 'PROBE-RAN'; } );
+		$GLOBALS['otter_test_acf_fields'] = array( 'field_text' => array( 'name' => 'text', 'type' => 'text', 'value' => $value, 'prepend' => $prepend, 'append' => ']' ) );
+		add_shortcode( 'otter_probe', function ( $atts ) { return 'RAN' . wp_json_encode( $atts ); } );
 
 		$result = do_shortcode( ( new \ThemeIsle\OtterPro\Plugins\Posts_ACF_Integration() )->render_acf_fields( '', array( 'customMetas' => array( array( 'id' => 'custom_1', 'field' => 'field_text' ) ) ), $this->post_id, 'custom_1' ) );
 		remove_shortcode( 'otter_probe' );
 
-		$this->assertStringContainsString( '>[otter_probe]<', html_entity_decode( $result ) );
+		$this->assertStringContainsString( '>' . $expected . '<', html_entity_decode( $result ) );
 	}
 
 	public function test_posts_grid_acf_array_value_does_not_fail(): void {
