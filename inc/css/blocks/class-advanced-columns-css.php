@@ -34,53 +34,7 @@ class Advanced_Columns_CSS extends Base_CSS {
 	 * @access  public
 	 */
 	public function render_css( $block ) {
-		$old_attributes = array(
-			'padding',
-			'paddingTablet',
-			'paddingMobile',
-			'paddingTop',
-			'paddingTopTablet',
-			'paddingTopMobile',
-			'paddingRight',
-			'paddingRightTablet',
-			'paddingRightMobile',
-			'paddingBottom',
-			'paddingBottomTablet',
-			'paddingBottomMobile',
-			'paddingLeft',
-			'paddingLeftTablet',
-			'paddingLeftMobile',
-			'margin',
-			'marginTablet',
-			'marginMobile',
-			'marginTop',
-			'marginTopTablet',
-			'marginTopMobile',
-			'marginBottom',
-			'marginBottomTablet',
-			'marginBottomMobile',
-			'borderType',
-			'border',
-			'borderTop',
-			'borderRight',
-			'borderBottom',
-			'borderLeft',
-			'borderRadiusType',
-			'borderRadius',
-			'borderRadiusTop',
-			'borderRadiusRight',
-			'borderRadiusBottom',
-			'borderRadiusLeft',
-		);
-
-		$uses_old_sizing = $this->array_any(
-			$old_attributes,
-			function ( $value ) use ( $block ) {
-				return isset( $block['attrs'][ $value ] ) && is_numeric( $block['attrs'][ $value ] );
-			}
-		);
-
-		if ( true === $uses_old_sizing ) {
+		if ( $this->uses_old_sizing( $block['attrs'] ) ) {
 			$block['attrs'] = $this->merge_old_attributes( $block['attrs'] );
 		}
 
@@ -594,6 +548,60 @@ class Advanced_Columns_CSS extends Base_CSS {
 	}
 
 	/**
+	 * Check if the attributes have a size in the format that was deprecated in 2.0.
+	 *
+	 * @param array<string, mixed> $attrs Block Attributes.
+	 * @return bool
+	 */
+	private function uses_old_sizing( $attrs ) {
+		$old_attributes = array(
+			'padding',
+			'paddingTablet',
+			'paddingMobile',
+			'paddingTop',
+			'paddingTopTablet',
+			'paddingTopMobile',
+			'paddingRight',
+			'paddingRightTablet',
+			'paddingRightMobile',
+			'paddingBottom',
+			'paddingBottomTablet',
+			'paddingBottomMobile',
+			'paddingLeft',
+			'paddingLeftTablet',
+			'paddingLeftMobile',
+			'margin',
+			'marginTablet',
+			'marginMobile',
+			'marginTop',
+			'marginTopTablet',
+			'marginTopMobile',
+			'marginBottom',
+			'marginBottomTablet',
+			'marginBottomMobile',
+			'borderType',
+			'border',
+			'borderTop',
+			'borderRight',
+			'borderBottom',
+			'borderLeft',
+			'borderRadiusType',
+			'borderRadius',
+			'borderRadiusTop',
+			'borderRadiusRight',
+			'borderRadiusBottom',
+			'borderRadiusLeft',
+		);
+
+		return $this->array_any(
+			$old_attributes,
+			function ( $value ) use ( $attrs ) {
+				return isset( $attrs[ $value ] ) && is_numeric( $attrs[ $value ] );
+			}
+		);
+	}
+
+	/**
 	 * Merge old attribibutes that were deprecated in 2.0.
 	 *
 	 * @param array $attrs Block Attributes.
@@ -808,11 +816,25 @@ class Advanced_Columns_CSS extends Base_CSS {
 			return;
 		}
 
+		$attrs = $defaults[ $block ];
+
+		if ( $this->uses_old_sizing( $attrs ) ) {
+			// A box saved after the update wins over the old numbers that are still in the option.
+			$boxes = array_filter( $attrs, 'is_array' );
+			$attrs = array_merge( $this->merge_old_attributes( array_diff_key( $attrs, $boxes ) ), $boxes );
+		}
+
 		$block = array(
-			'attrs' => $defaults[ $block ],
+			'attrs' => $attrs,
 		);
 
-		$css = new CSS_Utility( $block );
+		$css = new CSS_Utility(
+			$block,
+			array(
+				'tablet' => '@media ( max-width: 960px )',
+				'mobile' => '@media ( max-width: 600px )',
+			)
+		);
 
 		$css->add_item(
 			array(

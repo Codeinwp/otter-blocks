@@ -138,17 +138,25 @@ class Form_CSS extends Base_CSS {
 					array(
 						'property' => '--help-label-color',
 						'value'    => 'helpLabelColor',
-						'hasSync'  => 'form-label-color',
+						'hasSync'  => 'form-help-label-color',
 					),
 					array(
-						'property' => '--submit-msg-color',
-						'value'    => 'submitMessageColor',
-						'hasSync'  => 'form-msg-color',
+						'property'  => '--submit-msg-color',
+						'value'     => 'submitMessageColor',
+						'default'   => isset( $block['attrs']['submitMessageColor'] ) ? $block['attrs']['submitMessageColor'] : 'green', // The own value or the stylesheet color. Used when the Global Defaults have no color.
+						'condition' => function ( $attrs ) {
+							return isset( $attrs['submitMessageColor'] );
+						},
+						'hasSync'   => 'form-submit-msg-color',
 					),
 					array(
-						'property' => '--submit-error-color',
-						'value'    => 'submitMessageErrorColor',
-						'hasSync'  => 'form-submit-error-color',
+						'property'  => '--submit-error-color',
+						'value'     => 'submitMessageErrorColor',
+						'default'   => isset( $block['attrs']['submitMessageErrorColor'] ) ? $block['attrs']['submitMessageErrorColor'] : 'red',
+						'condition' => function ( $attrs ) {
+							return isset( $attrs['submitMessageErrorColor'] );
+						},
+						'hasSync'   => 'form-submit-error-color',
 					),
 					array(
 						'property' => '--inputs-gap',
@@ -170,12 +178,12 @@ class Form_CSS extends Base_CSS {
 					array(
 						'property' => '--submit-font-size',
 						'value'    => 'submitFontSize',
-						'hasSync'  => 'form-font-size',
+						'hasSync'  => 'form-submit-font-size',
 					),
 					array(
 						'property' => '--message-font-size',
 						'value'    => 'messageFontSize',
-						'hasSync'  => 'form-border-width',
+						'hasSync'  => 'form-message-font-size',
 					),
 					array(
 						'property' => '--input-font-size',
@@ -203,9 +211,9 @@ class Form_CSS extends Base_CSS {
 						'hasSync'  => 'form-required-color',
 					),
 					array(
-						'property' => '--padding-tablet',
-						'value'    => 'inputPaddingTablet',
-						'format'   => function ( $value, $attrs ) {
+						'property'  => '--padding-tablet',
+						'value'     => 'inputPaddingTablet',
+						'format'    => function ( $value, $attrs ) {
 							return CSS_Utility::box_values(
 								$value,
 								array(
@@ -216,12 +224,16 @@ class Form_CSS extends Base_CSS {
 								)
 							);
 						},
-						'hasSync'  => 'form-padding-tablet',
+						'default'   => 'var( --padding )', // Used when the Global Defaults have no tablet value.
+						'condition' => function ( $attrs ) {
+							return isset( $attrs['inputPaddingTablet'] );
+						},
+						'hasSync'   => 'form-padding-tablet',
 					),
 					array(
-						'property' => '--padding-mobile',
-						'value'    => 'inputPaddingMobile',
-						'format'   => function ( $value, $attrs ) {
+						'property'  => '--padding-mobile',
+						'value'     => 'inputPaddingMobile',
+						'format'    => function ( $value, $attrs ) {
 							return CSS_Utility::box_values(
 								$value,
 								array(
@@ -232,7 +244,11 @@ class Form_CSS extends Base_CSS {
 								)
 							);
 						},
-						'hasSync'  => 'form-padding-mobile',
+						'default'   => 'var( --padding-tablet )', // Used when the Global Defaults have no mobile value.
+						'condition' => function ( $attrs ) {
+							return isset( $attrs['inputPaddingMobile'] );
+						},
+						'hasSync'   => 'form-padding-mobile',
 					),
 					array(
 						'property' => '--btn-pad',
@@ -294,6 +310,14 @@ class Form_CSS extends Base_CSS {
 			)
 		);
 
+		// A synced color uses the own value as the fallback, for sites without a global value.
+		// Without an own value it prints nothing, so the rule of the Global Defaults or the theme applies.
+		$synced_color = function ( $key, $variable ) {
+			return function ( $value, $attrs ) use ( $key, $variable ) {
+				return in_array( $key, isset( $attrs['isSynced'] ) ? $attrs['isSynced'] : array(), true ) ? 'var( --' . $variable . ', ' . $value . ' )' : $value;
+			};
+		};
+
 		$css->add_item(
 			array(
 				'selector'   => ' .wp-block-button .wp-block-button__link:not(:hover)',
@@ -301,10 +325,12 @@ class Form_CSS extends Base_CSS {
 					array(
 						'property' => 'color',
 						'value'    => 'submitColor',
+						'format'   => $synced_color( 'submitColor', 'form-submit-color' ),
 					),
 					array(
 						'property' => 'background-color',
 						'value'    => 'submitBackgroundColor',
+						'format'   => $synced_color( 'submitBackgroundColor', 'form-submit-bg-color' ),
 					),
 				),
 			)
@@ -317,10 +343,12 @@ class Form_CSS extends Base_CSS {
 					array(
 						'property' => 'color',
 						'value'    => 'submitColorHover',
+						'format'   => $synced_color( 'submitColorHover', 'form-submit-color-hover' ),
 					),
 					array(
 						'property' => 'background-color',
 						'value'    => 'submitBackgroundColorHover',
+						'format'   => $synced_color( 'submitBackgroundColorHover', 'form-submit-bg-color-hover' ),
 					),
 				),
 			)
@@ -362,6 +390,22 @@ class Form_CSS extends Base_CSS {
 			array(
 				'selector'   => '.wp-block-themeisle-blocks-form',
 				'properties' => array(
+					array(
+						'property' => '--form-submit-color',
+						'value'    => 'submitColor',
+					),
+					array(
+						'property' => '--form-submit-bg-color',
+						'value'    => 'submitBackgroundColor',
+					),
+					array(
+						'property' => '--form-submit-color-hover',
+						'value'    => 'submitColorHover',
+					),
+					array(
+						'property' => '--form-submit-bg-color-hover',
+						'value'    => 'submitBackgroundColorHover',
+					),
 					array(
 						'property' => '--form-label-color',
 						'value'    => 'labelColor',
@@ -509,7 +553,7 @@ class Form_CSS extends Base_CSS {
 					),
 					array(
 						'property' => '--form-padding-tablet',
-						'value'    => 'paddingTablet',
+						'value'    => 'inputPaddingTablet',
 						'format'   => function ( $value, $attrs ) {
 							return CSS_Utility::box_values(
 								$value,
@@ -524,7 +568,7 @@ class Form_CSS extends Base_CSS {
 					),
 					array(
 						'property' => '--form-padding-mobile',
-						'value'    => 'paddingMobile',
+						'value'    => 'inputPaddingMobile',
 						'format'   => function ( $value, $attrs ) {
 							return CSS_Utility::box_values(
 								$value,

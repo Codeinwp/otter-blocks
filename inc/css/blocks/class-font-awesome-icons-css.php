@@ -24,6 +24,16 @@ class Font_Awesome_Icons_CSS extends Base_CSS {
 	public $block_prefix = 'font-awesome-icons';
 
 	/**
+	 * Format a margin or padding: a number is in pixels, and a box uses 5px for its missing sides.
+	 *
+	 * @param int|float|string|array<string, string> $value Spacing value.
+	 * @return string
+	 */
+	public function format_spacing( $value ) {
+		return is_numeric( $value ) ? $value . 'px' : CSS_Utility::box_values( $value, CSS_Utility::make_box( '5px' ) );
+	}
+
+	/**
 	 * Generate Font Awesome Icons CSS
 	 *
 	 * @param mixed $block Block data.
@@ -103,41 +113,13 @@ class Font_Awesome_Icons_CSS extends Base_CSS {
 					array(
 						'property' => '--margin',
 						'value'    => 'margin',
-						'format'   => function ( $value ) {
-							if ( is_numeric( $value ) ) {
-								return $value . 'px';
-							}
-
-							return CSS_Utility::box_values(
-								$value,
-								array(
-									'top'    => '5px',
-									'right'  => '5px',
-									'bottom' => '5px',
-									'left'   => '5px',
-								)
-							);
-						},
+						'format'   => array( $this, 'format_spacing' ),
 						'hasSync'  => 'icon-margin',
 					),
 					array(
 						'property' => '--padding',
 						'value'    => 'padding',
-						'format'   => function ( $value ) {
-							if ( is_numeric( $value ) ) {
-								return $value . 'px';
-							}
-
-							return CSS_Utility::box_values(
-								$value,
-								array(
-									'top'    => '5px',
-									'right'  => '5px',
-									'bottom' => '5px',
-									'left'   => '5px',
-								)
-							);
-						},
+						'format'   => array( $this, 'format_spacing' ),
 						'hasSync'  => 'icon-padding',
 					),
 					array(
@@ -314,12 +296,12 @@ class Font_Awesome_Icons_CSS extends Base_CSS {
 					array(
 						'property' => '--icon-margin',
 						'value'    => 'margin',
-						'unit'     => 'px',
+						'format'   => array( $this, 'format_spacing' ),
 					),
 					array(
 						'property' => '--icon-padding',
 						'value'    => 'padding',
-						'unit'     => 'px',
+						'format'   => array( $this, 'format_spacing' ),
 					),
 					array(
 						'property' => '--icon-text-color-hover',

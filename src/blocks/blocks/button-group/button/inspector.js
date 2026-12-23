@@ -20,7 +20,6 @@ import {
 
 import {
 	Fragment,
-	useEffect,
 	useState
 } from '@wordpress/element';
 
@@ -49,6 +48,25 @@ const styles = [
 		label: __( 'Plain', 'otter-blocks' ),
 		value: 'plain'
 	}
+];
+
+const shadowKeys = [
+	'boxShadow',
+	'boxShadowColor',
+	'boxShadowColorOpacity',
+	'boxShadowBlur',
+	'boxShadowSpread',
+	'boxShadowHorizontal',
+	'boxShadowVertical'
+];
+
+const hoverShadowKeys = [
+	'hoverBoxShadowColor',
+	'hoverBoxShadowColorOpacity',
+	'hoverBoxShadowBlur',
+	'hoverBoxShadowSpread',
+	'hoverBoxShadowHorizontal',
+	'hoverBoxShadowVertical'
 ];
 
 /**
@@ -81,53 +99,12 @@ const Inspector = ({
 		}
 	};
 
-	/**
-	 * A proxy store for edge case scenario: making all shadow settings to look like a single option in UI.
-	 */
-	const [ proxyStore, setProxyStore ] = useState({
-		isSynced: uniq(
-			attributes.isSynced
-				?.map( x => x.includes( 'boxShadow' ) ? 'shadow' : x )
-				?.map( x => x.includes( 'hoverBoxShadow' ) ? 'shadowHover' : x )
-		)
+	// The dropdown shows all the settings of a shadow as one option.
+	const syncedOptions = uniq( attributes.isSynced?.map( x => shadowKeys.includes( x ) ? 'shadow' : hoverShadowKeys.includes( x ) ? 'shadowHover' : x ) );
+
+	const setSyncedOptions = ({ isSynced }) => setAttributes({
+		isSynced: isSynced?.flatMap( x => 'shadow' === x ? shadowKeys : 'shadowHover' === x ? hoverShadowKeys : x )
 	});
-
-	const [ storeChanged, setStoreChanged ] = useState( false );
-
-	useEffect( () => {
-		if ( storeChanged ) {
-			let { isSynced } = attributes;
-
-
-			isSynced = isSynced?.filter( x => ! ( x.includes( 'boxShadow' ) || x.includes( 'hoverBoxShadow' ) ) );
-			if ( proxyStore.isSynced?.some( x => 'shadow' === x ) ) {
-				isSynced = uniq(
-					[ ...isSynced,
-						'boxShadow',
-						'boxShadowColor',
-						'boxShadowColorOpacity',
-						'boxShadowBlur',
-						'boxShadowSpread',
-						'boxShadowHorizontal',
-						'boxShadowVertical' ]
-				);
-			}
-			if ( proxyStore.isSynced?.some( x => 'shadowHover' === x ) ) {
-				isSynced = uniq(
-					[ ...isSynced,
-						'hoverBoxShadowColor',
-						'hoverBoxShadowColorOpacity',
-						'hoverBoxShadowBlur',
-						'hoverBoxShadowSpread',
-						'hoverBoxShadowHorizontal',
-						'hoverBoxShadowVertical' ]
-				);
-			}
-
-			setAttributes({ isSynced });
-			setStoreChanged( false );
-		}
-	}, [ proxyStore, storeChanged ]);
 
 	const HoverControl = () => {
 		return (
@@ -356,7 +333,7 @@ const Inspector = ({
 								initialOpen={ false }
 							>
 								<SyncControlDropdown
-									isSynced={proxyStore.isSynced}
+									isSynced={ syncedOptions }
 									options={[
 										{
 											label: __( 'Border Width', 'otter-blocks' ),
@@ -375,11 +352,7 @@ const Inspector = ({
 											value: 'shadowHover'
 										}
 									]}
-									setAttributes={value => {
-										setProxyStore( value );
-										setStoreChanged( true );
-									}
-									}
+									setAttributes={ setSyncedOptions }
 								/>
 
 								<AutoDisableSyncAttr attr='borderSize' attributes={attributes}>
