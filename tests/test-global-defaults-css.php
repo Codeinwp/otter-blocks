@@ -31,6 +31,7 @@ class Test_Global_Defaults_CSS extends WP_UnitTestCase {
 	public function synced_settings_provider(): array {
 		$form   = \ThemeIsle\GutenbergBlocks\CSS\Blocks\Form_CSS::class;
 		$button = \ThemeIsle\GutenbergBlocks\CSS\Blocks\Button_CSS::class;
+		$tabs   = \ThemeIsle\GutenbergBlocks\CSS\Blocks\Tabs_CSS::class;
 		$own    = array( 'top' => '9px', 'right' => '9px', 'bottom' => '9px', 'left' => '9px' );
 		$global = array( 'top' => '1px', 'right' => '2px', 'bottom' => '3px', 'left' => '4px' );
 
@@ -50,6 +51,8 @@ class Test_Global_Defaults_CSS extends WP_UnitTestCase {
 			'button hover gradient'      => array( $button, 'button', array( 'hoverBackground' ), array( 'hoverBackgroundGradient' => 'linear-gradient(red,blue)' ), array( 'hoverBackground' => '#222222' ), '--gr-btn-background-hover: #222222;', 'background: var( --gr-btn-background-hover, linear-gradient(red,blue) );', 'background: linear-gradient(red,blue);' ),
 			'button shadow'              => array( $button, 'button', $shadow_keys, array( 'boxShadow' => true, 'boxShadowHorizontal' => 9 ), array( 'boxShadow' => true, 'boxShadowHorizontal' => 7 ), '--gr-btn-shadow: 7px 0px 5px 1px', 'box-shadow: var( --gr-btn-shadow, 9px 0px 5px 1px rgba( 0,0,0,0.5 ) );', 'box-shadow: 9px 0px 5px 1px' ),
 			'button hover shadow'        => array( $button, 'button', $hover_shadow_keys, array( 'boxShadow' => true, 'hoverBoxShadowHorizontal' => 9 ), array( 'boxShadow' => true, 'hoverBoxShadowHorizontal' => 7 ), '--gr-btn-shadow-hover: 7px 0px 5px 1px', 'box-shadow: var( --gr-btn-shadow-hover, 9px 0px 5px 1px rgba( 0,0,0,0.5 ) );', 'box-shadow: 9px 0px 5px 1px' ),
+			// Tabs.
+			'tabs title font size'       => array( $tabs, 'tabs', array( 'titleFontSize' ), array( 'titleFontSize' => '11px' ), array( 'titleFontSize' => '22px' ), '--tabs-title-font-size: 22px;', '--font-size: var( --tabs-title-font-size, 11px );', '--font-size: 11px;' ),
 		);
 	}
 
@@ -177,6 +180,30 @@ class Test_Global_Defaults_CSS extends WP_UnitTestCase {
 			'box-shadow: var( --gr-btn-shadow-hover );box-shadow: var( --gr-btn-shadow-hover, 0px 0px 5px 1px rgba( 0,0,0,0.5 ) );}',
 			$button->render_css( array( 'attrs' => $attrs ) )
 		);
+	}
+
+	/**
+	 * Tabs without a font size keep the default of the stylesheet, also when synced without a global value.
+	 */
+	public function test_tabs_without_title_font_size_keep_the_stylesheet_default(): void {
+		$tabs = new \ThemeIsle\GutenbergBlocks\CSS\Blocks\Tabs_CSS();
+
+		$this->assertSame(
+			'#tabs {--font-size: var( --tabs-title-font-size, 18px );}',
+			$tabs->render_css( array( 'attrs' => array( 'id' => 'tabs', 'isSynced' => array( 'titleFontSize' ) ) ) )
+		);
+
+		$css = $tabs->render_css(
+			array(
+				'attrs' => array(
+					'id'         => 'wp-block-themeisle-blocks-tabs-1',
+					'titleColor' => '#111111',
+				),
+			)
+		);
+
+		$this->assertStringContainsString( '--title-color: #111111;', $css );
+		$this->assertStringNotContainsString( '--font-size', $css );
 	}
 
 	/**
