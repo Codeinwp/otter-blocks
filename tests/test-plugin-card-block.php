@@ -78,6 +78,35 @@ class Test_Plugin_Card_Block extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Text a plugin author publishes on WordPress.org must not run as a shortcode.
+	 */
+	public function test_plugin_text_keeps_shortcodes_literal() {
+		add_filter(
+			'plugins_api',
+			function () {
+				return (object) array(
+					'name'              => '[otter_probe]',
+					'author'            => '[otter_probe]',
+					'short_description' => '[otter_probe]',
+					'slug'              => 'otter-blocks',
+					'icons'             => array( 'default' => 'https://example.org/icon.png' ),
+					'rating'            => 90,
+					'active_installs'   => 10,
+					'version'           => '1.0',
+					'tested'            => '7.2',
+					'download_link'     => 'https://example.org/plugin.zip',
+				);
+			}
+		);
+		add_shortcode( 'otter_probe', function () { return 'PROBE-RAN'; } );
+		$result = apply_filters( 'the_content', '<!-- wp:themeisle-blocks/plugin-cards {"slug":"otter-blocks"} /-->' );
+		remove_shortcode( 'otter_probe' );
+
+		$this->assertStringNotContainsString( 'PROBE-RAN', $result );
+		$this->assertSame( 5, substr_count( html_entity_decode( $result ), '[otter_probe]' ), $result );
+	}
+
+	/**
 	 * Ensure a failed lookup is not cached, so a later retry can succeed.
 	 */
 	public function test_search_does_not_cache_errors() {
