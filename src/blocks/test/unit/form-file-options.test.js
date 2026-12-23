@@ -81,12 +81,12 @@ describe( 'File field options saved with the post', () => {
 		delete global.IS_REACT_ACT_ENVIRONMENT;
 	});
 
-	it( 'sends the size limit of a single-file field', () => {
-		expect( saveField({ maxFileSize: '2' }) ).toEqual({ maxFileSize: '2' });
+	it( 'sends the size limit and a limit of one file for a single-file field', () => {
+		expect( saveField({ maxFileSize: '2' }) ).toEqual({ maxFileSize: '2', maxFilesNumber: 1 });
 	});
 
 	it( 'sends no size limit for a single-file field without one, and drops a cleared limit', () => {
-		expect( saveField({ saveFiles: 'media-library' }, { maxFileSize: '2' }) ).toEqual({ saveFiles: 'media-library' });
+		expect( saveField({ saveFiles: 'media-library' }, { maxFileSize: '2' }) ).toEqual({ saveFiles: 'media-library', maxFilesNumber: 1 });
 	});
 
 	it( 'sends the default limits of a multiple-file field without configured ones', () => {
