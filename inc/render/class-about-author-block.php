@@ -7,6 +7,8 @@
 
 namespace ThemeIsle\GutenbergBlocks\Render;
 
+use ThemeIsle\GutenbergBlocks\Plugins\Dynamic_Content;
+
 /**
  * Class About_Author_Block
  */
@@ -22,23 +24,26 @@ class About_Author_Block {
 	 * @return mixed|string
 	 */
 	public function render( $attributes ) {
+		$dynamic_content = Dynamic_Content::instance();
+		$display_name    = $dynamic_content->escape_resolved_value( get_the_author_meta( 'display_name' ) );
+
 		$img_markup = sprintf(
 			'<a href="%1$s"><img src="%2$s" alt="%3$s" class="author-image" /></a>',
 			esc_url( get_author_posts_url( intval( get_the_author_meta( 'ID' ) ) ) ),
 			esc_url( get_avatar_url( get_the_author_meta( 'ID' ), array( 'size' => 130 ) ) ),
-			esc_attr( get_the_author_meta( 'display_name' ) )
+			esc_attr( $display_name )
 		);
 
 		$title_markup = sprintf(
 			'<h4>%1$s</h4>',
-			esc_html( get_the_author_meta( 'display_name' ) )
+			esc_html( $display_name )
 		);
 
 		$content_markup = '';
 		if ( ! empty( get_the_author_meta( 'description' ) ) ) {
 			$content_markup = sprintf(
 				'<p>%1$s</p>',
-				esc_html( wp_strip_all_tags( get_the_author_meta( 'description' ) ) )
+				esc_html( $dynamic_content->escape_resolved_value( wp_strip_all_tags( get_the_author_meta( 'description' ) ) ) )
 			);
 		}
 
