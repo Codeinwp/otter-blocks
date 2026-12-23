@@ -23,6 +23,127 @@ class Test_Global_Defaults_CSS extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Synced settings. Each row has the renderer, the block name, the keys that the sync option stores in `isSynced`,
+	 * the block's own values, the Global Defaults, and the CSS for: the global value, the synced block, the own value.
+	 *
+	 * @return array<string, array{0: class-string<\ThemeIsle\GutenbergBlocks\Base_CSS>, 1: string, 2: string[], 3: array<string, mixed>, 4: array<string, mixed>, 5: string, 6: string, 7: string}>
+	 */
+	public function synced_settings_provider(): array {
+		$form   = \ThemeIsle\GutenbergBlocks\CSS\Blocks\Form_CSS::class;
+		$own    = array( 'top' => '9px', 'right' => '9px', 'bottom' => '9px', 'left' => '9px' );
+		$global = array( 'top' => '1px', 'right' => '2px', 'bottom' => '3px', 'left' => '4px' );
+
+		return array(
+			// Form.
+			'form helper label color'    => array( $form, 'form', array( 'helpLabelColor' ), array( 'helpLabelColor' => '#111111' ), array( 'labelColor' => '#333333', 'helpLabelColor' => '#222222' ), '--form-help-label-color: #222222;', '--help-label-color: var( --form-help-label-color );', '#111111' ),
+			'form success message color' => array( $form, 'form', array( 'submitMessageColor' ), array( 'submitMessageColor' => '#111111' ), array( 'submitMessageColor' => '#222222' ), '--form-submit-msg-color: #222222;', '--submit-msg-color: var( --form-submit-msg-color );', '#111111' ),
+			'form button font size'      => array( $form, 'form', array( 'submitFontSize' ), array( 'submitFontSize' => '11px' ), array( 'submitFontSize' => '22px' ), '--form-submit-font-size: 22px;', '--submit-font-size: var( --form-submit-font-size );', '11px' ),
+			'form message font size'     => array( $form, 'form', array( 'messageFontSize' ), array( 'messageFontSize' => '11px' ), array( 'messageFontSize' => '22px' ), '--form-message-font-size: 22px;', '--message-font-size: var( --form-message-font-size );', '11px' ),
+			'form input padding tablet'  => array( $form, 'form', array( 'inputPaddingTablet' ), array( 'inputPaddingTablet' => $own ), array( 'inputPaddingTablet' => $global ), '--form-padding-tablet: 1px 2px 3px 4px;', '--padding-tablet: var( --form-padding-tablet, var( --padding ) );', '9px' ),
+			'form input padding mobile'  => array( $form, 'form', array( 'inputPaddingMobile' ), array( 'inputPaddingMobile' => $own ), array( 'inputPaddingMobile' => $global ), '--form-padding-mobile: 1px 2px 3px 4px;', '--padding-mobile: var( --form-padding-mobile, var( --padding-tablet ) );', '9px' ),
+		);
+	}
+
+	/**
+	 * A synced setting reads the variable that the Global Defaults define and drops the own value of the block.
+	 * The same block without the sync keeps its own value.
+	 *
+	 * @dataProvider synced_settings_provider
+	 *
+	 * @param class-string<\ThemeIsle\GutenbergBlocks\Base_CSS> $renderer   Renderer class.
+	 * @param string                                            $block      Block name without the namespace.
+	 * @param string[]                                          $synced     Keys stored in `isSynced`.
+	 * @param array<string, mixed>                              $own        Own values of the block.
+	 * @param array<string, mixed>                              $defaults   Global Defaults of the block.
+	 * @param string                                            $global_css CSS that defines the global value.
+	 * @param string                                            $synced_css CSS of the synced block.
+	 * @param string                                            $own_css    CSS of the own value.
+	 */
+	public function test_synced_setting_uses_the_global_value( string $renderer, string $block, array $synced, array $own, array $defaults, string $global_css, string $synced_css, string $own_css ): void {
+		$own['id'] = 'wp-block-themeisle-blocks-' . $block . '-1';
+		$css       = ( new $renderer() )->render_css( array( 'attrs' => array_merge( $own, array( 'isSynced' => $synced ) ) ) );
+
+		$this->assertStringContainsString( $synced_css, $css );
+		$this->assertStringNotContainsString( $own_css, $css );
+
+		update_option( 'themeisle_blocks_settings_global_defaults', wp_json_encode( array( 'themeisle-blocks/' . $block => $defaults ) ) );
+		$this->assertStringContainsString( $global_css, (string) ( new $renderer() )->render_global_css() );
+
+		$not_synced = ( new $renderer() )->render_css( array( 'attrs' => $own ) );
+
+		$this->assertStringContainsString( $own_css, $not_synced );
+		$this->assertStringNotContainsString( $synced_css, $not_synced );
+	}
+
+	/**
+	 * Form button colors with their CSS property, state selector and global variable.
+	 *
+	 * @return array<string, array{0: string, 1: string, 2: string, 3: string}>
+	 */
+	public function form_button_colors_provider(): array {
+		return array(
+			'text'             => array( 'submitColor', 'color', ':not(:hover)', '--form-submit-color' ),
+			'background'       => array( 'submitBackgroundColor', 'background-color', ':not(:hover)', '--form-submit-bg-color' ),
+			'hover text'       => array( 'submitColorHover', 'color', ':hover', '--form-submit-color-hover' ),
+			'hover background' => array( 'submitBackgroundColorHover', 'background-color', ':hover', '--form-submit-bg-color-hover' ),
+		);
+	}
+
+	/**
+	 * A synced Form button color shows the global value, or the own value when there is no global value.
+	 * Without an own value it prints nothing, so the rule of the Global Defaults or the theme applies.
+	 *
+	 * @dataProvider form_button_colors_provider
+	 *
+	 * @param string $key      Attribute name.
+	 * @param string $property CSS property.
+	 * @param string $state    CSS state selector.
+	 * @param string $variable CSS variable of the global value.
+	 */
+	public function test_form_synced_button_color_falls_back_to_the_own_value( string $key, string $property, string $state, string $variable ): void {
+		$form = new \ThemeIsle\GutenbergBlocks\CSS\Blocks\Form_CSS();
+		$own  = array(
+			'id'                         => 'wp-block-themeisle-blocks-form-1',
+			'submitColor'                => '#111111',
+			'submitBackgroundColor'      => '#111112',
+			'submitColorHover'           => '#111113',
+			'submitBackgroundColorHover' => '#111114',
+		);
+
+		$css = $form->render_css( array( 'attrs' => array_merge( $own, array( 'isSynced' => array( $key ) ) ) ) );
+
+		$this->assertStringContainsString( $property . ': var( ' . $variable . ', ' . $own[ $key ] . ' );', $css );
+		$this->assertSame( 3, substr_count( $css, ': #11111' ), 'The colors that are not synced keep their own value.' );
+		$this->assertSame( '', $form->render_css( array( 'attrs' => array( 'id' => 'form', 'isSynced' => array( $key ) ) ) ) );
+		$this->assertStringContainsString( $property . ': ' . $own[ $key ] . ';', $form->render_css( array( 'attrs' => $own ) ) );
+
+		update_option( 'themeisle_blocks_settings_global_defaults', wp_json_encode( array( 'themeisle-blocks/form' => array( $key => '#222222' ) ) ) );
+		$this->assertSame(
+			'.wp-block-themeisle-blocks-form {' . $variable . ': #222222;}.wp-block-themeisle-blocks-form .wp-block-button__link' . $state . ' {' . $property . ': #222222;}',
+			$form->render_global_css()
+		);
+	}
+
+	/**
+	 * Each screen size of the Form input padding syncs on its own.
+	 */
+	public function test_form_input_padding_syncs_each_screen_size_separately(): void {
+		$css = ( new \ThemeIsle\GutenbergBlocks\CSS\Blocks\Form_CSS() )->render_css(
+			array(
+				'attrs' => array(
+					'id'                 => 'wp-block-themeisle-blocks-form-1',
+					'isSynced'           => array( 'inputPadding' ),
+					'inputPaddingMobile' => array( 'top' => '9px', 'right' => '9px', 'bottom' => '9px', 'left' => '9px' ),
+				),
+			)
+		);
+
+		$this->assertStringContainsString( '--padding: var( --form-padding );', $css );
+		$this->assertStringNotContainsString( '--padding-tablet:', $css );
+		$this->assertStringContainsString( '--padding-mobile: 9px 9px 9px 9px;', $css );
+	}
+
+	/**
 	 * Section and Section Column renderers with their variable prefix.
 	 *
 	 * @return array{'section column': array{0: class-string<Advanced_Column_CSS>, 1: 'themeisle-blocks/advanced-column', 2: 'column'}, section: array{0: class-string<Advanced_Columns_CSS>, 1: 'themeisle-blocks/advanced-columns', 2: 'section'}}

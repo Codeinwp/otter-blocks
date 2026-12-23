@@ -131,6 +131,8 @@ const Edit = ({
 		return attributes?.[field];
 	};
 
+	// Like the CSS on the site, a synced button color keeps the own value until the Global Defaults have one.
+	const getButtonColor = field => getSyncValue( field ) ?? attributes[field];
 
 	/** @type {[import('./type').FormOptions, React.Dispatch<React.SetStateAction<import('./type').FormOptions>>]} */
 	const [ formOptions, setFormOptions ] = useState({
@@ -912,10 +914,10 @@ const Edit = ({
 		'--border-color': getSyncValue( 'inputBorderColor' ),
 		'--label-color': getSyncValue( 'labelColor' ),
 		'--input-width': getSyncValue( 'inputWidth' ) !== undefined && ( getSyncValue( 'inputWidth' ) + '%' ),
-		'--submit-color': getSyncValue( 'submitColor' ),
-		'--submit-bg-color': getSyncValue( 'submitBackgroundColor' ),
-		'--submit-color-hover': getSyncValue( 'submitColorHover' ),
-		'--submit-bg-color-hover': getSyncValue( 'submitBackgroundColorHover' ),
+		'--submit-color': getButtonColor( 'submitColor' ),
+		'--submit-bg-color': getButtonColor( 'submitBackgroundColor' ),
+		'--submit-color-hover': getButtonColor( 'submitColorHover' ),
+		'--submit-bg-color-hover': getButtonColor( 'submitBackgroundColorHover' ),
 		'--required-color': getSyncValue( 'inputRequiredColor' ),
 		'--input-gap': getSyncValue( 'inputGap' ) !== undefined && ( getSyncValue( 'inputGap' ) + 'px' ),
 		'--inputs-gap': getSyncValue( 'inputsGap' ) !== undefined && ( getSyncValue( 'inputsGap' ) + 'px' ),
@@ -1015,14 +1017,14 @@ const Edit = ({
 								<style>
 									{
 										`#block-${ clientId } .wp-block-button .wp-block-button__link:not(:hover) ` + _cssBlock([
-											[ 'color', getSyncValue( 'submitColor' ) ],
-											[ 'background-color', getSyncValue( 'submitBackgroundColor' )  ]
+											[ 'color', getButtonColor( 'submitColor' ) ],
+											[ 'background-color', getButtonColor( 'submitBackgroundColor' )  ]
 										])
 									}
 									{
 										`#block-${ clientId } .wp-block-button .wp-block-button__link:hover ` + _cssBlock([
-											[ 'color', getSyncValue( 'submitColorHover' ) ],
-											[ 'background-color', getSyncValue( 'submitBackgroundColorHover' ) ]
+											[ 'color', getButtonColor( 'submitColorHover' ) ],
+											[ 'background-color', getButtonColor( 'submitBackgroundColorHover' ) ]
 										])
 									}
 								</style>
