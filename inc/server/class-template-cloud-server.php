@@ -147,7 +147,7 @@ class Template_Cloud_Server {
 	public function add_source( WP_REST_Request $request ) {
 		$params = $request->get_params();
 
-		if ( ! isset( $params['key'], $params['url'] ) ) {
+		if ( ! isset( $params['key'], $params['url'] ) || '' === sanitize_text_field( $params['key'] ) ) {
 			return new WP_REST_Response(
 				array(
 					'message' => __( 'Invalid request. Please provide a key and url.', 'otter-blocks' ),
@@ -224,12 +224,13 @@ class Template_Cloud_Server {
 			);
 		}
 
-		$sources = Template_Cloud::get_pattern_sources();
+		// Read the stored sources, because the dashboard sends the key as it is stored.
+		$sources = get_option( Template_Cloud::SOURCES_SETTING_KEY, array() );
 
 		$filtered_sources = array_filter(
 			$sources,
 			function ( $source ) use ( $params ) {
-				return $params['key'] !== $source['key'];
+				return ! isset( $source['key'] ) || $params['key'] !== $source['key'];
 			}
 		);
 
@@ -245,7 +246,7 @@ class Template_Cloud_Server {
 			);
 		}
 
-		Template_Cloud::delete_patterns_by_key( $params['key'] );
+		Template_Cloud::delete_patterns_by_key( sanitize_text_field( $params['key'] ) );
 
 		$this->sync_sources();
 

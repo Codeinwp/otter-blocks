@@ -168,12 +168,12 @@ class Template_Cloud {
 	}
 
 	/**
-	 * Get the pattern sources.
+	 * Get the pattern sources. The sources of older versions were stored without cleaning, so clean them here.
 	 *
 	 * @return array
 	 */
 	public static function get_pattern_sources() {
-		return get_option( self::SOURCES_SETTING_KEY, [] );
+		return Template_Cloud_Server::sanitize_template_cloud_sources( get_option( self::SOURCES_SETTING_KEY, [] ) );
 	}
 
 	/**
@@ -246,10 +246,10 @@ class Template_Cloud {
 
 		$errors = array();
 
-		// Clean the sources of older versions first, so the names and the patterns are stored under the final keys.
+		// Store the sources of older versions clean.
 		self::save_pattern_sources( $sources );
 
-		foreach ( self::get_pattern_sources() as $source ) {
+		foreach ( $sources as $source ) {
 			$url  = trailingslashit( $source['url'] ) . self::API_ENDPOINT_SUFFIX;
 			$args = array(
 				'reject_unsafe_urls' => true,

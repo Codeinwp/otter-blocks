@@ -234,20 +234,21 @@ class Test_Template_Cloud extends WP_UnitTestCase {
 	 *
 	 * @param mixed $key_name The key name sent by the remote site.
 	 * @param int   $writes   Set to the number of times the sources option changed.
+	 * @param array $patterns The patterns sent by the remote site.
 	 */
-	private function mock_remote_key_name( $key_name, &$writes = 0 ) {
+	private function mock_remote_key_name( $key_name, &$writes = 0, $patterns = array() ) {
 		$writes = 0;
 
 		remove_all_filters( 'pre_http_request' );
 		add_filter(
 			'pre_http_request',
-			function () use ( $key_name ) {
+			function () use ( $key_name, $patterns ) {
 				return array(
 					'response' => array( 'code' => 200 ),
 					'body'     => wp_json_encode(
 						array(
 							'success'  => true,
-							'data'     => array(),
+							'data'     => $patterns,
 							'key_name' => $key_name,
 						)
 					),
@@ -365,6 +366,54 @@ class Test_Template_Cloud extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A source is not added when its key has no usable text, also when saving cleans another source.
+	 */
+	public function test_add_source_rejects_unusable_key() {
+		$this->store_legacy_sources( array( 'one<i>1</i>' ) );
+		$this->mock_remote_key_name( 'New source' );
+
+		$request = new WP_REST_Request( 'POST', '/otter/v1/template-cloud/add-source' );
+		$request->set_param( 'key', '<b></b>' );
+		$request->set_param( 'url', 'https://example.com' );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$this->assertSame( 400, rest_get_server()->dispatch( $request )->get_status() );
+	}
+
+	/**
+	 * The first editor load after an update shows the patterns of an old source, with a clean category name.
+	 */
+	public function test_first_load_registers_patterns_of_an_old_source() {
+		$this->store_legacy_sources( array( 'old<i>1</i>' ) );
+		$sources            = get_option( Template_Cloud::SOURCES_SETTING_KEY );
+		$sources[0]['name'] = '<b>Old</b> library';
+		update_option( Template_Cloud::SOURCES_SETTING_KEY, $sources );
+
+		$writes = 0;
+		$this->mock_remote_key_name(
+			'Old library',
+			$writes,
+			array(
+				array(
+					'id'      => 1,
+					'title'   => 'Old pattern',
+					'slug'    => 'old-source-pattern',
+					'content' => '<!-- wp:paragraph --><p>Test</p><!-- /wp:paragraph -->',
+				),
+			)
+		);
+
+		$this->template_cloud->register_cloud_resources();
+
+		$category = \WP_Block_Pattern_Categories_Registry::get_instance()->get_registered( 'ti-tc-old-library' );
+		$pattern  = \WP_Block_Patterns_Registry::get_instance()->get_registered( 'otter-blocks/old-source-pattern' );
+
+		$this->assertIsArray( $pattern );
+		$this->assertContains( 'ti-tc-old-library', $pattern['categories'] );
+		$this->assertSame( 'Old library', $category['label'] );
+	}
+
+	/**
 	 * A sync stores the name and the patterns of every old source under its clean key.
 	 */
 	public function test_sync_uses_the_clean_key_of_every_old_source() {
@@ -435,7 +484,7 @@ class Test_Template_Cloud extends WP_UnitTestCase {
 		$this->assertSame( 500, $this->dispatch_delete_source( 'k1' )->get_status() );
 		$this->assertSame( 400, $this->dispatch_delete_source( array( 'abc-123_XYZ' ) )->get_status() );
 		$this->assertSame( 0, $writes );
-		$this->assertSame( array( 'k<b>1</b>', 'abc-123_XYZ' ), wp_list_pluck( Template_Cloud::get_pattern_sources(), 'key' ) );
+		$this->assertSame( array( 'k<b>1</b>', 'abc-123_XYZ' ), wp_list_pluck( get_option( Template_Cloud::SOURCES_SETTING_KEY ), 'key' ) );
 	}
 
 	public function test_delete_source_requires_manage_options() {
