@@ -1420,7 +1420,6 @@ class Atomic_Wind_Blocks {
 						}
 						// Never print a protected meta key (e.g. a `_`-prefixed field holding a form submitter's data).
 						if ( ! is_protected_meta( $meta_key, 'post' ) && ! is_protected_meta( $resolved_key, 'post' ) ) {
-							$value = '';
 							if ( function_exists( 'get_field' ) ) {
 								$acf = get_field( $meta_key, get_the_ID() );
 								if ( is_string( $acf ) ) {

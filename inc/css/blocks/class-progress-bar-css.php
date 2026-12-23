@@ -32,8 +32,6 @@ class Progress_Bar_CSS extends Base_CSS {
 	 * @access  public
 	 */
 	public function render_css( $block ) {
-		$ratio = 0.65;
-
 		$css = new CSS_Utility( $block );
 
 		$css->add_item(
