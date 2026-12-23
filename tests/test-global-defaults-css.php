@@ -171,5 +171,17 @@ class Test_Global_Defaults_CSS extends WP_UnitTestCase {
 		$this->assertStringContainsString( '--btn-pad: 3px 3px 3px 3px;', $synced_mobile );
 		$this->assertStringNotContainsString( '--btn-pad-tablet:', $synced_mobile );
 		$this->assertStringContainsString( '--btn-pad-mobile: var( --form-btn-pad-mobile, var( --btn-pad-tablet ) );', $synced_mobile );
+
+		$own_tablet = ( new Form_CSS() )->render_css(
+			array(
+				'attrs' => array(
+					'id'                  => 'wp-block-themeisle-blocks-form-tab',
+					'isSynced'            => array( 'buttonPadding' ),
+					'buttonPaddingTablet' => $own,
+				),
+			)
+		);
+
+		$this->assertStringContainsString( '--btn-pad-tablet: 3px 3px 3px 3px;', $own_tablet );
 	}
 }
