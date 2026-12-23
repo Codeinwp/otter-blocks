@@ -23,6 +23,8 @@ class Posts_ACF_Integration {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		if ( License::has_active_license() ) {
@@ -33,13 +35,15 @@ class Posts_ACF_Integration {
 	/**
 	 * Render ACT Fields
 	 * 
-	 * @param string $data HTML structure of the block.
-	 * @param array  $attributes Block Attributes.
-	 * @param bool   $id Post ID.
-	 * @param string $element Element slug.
+	 * @param string       $data HTML structure of the block.
+	 * @param array        $attributes Block Attributes.
+	 * @param \WP_Post|int $id Post ID.
+	 * @param string       $element Element slug.
+	 * @phpstan-param BlockAttributes $attributes
 	 *
 	 * @since   2.0.1
 	 * @access  public
+	 * @return string
 	 */
 	public function render_acf_fields( $data, $attributes, $id, $element ) {
 		if ( 'custom_' !== substr( $element, 0, 7 ) || ! isset( $attributes['customMetas'] ) ) {

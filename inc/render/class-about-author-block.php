@@ -20,8 +20,8 @@ class About_Author_Block {
 	 * This method will pe passed to the render_callback parameter and it will output
 	 * the server side output of the block.
 	 *
-	 * @param array $attributes Block attrs.
-	 * @return mixed|string
+	 * @param BlockAttributes $attributes Block attrs. The block has no attributes of its own and render() reads none.
+	 * @return string
 	 */
 	public function render( $attributes ) {
 		$dynamic_content = Dynamic_Content::instance();

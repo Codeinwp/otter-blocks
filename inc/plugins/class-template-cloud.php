@@ -9,6 +9,13 @@ namespace ThemeIsle\GutenbergBlocks\Plugins;
 
 /**
  * Class Template Cloud
+ *
+ * TemplateCloudSource is one entry of the `themeisle_template_cloud_sources` option.
+ * TemplateCloudPattern is one pattern sent by a source (`data` in the API response). The other keys
+ * are the properties given to register_block_pattern().
+ *
+ * @phpstan-type TemplateCloudSource array{key: string, url: string, name: string}
+ * @phpstan-type TemplateCloudPattern array{id: int|string, slug?: string, categories?: list<string>, ...<string, mixed>}
  */
 class Template_Cloud {
 	const SOURCES_SETTING_KEY = 'themeisle_template_cloud_sources';
@@ -110,6 +117,8 @@ class Template_Cloud {
 	 * Get all the cloud data for each source.
 	 *
 	 * @return array|array[]
+	 *
+	 * @phpstan-return list<array{category: string, patterns: array<TemplateCloudPattern>}>
 	 */
 	private function get_cloud_data() {
 		$sources = self::get_pattern_sources();
@@ -135,6 +144,8 @@ class Template_Cloud {
 	 * @param string $access_key The access key.
 	 *
 	 * @return array
+	 *
+	 * @phpstan-return array<TemplateCloudPattern>
 	 */
 	private function get_patterns_for_key( $access_key ) {
 		$patterns = get_transient( self::get_cache_key( $access_key ) );
@@ -169,6 +180,8 @@ class Template_Cloud {
 	 * Get the pattern sources.
 	 *
 	 * @return array
+	 *
+	 * @phpstan-return list<TemplateCloudSource>
 	 */
 	public static function get_pattern_sources() {
 		return get_option( self::SOURCES_SETTING_KEY, [] );
@@ -190,6 +203,8 @@ class Template_Cloud {
 	 * @param array $new_sources The new sources.
 	 *
 	 * @return bool
+	 *
+	 * @phpstan-param array<TemplateCloudSource> $new_sources
 	 */
 	public static function save_pattern_sources( $new_sources ) {
 		return update_option( self::SOURCES_SETTING_KEY, array_values( $new_sources ) );
@@ -213,6 +228,8 @@ class Template_Cloud {
 	 * @param array  $patterns The patterns to save.
 	 *
 	 * @return bool
+	 *
+	 * @phpstan-param array<TemplateCloudPattern> $patterns
 	 */
 	public static function save_patterns_for_key( $access_key, $patterns ) {
 		return set_transient( self::get_cache_key( $access_key ), wp_json_encode( $patterns ), DAY_IN_SECONDS );
@@ -231,6 +248,8 @@ class Template_Cloud {
 
 	/**
 	 * Sync sources.
+	 *
+	 * @return array{success: true, errors?: list<string>}
 	 */
 	public static function sync_sources() {
 		$sources = self::get_pattern_sources();

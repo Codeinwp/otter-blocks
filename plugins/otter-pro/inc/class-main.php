@@ -23,6 +23,8 @@ class Main {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		if ( ! defined( 'OTTER_PRO_VERSION' ) ) {
@@ -48,10 +50,11 @@ class Main {
 	/**
 	 * Autoload classes.
 	 *
-	 * @param array $classnames Block Classnames.
+	 * @param list<string> $classnames Block Classnames.
 	 *
 	 * @since   2.0.1
 	 * @access  public
+	 * @return  list<string>
 	 */
 	public function autoload_classes( $classnames ) {
 		$classes = array(
@@ -82,10 +85,11 @@ class Main {
 	/**
 	 * Register Blocks.
 	 *
-	 * @param array $blocks Blocks List.
+	 * @param list<string> $blocks Blocks List.
 	 *
 	 * @since   2.0.1
 	 * @access  public
+	 * @return  list<string>
 	 */
 	public function register_blocks( $blocks ) {
 		$pro_blocks = array(
@@ -117,10 +121,11 @@ class Main {
 	/**
 	 * Register Dynamic Blocks.
 	 *
-	 * @param array $dynamic_blocks Dynamic Blocks.
+	 * @param array<string, string> $dynamic_blocks Dynamic Blocks, block name to render class name.
 	 *
 	 * @since   2.0.1
 	 * @access  public
+	 * @return  array<string, string>
 	 */
 	public function register_dynamic_blocks( $dynamic_blocks ) {
 		$blocks = array(
@@ -151,10 +156,11 @@ class Main {
 	/**
 	 * Register Blocks CSS.
 	 *
-	 * @param array $blocks Blocks List.
+	 * @param list<string> $blocks Blocks List.
 	 *
 	 * @since   2.0.1
 	 * @access  public
+	 * @return  list<string>
 	 */
 	public function register_blocks_css( $blocks ) {
 		$pro_blocks = array(
@@ -176,6 +182,7 @@ class Main {
 	 *
 	 * @since   2.0.1
 	 * @access  public
+	 * @return  void
 	 */
 	public function enqueue_block_editor_assets() {
 		$asset_file = include OTTER_PRO_BUILD_PATH . 'blocks.asset.php';
@@ -231,6 +238,7 @@ class Main {
 	 *
 	 * @since   2.0.5
 	 * @access  public
+	 * @return  void
 	 */
 	public function enqueue_options_assets() {
 		$asset_file = include OTTER_PRO_BUILD_PATH . 'dashboard.asset.php';

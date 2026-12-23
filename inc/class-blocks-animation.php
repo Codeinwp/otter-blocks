@@ -22,7 +22,7 @@ class Blocks_Animation {
 	/**
 	 * Flag to mark that the scripts which have loaded.
 	 *
-	 * @var array
+	 * @var array{animation: bool, count: bool, typing: bool}
 	 */
 	public static $scripts_loaded = array(
 		'animation' => false,
@@ -39,6 +39,8 @@ class Blocks_Animation {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		if ( ! defined( 'BLOCKS_ANIMATION_URL' ) ) {
@@ -60,6 +62,7 @@ class Blocks_Animation {
 	/**
 	 * Load Gutenberg editor assets.
 	 *
+	 * @return void
 	 * @since   1.0.0
 	 * @access  public
 	 */
@@ -118,6 +121,7 @@ class Blocks_Animation {
 	/**
 	 * Load Gutenberg assets.
 	 *
+	 * @return void
 	 * @since   1.0.0
 	 * @access  public
 	 */
@@ -152,8 +156,8 @@ class Blocks_Animation {
 	/**
 	 * Load assets in frontend.
 	 *
-	 * @param string $block_content Content of block.
-	 * @param array  $block Block Attributes.
+	 * @param string      $block_content Content of block.
+	 * @param ParsedBlock $block Block Attributes.
 	 * @return string
 	 * @since 2.0.5
 	 */
@@ -235,6 +239,7 @@ class Blocks_Animation {
 	 *
 	 * @access public
 	 * @since 2.0.14
+	 * @return void
 	 */
 	public static function add_frontend_anim_inline_style() {
 		echo '<style id="o-anim-hide-inline-css"> .animated:not(.o-anim-ready) {

@@ -16,6 +16,14 @@ parameters:
 		- %currentWorkingDirectory%/tests/php/static-analysis-stubs/wordpress-constants.php
 		- %currentWorkingDirectory%/tests/php/static-analysis-stubs/otter.php
 		- %currentWorkingDirectory%/tests/php/static-analysis-stubs/learndash.php
+	stubFiles:
+		- %currentWorkingDirectory%/tests/php/static-analysis-stubs/wordpress-blocks.stub
+	# WordPress filters and third-party callers can break PHPDoc types, so runtime guards on them are not redundant.
+	treatPhpDocTypesAsCertain: false
+	typeAliases:
+		BlockAttributes: 'array<string, mixed>'
+		ParsedBlock: 'array{blockName: string|null, attrs: BlockAttributes, innerBlocks: list<ParsedBlock>, innerHTML: string, innerContent: list<string|null>}'
+		BoxValue: 'array{top?: string, right?: string, bottom?: string, left?: string}'
 	dynamicConstantNames:
 		- COOKIEPATH
 		- COOKIE_DOMAIN

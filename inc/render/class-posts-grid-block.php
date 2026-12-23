@@ -12,6 +12,12 @@ use ThemeIsle\GutenbergBlocks\Registration;
 
 /**
  * Class Posts_Grid_Block
+ *
+ * PostsGridAttributes: block.json attributes that the PHP reads. `template` lists the post fields in
+ * display order; Otter Pro adds field names of its own. A category id is a string when it comes from
+ * the single-category select.
+ *
+ * @phpstan-type PostsGridAttributes array{id?: string, style: string, postTypes: list<string>, columns: int, template: list<string>, categories?: list<array{id: int|string, name?: string, slug?: string}>, postsToShow: int, order: string, orderBy: string, offset: int, imageSize: string, displayFeaturedImage: bool, displayCategory: bool, displayTitle: bool, titleTag: string, displayMeta: bool, displayDescription: bool, excerptLength: int, displayDate: bool, displayUpdatedDate: bool, displayAuthor: bool, displayComments: bool, displayPostCategory: bool, displayReadMoreLink: bool, enableFeaturedPost?: bool, featuredPostOrder?: string, hasPagination: bool, align?: string, ...<string, mixed>}
  */
 class Posts_Grid_Block {
 
@@ -22,6 +28,7 @@ class Posts_Grid_Block {
 	 * the server side output of the block.
 	 *
 	 * @param array $attributes Blocks attrs.
+	 * @phpstan-param PostsGridAttributes $attributes
 	 * @return string
 	 */
 	public function render( $attributes ) {
@@ -148,6 +155,7 @@ class Posts_Grid_Block {
 	 *
 	 * @param \WP_Post|int $id Post ID.
 	 * @param array        $attributes Blocks attrs.
+	 * @phpstan-param PostsGridAttributes $attributes
 	 *
 	 * @return string
 	 */
@@ -293,6 +301,7 @@ class Posts_Grid_Block {
 	 *
 	 * @param \WP_Post|int $post Post.
 	 * @param array        $attributes Blocks attrs.
+	 * @phpstan-param PostsGridAttributes $attributes
 	 *
 	 * @return string
 	 */
@@ -341,7 +350,8 @@ class Posts_Grid_Block {
 	 * @param bool  $count_posts Enable post count.
 	 * @param int   $page_number Page number.
 	 * @param int   $total_posts Total posts.
-	 * @return array|int[]|null[]|\WP_Post[] Posts.
+	 * @phpstan-param PostsGridAttributes $attributes
+	 * @return array<\WP_Post|int> Posts, or post IDs when the themeisle_gutenberg_posts_block_query filter asks for IDs.
 	 */
 	protected function retrieve_posts( $attributes, $count_posts, $page_number, &$total_posts ) {
 

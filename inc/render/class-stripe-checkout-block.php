@@ -46,8 +46,8 @@ class Stripe_Checkout_Block {
 	/**
 	 * Add allowed redirect hosts.
 	 *
-	 * @param array $hosts Allowed hosts.
-	 * @return array
+	 * @param string[] $hosts Allowed hosts.
+	 * @return string[]
 	 */
 	public function add_allowed_redirect_hosts( $hosts ) {
 		$hosts[] = 'checkout.stripe.com';
@@ -56,6 +56,8 @@ class Stripe_Checkout_Block {
 
 	/**
 	 * Watch for the checkout.
+	 *
+	 * @return string|void The error markup when the checkout request is not valid. Nothing prints it, because this runs on `wp_loaded`.
 	 */
 	public function watch_checkout() {
 		if ( ! isset( $_GET['action'] ) || 'buy_stripe' !== $_GET['action'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -122,6 +124,14 @@ class Stripe_Checkout_Block {
 	 * the server side output of the block.
 	 *
 	 * @param array $attributes Block attrs.
+	 * @phpstan-param array{
+	 *     product?: string,
+	 *     price?: string,
+	 *     successMessage?: string,
+	 *     cancelMessage?: string,
+	 *     autoresponder?: array<string, mixed>,
+	 *     ...<string, mixed>
+	 * } $attributes
 	 * @return mixed|string
 	 */
 	public function render( $attributes ) {

@@ -21,6 +21,8 @@ class Options_Settings {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		add_action( 'init', array( $this, 'register_settings' ), 99 );
@@ -31,6 +33,7 @@ class Options_Settings {
 	 *
 	 * @since   1.2.0
 	 * @access  public
+	 * @return  void
 	 */
 	public function register_settings() {
 		register_setting(

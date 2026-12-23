@@ -12,6 +12,9 @@ use Exception;
 /**
  * From Providers
  *
+ * @phpstan-type ProviderHandlers array<string, callable(Form_Data_Request|null): mixed>
+ * @phpstan-type ProviderScopes array{frontend?: ProviderHandlers, editor?: ProviderHandlers}
+ *
  * @since 2.0.3
  */
 class Form_Providers {
@@ -27,6 +30,7 @@ class Form_Providers {
 	 * List of provider and their actions when a form is submitted.
 	 *
 	 * @var array
+	 * @phpstan-var array<string, ProviderScopes>
 	 */
 	public $providers = array();
 
@@ -70,6 +74,7 @@ class Form_Providers {
 	 * Register an email provider.
 	 *
 	 * @param array $new_providers The new provider.
+	 * @phpstan-param array<string, ProviderScopes> $new_providers
 	 * @return void
 	 * @throws Exception Provider is already registered.
 	 * @since 2.0.3
@@ -88,7 +93,8 @@ class Form_Providers {
 	 * Select the provider based on the form integration settings.
 	 *
 	 * @param Form_Data_Request $form_request The form request.
-	 * @return array|bool
+	 * @return array|false
+	 * @phpstan-return ProviderHandlers|false
 	 * @since 2.0.3
 	 */
 	public function select_provider_from_form_options( $form_request ) {
@@ -110,7 +116,9 @@ class Form_Providers {
 	 *
 	 * @param string $provider_name The name of the provider.
 	 * @param string $scope The scope.
-	 * @return array|bool
+	 * @phpstan-param 'frontend'|'editor' $scope
+	 * @return array|false
+	 * @phpstan-return ProviderHandlers|false
 	 * @since 2.0.3
 	 */
 	public function get_provider_handlers( $provider_name = 'default', $scope = 'frontend' ) {
@@ -125,6 +133,7 @@ class Form_Providers {
 	 *
 	 * @param array  $provider The name of the provider.
 	 * @param string $handler The name of the handler.
+	 * @phpstan-param ProviderHandlers $provider
 	 * @return bool
 	 */
 	public static function provider_has_handler( $provider, $handler ) {

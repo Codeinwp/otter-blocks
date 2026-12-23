@@ -18,8 +18,8 @@ class Product_Stock_Block {
 	 * This method will pe passed to the render_callback parameter and it will output
 	 * the server side output of the block.
 	 *
-	 * @param array $attributes Block attrs.
-	 * @return mixed|string
+	 * @param BlockAttributes $attributes Block attrs.
+	 * @return string|void Nothing when WooCommerce is missing.
 	 */
 	public function render( $attributes ) {
 		if ( ! class_exists( 'WooCommerce' ) ) {

@@ -9,6 +9,46 @@ namespace ThemeIsle\GutenbergBlocks\Plugins;
 
 /**
  * Class Dynamic_Content
+ *
+ * A dynamic request holds the settings of one Dynamic Value element, Magic Tag, dynamic link or dynamic image.
+ * Query strings give a null value for a key without `=`. Regex matches also hold the numbered groups, and a
+ * Magic Tag may hold any other key.
+ *
+ * @phpstan-type DynamicRequest<TContext, TExtra> array{
+ *     type?: string|null,
+ *     context?: TContext,
+ *     default?: string|null,
+ *     id?: string|null,
+ *     before?: string|null,
+ *     after?: string|null,
+ *     length?: string|null,
+ *     dateType?: string|null,
+ *     dateFormat?: string|null,
+ *     dateCustom?: string|null,
+ *     timeType?: string|null,
+ *     timeFormat?: string|null,
+ *     timeCustom?: string|null,
+ *     termType?: string|null,
+ *     termSeparator?: string|null,
+ *     taxonomy?: string|null,
+ *     metaKey?: string|null,
+ *     meta?: string|null,
+ *     parameter?: string|null,
+ *     format?: string|null,
+ *     hidePrefix?: string|null,
+ *     text?: string|null,
+ *     target?: string|null,
+ *     fallback?: string|null,
+ *     ...<array-key, TExtra>
+ * }
+ *
+ * Request as parsed from the markup: `context` is `query` or a post ID string.
+ * @phpstan-type DynamicQuery DynamicRequest<string|null, string|null>
+ *
+ * Request after get_data(), get_link() or get_image() resolve `context` to a post ID (false outside the loop,
+ * unchanged in a REST request). mark_exceptions() adds `exception_dynamic_content_*` => true flags, and the
+ * `otter_blocks_dynamic_content_exception` filter may add any other key.
+ * @phpstan-type DynamicData DynamicRequest<int|string|false|null, mixed>
  */
 class Dynamic_Content {
 
@@ -67,6 +107,8 @@ class Dynamic_Content {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		add_filter( 'render_block_data', array( $this, 'register_authored_block' ), PHP_INT_MAX, 3 );
@@ -823,9 +865,10 @@ class Dynamic_Content {
 	/**
 	 * Parse dynamic content query.
 	 *
-	 * @param string $content The content to parse.
-	 * @param array  $matches The matches.
-	 * @return mixed
+	 * @param string       $content The content to parse.
+	 * @param array<mixed> $matches The matches.
+	 * @phpstan-param-out list<array<int|string, string>> $matches
+	 * @return int|false
 	 */
 	public static function parse_dynamic_content_query( $content, &$matches ) {
 		$re = self::dynamic_content_regex();
@@ -867,7 +910,7 @@ class Dynamic_Content {
 	 *
 	 * @param array<int|string, string> $matches Start tag in `tag`, or the text Magic Tag query in `2`.
 	 *
-	 * @return string|string[]|void
+	 * @return int|string|list<string>|false|void
 	 */
 	public function apply_magic_tags_in_markup( $matches ) {
 		if ( isset( $matches[2] ) ) {
@@ -954,9 +997,9 @@ class Dynamic_Content {
 	/**
 	 * Apply dynamic data for Magic Tags.
 	 *
-	 * @param array $data Dynamic request.
+	 * @param array<int|string, string> $data Regex match; `1` holds the Magic Tag query.
 	 *
-	 * @return string|void
+	 * @return int|string|list<string>|false|void
 	 */
 	public function apply_magic_tags( $data ) {
 		if ( ! isset( $data[1] ) ) {
@@ -1141,7 +1184,7 @@ class Dynamic_Content {
 	/**
 	 * Apply dynamic data.
 	 *
-	 * @param array $data Dynamic request.
+	 * @param array<int|string, string> $data Regex match; `0` holds the dynamic image URL.
 	 *
 	 * @return string|list<string>|false|void
 	 */
@@ -1159,7 +1202,8 @@ class Dynamic_Content {
 	/**
 	 * Apply dynamic image.
 	 *
-	 * @param array<string, int|string|null> $data Query array.
+	 * @param array $data Query array.
+	 * @phpstan-param DynamicQuery $data
 	 *
 	 * @return string|list<string>|false
 	 */
@@ -1230,8 +1274,9 @@ class Dynamic_Content {
 	/**
 	 * Apply dynamic data.
 	 *
-	 * @param array<int|string, int|string|null> $data Dynamic request.
-	 * @param bool                               $magic_tags Is a request for Magic Tags.
+	 * @param array $data Dynamic request.
+	 * @param bool  $magic_tags Is a request for Magic Tags.
+	 * @phpstan-param DynamicQuery $data
 	 *
 	 * @return int|string|list<string>|false
 	 */
@@ -1276,8 +1321,8 @@ class Dynamic_Content {
 	/**
 	 * Replace the text of each link in the markup.
 	 *
-	 * @param string     $link  Link markup.
-	 * @param int|string $value Link text.
+	 * @param string           $link  Link markup.
+	 * @param int|string|false $value Link text.
 	 *
 	 * @return string
 	 */
@@ -1295,8 +1340,9 @@ class Dynamic_Content {
 	/**
 	 * Apply formatting.
 	 *
-	 * @param string $value Dynamic value.
-	 * @param array  $data Dynamic request.
+	 * @param int|string|false $value Dynamic value.
+	 * @param array            $data Dynamic request.
+	 * @phpstan-param DynamicQuery $data
 	 *
 	 * @return string
 	 */
@@ -1314,8 +1360,9 @@ class Dynamic_Content {
 	 *
 	 * @param array $data Dynamic request.
 	 * @param bool  $magic_tags Is a request for Magic Tags.
+	 * @phpstan-param DynamicQuery $data
 	 *
-	 * @return string|string[]
+	 * @return int|string|list<string>|false The value, or what the `otter_blocks_evaluate_dynamic_content_text` filter returns.
 	 */
 	public function get_data( $data, $magic_tags ) {
 		if ( ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || true === $magic_tags ) {
@@ -1411,6 +1458,7 @@ class Dynamic_Content {
 	 * Get Content.
 	 *
 	 * @param array $data Dynamic Data.
+	 * @phpstan-param DynamicData $data
 	 *
 	 * @return string
 	 */
@@ -1439,6 +1487,7 @@ class Dynamic_Content {
 	 * Get Excerpt.
 	 *
 	 * @param array $data Dynamic Data.
+	 * @phpstan-param DynamicData $data
 	 *
 	 * @return string
 	 */
@@ -1472,6 +1521,7 @@ class Dynamic_Content {
 	 * Get Logged-in User Name.
 	 *
 	 * @param array $data Dynamic Data.
+	 * @phpstan-param DynamicData $data
 	 *
 	 * @return string
 	 */
@@ -1493,6 +1543,7 @@ class Dynamic_Content {
 	 * Get Logged-in User Description.
 	 *
 	 * @param array $data Dynamic Data.
+	 * @phpstan-param DynamicData $data
 	 *
 	 * @return string
 	 */
@@ -1514,6 +1565,7 @@ class Dynamic_Content {
 	 * Get Logged-in User Email.
 	 *
 	 * @param array $data Dynamic Data.
+	 * @phpstan-param DynamicData $data
 	 *
 	 * @return string
 	 */
@@ -1532,7 +1584,8 @@ class Dynamic_Content {
 	/**
 	 * Get Archive Title.
 	 *
-	 * @param array<string, mixed> $data Dynamic Data.
+	 * @param array $data Dynamic Data.
+	 * @phpstan-param DynamicData $data
 	 *
 	 * @return string
 	 */
@@ -1556,6 +1609,7 @@ class Dynamic_Content {
 	 * Get Archive Description.
 	 *
 	 * @param array $data Dynamic Data.
+	 * @phpstan-param DynamicData $data
 	 *
 	 * @return string
 	 */
@@ -1573,6 +1627,7 @@ class Dynamic_Content {
 	 * Get Current Date.
 	 *
 	 * @param array $data Dynamic Data.
+	 * @phpstan-param DynamicData $data
 	 *
 	 * @return string
 	 */
@@ -1596,6 +1651,7 @@ class Dynamic_Content {
 	 * Get Current Date.
 	 *
 	 * @param array $data Dynamic Data.
+	 * @phpstan-param DynamicData $data
 	 *
 	 * @return string
 	 */
@@ -1620,7 +1676,7 @@ class Dynamic_Content {
 	 *
 	 * @param string $qry URL.
 	 *
-	 * @return array|bool
+	 * @return array<array-key, string|null>|false Raw values by key, null for a key without `=`; false if there is no `=`.
 	 */
 	public static function query_string_to_array( $qry ) {
 		$result = array();
@@ -1648,8 +1704,9 @@ class Dynamic_Content {
 	 *
 	 * @param array    $data Dynamic request.
 	 * @param int|null $key Optional key for multiple dynamic links in the same content.
+	 * @phpstan-param DynamicQuery $data
 	 *
-	 * @return string|string[]
+	 * @return string|list<string>
 	 */
 	public function apply_link( $data, $key = null ) {
 		$link = $this->get_link( $data );
@@ -1694,7 +1751,7 @@ class Dynamic_Content {
 	/**
 	 * Apply dynamic data for Buttons.
 	 *
-	 * @param array $data Dynamic request.
+	 * @param array<int|string, string> $data Regex match; `0` holds the dynamic link.
 	 *
 	 * @return string|string[]|void
 	 */
@@ -1732,9 +1789,10 @@ class Dynamic_Content {
 	/**
 	 * Apply dynamic data.
 	 *
-	 * @param array $data Dynamic request.
+	 * @param array|false $data Dynamic request.
+	 * @phpstan-param DynamicQuery|false $data
 	 *
-	 * @return string|string[]|void
+	 * @return string|string[]|false|void
 	 */
 	public function get_link( $data ) {
 		if ( ! isset( $data['type'] ) ) {
@@ -1777,7 +1835,9 @@ class Dynamic_Content {
 	 * Based on the context, we decide if it is safe to use those functions..
 	 *
 	 * @param array $data Dynamic request.
+	 * @phpstan-param DynamicData $data
 	 * @return array Dynamic request with marked exceptions.
+	 * @phpstan-return DynamicData
 	 */
 	public function mark_exceptions( $data ) {
 		if ( 'postExcerpt' === $data['type'] || 'postContent' === $data['type'] ) {
@@ -1837,9 +1897,10 @@ class Dynamic_Content {
 	/**
 	 * Get the exception key for Dynamic request.
 	 *
-	 * @param array   $data Dynamic request.
-	 * @param numeric $post_id Post ID.
-	 * @return string|null
+	 * @param array    $data Dynamic request.
+	 * @param int|null $post_id Post ID.
+	 * @phpstan-param DynamicData $data
+	 * @return string
 	 */
 	public function get_exception_key( $data, $post_id = null ) {
 		if ( null == $post_id ) {

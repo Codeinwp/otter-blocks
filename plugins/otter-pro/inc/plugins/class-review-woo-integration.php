@@ -12,6 +12,9 @@ use ThemeIsle\GutenbergBlocks\Plugins\Dynamic_Content;
 
 /**
  * Class Review_Woo_Integration
+ *
+ * @phpstan-import-type ReviewImage from \ThemeIsle\GutenbergBlocks\Render\Review_Block
+ * @phpstan-import-type ReviewLink from \ThemeIsle\GutenbergBlocks\Render\Review_Block
  */
 class Review_Woo_Integration {
 
@@ -24,6 +27,8 @@ class Review_Woo_Integration {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		if ( License::has_active_license() ) {
@@ -36,7 +41,7 @@ class Review_Woo_Integration {
 	 * 
 	 * @template T of array{product: int|string, ...<string, mixed>}
 	 * @param T $attributes Block attributes.
-	 * @return T|array{product: int|string, title: string, description: string, price: string, currency: string, discounted?: string, image: array{id: int|string, url: string|false, alt: mixed}, links: list<array{label: string, href: string, isSponsored: bool}>, ...<string, mixed>}
+	 * @return T|array{product: int|string, title: string, description: string, price: string, currency: string, discounted?: string, image: ReviewImage, links: list<ReviewLink>, ...<string, mixed>}
 	 *
 	 * @since   2.0.1
 	 * @access  public

@@ -294,9 +294,11 @@ class Template_Cloud_Server {
 	/**
 	 * Sanitize the template cloud sources array when saving the setting.
 	 *
-	 * @param array $value The value to sanitize.
+	 * @param mixed $value The value to sanitize. This is the raw option value, so it can be anything.
 	 *
 	 * @return array[]
+	 *
+	 * @phpstan-return array<array<'key'|'url'|'name', mixed>>
 	 */
 	public static function sanitize_template_cloud_sources( $value ) {
 		if ( ! is_array( $value ) ) {

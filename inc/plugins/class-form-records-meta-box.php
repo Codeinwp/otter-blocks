@@ -15,6 +15,8 @@ use WP_Post;
 
 /**
  * Class Form_Records_Meta_Box
+ *
+ * @phpstan-import-type FormRecordInput from Form_Submissions
  */
 class Form_Records_Meta_Box {
 	/**
@@ -296,8 +298,9 @@ class Form_Records_Meta_Box {
 	/**
 	 * Render form record meta box.
 	 *
-	 * @param array $field The field data.
-	 * @param int   $id The field id.
+	 * @param array      $field The field data.
+	 * @param int|string $id The field id: the key of the field in the record `inputs` meta.
+	 * @phpstan-param FormRecordInput $field
 	 * @return void
 	 */
 	public function render_field( $field, $id ) {

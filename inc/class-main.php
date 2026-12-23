@@ -34,6 +34,7 @@ class Main {
 	 *
 	 * @since   1.0.0
 	 * @access  public
+	 * @return  void
 	 */
 	public function init() {
 		if ( ! defined( 'THEMEISLE_BLOCKS_VERSION' ) ) {
@@ -69,6 +70,7 @@ class Main {
 	 *
 	 * @since   1.0.0
 	 * @access  public
+	 * @return  void
 	 */
 	public function autoload_classes() {
 		load_plugin_textdomain( 'otter-blocks', false, basename( OTTER_BLOCKS_PATH ) . '/languages' );
@@ -120,8 +122,12 @@ class Main {
 	/**
 	 * Get global defaults.
 	 *
+	 * The defaults are the value the theme gave to add_theme_support( 'otter_global_defaults' ):
+	 * default block attributes keyed by block name.
+	 *
 	 * @since   1.4.0
 	 * @access  public
+	 * @return  array<string, BlockAttributes>|false
 	 */
 	public static function get_global_defaults() {
 		$defaults = get_theme_support( 'otter_global_defaults' );
@@ -163,9 +169,9 @@ class Main {
 	/**
 	 * Used CSS properties
 	 *
-	 * @param array $attr Array to check.
+	 * @param string[] $attr Array to check.
 	 *
-	 * @return array
+	 * @return string[]
 	 * @since   2.0.0
 	 * @access  public
 	 */
@@ -461,9 +467,9 @@ class Main {
 	/**
 	 * Allow JSON uploads
 	 *
-	 * @param array $mimes Supported mimes.
+	 * @param array<string, string> $mimes Supported mimes.
 	 *
-	 * @return array
+	 * @return array<string, string>
 	 * @since  1.5.7
 	 * @access public
 	 */
@@ -490,9 +496,15 @@ class Main {
 	/**
 	 * Check if the file is an SVG, if so handle appropriately
 	 *
+	 * Used for `wp_handle_upload_prefilter` and `wp_handle_sideload_prefilter`. A sideloaded file can
+	 * miss keys, and a prefilter can set `error` to a message.
+	 *
 	 * @param array $file An array of data for a single file.
 	 *
-	 * @return mixed
+	 * @return array
+	 *
+	 * @phpstan-param array{name?: string, type?: string, tmp_name?: string, size?: int, error?: int|string, ...<string, mixed>} $file
+	 * @phpstan-return array{name?: string, type?: string, tmp_name?: string, size?: int, error?: int|string, ...<string, mixed>}
 	 */
 	public function check_svg_and_sanitize( $file ) {
 		// Ensure we have a proper file path before processing.
@@ -602,6 +614,9 @@ class Main {
 	 * @return array
 	 * @since  1.5.7
 	 * @access public
+	 *
+	 * @phpstan-param array{ext: string|false, type: string|false, proper_filename: string|false} $data
+	 * @phpstan-return array{ext: string|false, type: string|false, proper_filename: string|false}
 	 */
 	public function fix_mime_type_json_svg( $data, $file, $filename ) {
 		$ext = isset( $data['ext'] ) ? $data['ext'] : '';
@@ -626,6 +641,9 @@ class Main {
 	 * @param array   $metadata The metadata for and attachment.
 	 * @param numeric $attachment_id The attachment ID.
 	 * @return array
+	 *
+	 * @phpstan-param array{width?: int, height?: int, file?: string, ...<string, mixed>} $metadata
+	 * @phpstan-return array{width?: int, height?: int, file?: string, ...<string, mixed>}
 	 */
 	public function generate_svg_attachment_metadata( $metadata, $attachment_id ) {
 
@@ -673,6 +691,7 @@ class Main {
 	 * Disable canonical redirect to make Posts pagination feature work.
 	 *
 	 * @param \WP_Query $request The query object.
+	 * @return void
 	 */
 	public function pagination_support( $request ) {
 		if (
@@ -694,6 +713,7 @@ class Main {
 	 *
 	 * @since  2.0.9
 	 * @access public
+	 * @return bool
 	 */
 	public function after_update_migration() {
 		$db_version = get_option( 'themeisle_blocks_db_version', 0 );
@@ -709,7 +729,7 @@ class Main {
 	/**
 	 * About page SDK
 	 *
-	 * @return array
+	 * @return array{location: string, logo: string, has_upgrade_menu: bool, upgrade_link: string, upgrade_text: string}
 	 * @since  2.3.1
 	 * @access public
 	 */
@@ -818,9 +838,9 @@ class Main {
 	/**
 	 * Add random orderby parameter to REST API.
 	 *
-	 * @param array $params REST API parameters.
+	 * @param array<string, array<string, mixed>> $params REST API parameters.
 	 *
-	 * @return array Modified parameters.
+	 * @return array<string, array<string, mixed>> Modified parameters.
 	 */
 	public function add_random_orderby_param( $params ) {
 		if ( isset( $params['orderby'] ) ) {

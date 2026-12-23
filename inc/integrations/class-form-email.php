@@ -96,6 +96,7 @@ class Form_Email {
 	/**
 	 * Create the content for the email header.
 	 *
+	 * @return string
 	 * @since 2.0.3
 	 */
 	public function build_head() {
@@ -226,6 +227,7 @@ class Form_Email {
 	 * Build the body for error messages.
 	 *
 	 * @param Form_Data_Request $form_data The error message.
+	 * @return string
 	 * @since 2.0.3
 	 */
 	public function build_error_body( $form_data ) {

@@ -11,6 +11,8 @@ use ThemeIsle\OtterPro\Plugins\License;
 
 /**
  * Class Dynamic_Content
+ *
+ * @phpstan-import-type DynamicData from \ThemeIsle\GutenbergBlocks\Plugins\Dynamic_Content
  */
 class Dynamic_Content {
 
@@ -23,6 +25,8 @@ class Dynamic_Content {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		if ( License::has_active_license() ) {
@@ -38,6 +42,7 @@ class Dynamic_Content {
 	 *
 	 * @param string $value a default value.
 	 * @param array  $data Content data.
+	 * @phpstan-param DynamicData $data
 	 *
 	 * @since 2.0.5
 	 * @return mixed
@@ -87,6 +92,7 @@ class Dynamic_Content {
 	 *
 	 * @param string $value a default value.
 	 * @param array  $data Content data.
+	 * @phpstan-param DynamicData $data
 	 *
 	 * @since 2.0.14
 	 * @return mixed
@@ -107,8 +113,9 @@ class Dynamic_Content {
 	 * Get Date.
 	 *
 	 * @param array $data Dynamic Data.
+	 * @phpstan-param DynamicData $data
 	 *
-	 * @return string
+	 * @return string|int|false
 	 */
 	public function get_date( $data ) {
 		$format = '';
@@ -134,8 +141,9 @@ class Dynamic_Content {
 	 * Get Time.
 	 *
 	 * @param array $data Dynamic Data.
+	 * @phpstan-param DynamicData $data
 	 *
-	 * @return string
+	 * @return string|int|false
 	 */
 	public function get_time( $data ) {
 		$format = '';
@@ -161,8 +169,9 @@ class Dynamic_Content {
 	 * Get Terms.
 	 *
 	 * @param array $data Dynamic Data.
+	 * @phpstan-param DynamicData $data
 	 *
-	 * @return string
+	 * @return string|false
 	 */
 	public function get_terms( $data ) {
 		$terms     = '';
@@ -295,6 +304,7 @@ class Dynamic_Content {
 	 * Get Post Meta.
 	 *
 	 * @param array $data Dynamic Data.
+	 * @phpstan-param DynamicData $data
 	 *
 	 * @return string
 	 */
@@ -332,6 +342,7 @@ class Dynamic_Content {
 	 * Get ACF Meta.
 	 *
 	 * @param array $data Dynamic Data.
+	 * @phpstan-param DynamicData $data
 	 *
 	 * @return string|string[]
 	 */
@@ -578,6 +589,7 @@ class Dynamic_Content {
 	 * Get Author Meta.
 	 *
 	 * @param array $data Dynamic Data.
+	 * @phpstan-param DynamicData $data
 	 *
 	 * @return string
 	 */
@@ -600,6 +612,7 @@ class Dynamic_Content {
 	 * Get Logged-in User Description.
 	 *
 	 * @param array $data Dynamic Data.
+	 * @phpstan-param DynamicData $data
 	 *
 	 * @return string
 	 */
@@ -651,6 +664,7 @@ class Dynamic_Content {
 	 * Get Query String Value.
 	 *
 	 * @param array $data Dynamic Data.
+	 * @phpstan-param DynamicData $data
 	 *
 	 * @return string
 	 */
@@ -751,6 +765,7 @@ class Dynamic_Content {
 	 * Get User Country.
 	 *
 	 * @param array $data Dynamic Data.
+	 * @phpstan-param DynamicData $data
 	 *
 	 * @return string
 	 */
@@ -768,11 +783,12 @@ class Dynamic_Content {
 	/**
 	 * Evaluate dynamic media content
 	 *
-	 * @param string           $path Current image path.
+	 * @param string|false     $path Current image path.
 	 * @param \WP_REST_Request $request Request data.
+	 * @phpstan-param \WP_REST_Request<array<string, mixed>> $request
 	 *
 	 * @since 2.0.9
-	 * @return string
+	 * @return string|false
 	 */
 	public function evaluate_content_media_server( $path, $request ) {
 		$type    = $request->get_param( 'type' );
@@ -842,11 +858,12 @@ class Dynamic_Content {
 	/**
 	 * Evaluate dynamic media content
 	 *
-	 * @param string $value Current image path.
-	 * @param array  $data Request data.
+	 * @param string|list<string>|false $value Current image path.
+	 * @param array                     $data Request data.
+	 * @phpstan-param DynamicData $data
 	 *
 	 * @since 2.0.9
-	 * @return string|string[]
+	 * @return string|list<string>|false
 	 */
 	public function evaluate_content_media_content( $value, $data ) {
 		if ( 'postMeta' === $data['type'] && isset( $data['meta'] ) && ! empty( $data['meta'] ) && ! self::is_protected_meta_key( $data['meta'] ) ) {

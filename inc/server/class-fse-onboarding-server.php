@@ -37,6 +37,8 @@ class FSE_Onboarding_Server {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
@@ -44,6 +46,8 @@ class FSE_Onboarding_Server {
 
 	/**
 	 * Register REST API route
+	 *
+	 * @return void
 	 */
 	public function register_routes() {
 		$namespace = $this->namespace . $this->version;

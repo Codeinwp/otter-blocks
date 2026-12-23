@@ -122,8 +122,9 @@ class Form_Records_Filters {
 	 * Get filter options.
 	 *
 	 * @param string $filter Filter.
+	 * @phpstan-param 'form'|'post' $filter
 	 *
-	 * @return array
+	 * @return array<array-key, string> Option value => option label.
 	 */
 	private function get_filter( $filter ) {
 		/**

@@ -9,6 +9,10 @@ namespace ThemeIsle\OtterPro\Server;
 
 /**
  * Class Filter_Blocks_Server
+ *
+ * FilteredBlock: a parsed block with the ID and title of the post that holds it.
+ *
+ * @phpstan-type FilteredBlock array{ID: int, post_title: string, blockName: string|null, attrs: BlockAttributes, innerBlocks: list<ParsedBlock>, innerHTML: string, innerContent: list<string|null>, ...<string, mixed>}
  */
 class Filter_Blocks_Server {
 
@@ -35,6 +39,8 @@ class Filter_Blocks_Server {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
@@ -42,6 +48,8 @@ class Filter_Blocks_Server {
 
 	/**
 	 * Register REST API route
+	 *
+	 * @return void
 	 */
 	public function register_routes() {
 		$namespace = $this->namespace . $this->version;
@@ -73,9 +81,10 @@ class Filter_Blocks_Server {
 	 *
 	 * Search WordPress posts for requested block type.
 	 *
-	 * @param mixed $request REST request.
+	 * @param \WP_REST_Request $request REST request.
+	 * @phpstan-param \WP_REST_Request<array{block: string, ...<string, mixed>}> $request
 	 * @since 1.7.0
-	 * @return mixed|\WP_REST_Response
+	 * @return false|\WP_REST_Response
 	 */
 	public function filter_blocks( $request ) {
 		if ( ! current_user_can( 'edit_posts' ) ) {
@@ -123,12 +132,15 @@ class Filter_Blocks_Server {
 	/**
 	 * Filter a particular block from a list of blocks
 	 *
-	 * @param object $post Post Object.
-	 * @param array  $post_blocks Post Blocks.
-	 * @param string $block Block that we want to filter out.
-	 * @param array  $blocks Array where we want to capture data.
+	 * @param \WP_Post $post Post Object.
+	 * @param array    $post_blocks Post Blocks.
+	 * @param string   $block Block that we want to filter out.
+	 * @param array    $blocks Array where we want to capture data.
+	 * @phpstan-param list<ParsedBlock> $post_blocks
+	 * @phpstan-param list<FilteredBlock> $blocks
 	 *
 	 * @return array
+	 * @phpstan-return list<FilteredBlock>
 	 */
 	public function get_review_blocks( $post, $post_blocks, $block, $blocks ) {
 		foreach ( $post_blocks as $post_block ) {

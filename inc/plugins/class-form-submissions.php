@@ -20,6 +20,20 @@ use WP_Query;
 
 /**
  * Class Form_Submissions
+ *
+ * @phpstan-import-type RequestValue from Form_Data_Request
+ * @phpstan-import-type FormInputMetadata from Form_Data_Request
+ * @phpstan-import-type ErrorCode from Form_Data_Response
+ * @phpstan-type FormRecordInput array{
+ *     label: RequestValue|null,
+ *     value: RequestValue|null,
+ *     type: RequestValue|null,
+ *     metadata: FormInputMetadata|string|null,
+ *     path?: string,
+ *     mime_type?: string,
+ *     attachment_id?: int,
+ *     saved_in_media?: bool
+ * }
  */
 class Form_Submissions {
 	/**
@@ -336,7 +350,7 @@ class Form_Submissions {
 		if ( class_exists( '\ThemeIsle\OtterPro\Plugins\Form_Pro_Features' ) ) {
 			$legacy_features = \ThemeIsle\OtterPro\Plugins\Form_Pro_Features::$instance;
 
-			// @phpstan-ignore-next-line the method is missing in older Otter Pro versions.
+			// The method is missing in older Otter Pro versions.
 			if ( $legacy_features && method_exists( $legacy_features, 'clean_files_from_uploads' ) ) {
 				remove_action( 'otter_form_after_submit', array( $legacy_features, 'clean_files_from_uploads' ) );
 			}
@@ -439,9 +453,10 @@ class Form_Submissions {
 	/**
 	 * Write the delivery status meta on a Record.
 	 *
-	 * @param int                               $record_id The record post ID.
-	 * @param string                            $status The delivery status.
-	 * @param array<array<string, string|null>> $errors The delivery errors.
+	 * @param int    $record_id The record post ID.
+	 * @param string $status The delivery status.
+	 * @param array  $errors The delivery errors.
+	 * @phpstan-param list<array{action: string, code: ErrorCode, message: string}> $errors
 	 * @return void
 	 */
 	private function write_delivery_meta( $record_id, $status, $errors = array() ) {
@@ -459,7 +474,7 @@ class Form_Submissions {
 	 *
 	 * @param string $redirect The redirect URL.
 	 * @param string $doaction The action being taken.
-	 * @param array  $object_ids The object IDs.
+	 * @param int[]  $object_ids The object IDs.
 	 *
 	 * @return string
 	 */
@@ -631,6 +646,7 @@ class Form_Submissions {
 	 *
 	 * @param Form_Data_Response $response The response.
 	 * @param \WP_REST_Request   $request The request.
+	 * @phpstan-param \WP_REST_Request<array<string, mixed>> $request
 	 * @return Form_Data_Response
 	 */
 	public function confirm_submission( $response, $request ) {
@@ -690,6 +706,7 @@ class Form_Submissions {
 	 * Apply the 'after_submit' action when changing the status from 'draft' to 'unread'.
 	 *
 	 * @param WP_Post $post The post.
+	 * @return void
 	 */
 	public function apply_hooks_on_draft_transition( $post ) {
 		if ( self::FORM_RECORD_TYPE !== $post->post_type ) {
@@ -727,6 +744,7 @@ class Form_Submissions {
 	 *
 	 * @param Form_Data_Request $form_data The form data.
 	 * @param int               $record_id The record ID.
+	 * @return void
 	 */
 	public function update_submission_dump_data( $form_data, $record_id ) {
 
@@ -758,6 +776,8 @@ class Form_Submissions {
 
 	/**
 	 * Move old drafts to unread.
+	 *
+	 * @return void
 	 */
 	public function move_old_stripe_draft_sessions_to_unread() {
 		$now = current_time( 'mysql' );

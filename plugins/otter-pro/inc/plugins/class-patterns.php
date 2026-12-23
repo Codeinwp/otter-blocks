@@ -38,7 +38,7 @@ class Patterns {
 	/**
 	 * Array mapping WordPress locale codes to available language codes provided by store.
 	 *
-	 * @var array
+	 * @var array<string, string>
 	 */
 	const AVAILABLE_LANGUAGES = [
 		'de_DE'        => 'de',
@@ -50,6 +50,7 @@ class Patterns {
 	 *
 	 * @since   1.0.0
 	 * @access  public
+	 * @return  void
 	 */
 	public function init() {
 		if ( License::has_active_license() ) {
@@ -63,6 +64,7 @@ class Patterns {
 	 * Maybe Sync Patterns
 	 *
 	 * @access  public
+	 * @return  void
 	 */
 	public function maybe_sync_patterns() {
 		if ( ! get_transient( self::PATTERNS_CACHE_KEY ) && ! get_transient( 'otter_pro_patterns_refetch' ) ) {
@@ -74,6 +76,7 @@ class Patterns {
 	 * Sync Patterns
 	 *
 	 * @access  public
+	 * @return  void
 	 */
 	public function sync_patterns() {
 		$url = add_query_arg(
@@ -120,6 +123,7 @@ class Patterns {
 	 * Register Patterns
 	 *
 	 * @access  public
+	 * @return  void
 	 */
 	public function register_patterns() {
 		$block_patterns = get_transient( self::PATTERNS_CACHE_KEY );
@@ -155,6 +159,8 @@ class Patterns {
 	 *
 	 * @param array  $block_pattern The block pattern.
 	 * @param string $lang_locale The user locale language code.
+	 *
+	 * @phpstan-param array{slug: string, title: string, content: string, categories: array<mixed>, minimum: int|float|numeric-string, ...<string, mixed>} $block_pattern
 	 *
 	 * @return array{title?: string, content?: string, description?: string, viewportWidth?: int, inserter?: bool, categories?: string[], keywords?: string[], blockTypes?: string[], postTypes?: string[], templateTypes?: string[], filePath?: string} The block pattern.
 	 */

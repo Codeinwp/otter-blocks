@@ -37,6 +37,8 @@ class Stripe_Server {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
@@ -44,6 +46,8 @@ class Stripe_Server {
 
 	/**
 	 * Register REST API route
+	 *
+	 * @return void
 	 */
 	public function register_routes() {
 		$namespace = $this->namespace . $this->version;
@@ -91,8 +95,10 @@ class Stripe_Server {
 	 * List Products.
 	 *
 	 * @param \WP_REST_Request $request The request.
+	 * @phpstan-param \WP_REST_Request<array<string, mixed>> $request
 	 * 
-	 * @return \WP_REST_Response
+	 * @return \Stripe\Collection|\WP_Error|array
+	 * @phpstan-return \Stripe\Collection<\Stripe\Product>|\WP_Error|array{}
 	 * @access  public
 	 */
 	public function get_products( \WP_REST_Request $request ) {
@@ -109,8 +115,10 @@ class Stripe_Server {
 	 * Get Product Pricing.
 	 *
 	 * @param \WP_REST_Request $request The request.
+	 * @phpstan-param \WP_REST_Request<array<string, mixed>> $request
 	 * 
-	 * @return \WP_REST_Response
+	 * @return \Stripe\Collection|\WP_Error|array
+	 * @phpstan-return \Stripe\Collection<\Stripe\Price>|\WP_Error|array{}
 	 * @access  public
 	 */
 	public function get_price( \WP_REST_Request $request ) {

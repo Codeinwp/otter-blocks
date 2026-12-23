@@ -41,6 +41,8 @@ class Form_Records_Export {
 
 	/**
 	 * Export submissions with ajax. Bulk export is a Pro feature.
+	 *
+	 * @return void
 	 */
 	public function export_submissions() {
 		if ( ! Pro::is_pro_active() ) {

@@ -21,6 +21,16 @@ class Form_Hidden_Block {
 	 * the server side output of the block.
 	 *
 	 * @param array $attributes Block attrs.
+	 * @phpstan-param array{
+	 *     id?: string,
+	 *     type?: string,
+	 *     label?: string,
+	 *     paramName?: string,
+	 *     mappedName?: string,
+	 *     inputWidth?: int|float,
+	 *     defaultValue?: string,
+	 *     ...<string, mixed>
+	 * } $attributes
 	 * @return mixed|string
 	 */
 	public function render( $attributes ) {

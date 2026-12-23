@@ -12,6 +12,9 @@ use Stripe\StripeClient;
 
 /**
  * Class Stripe_API
+ *
+ * @phpstan-type StripeRequestPath 'products'|'product'|'prices'|'price'|'create_session'|'get_session'|'session_items'|'get_subscription'
+ * @phpstan-type StripeCustomerPurchase array{id: string, mode: string, subscription_id?: string, product_id?: string}
  */
 class Stripe_API {
 
@@ -23,9 +26,9 @@ class Stripe_API {
 	public static $instance = null;
 
 	/**
-	 * Stripe Object.
+	 * Stripe Object. Not set when the API key is missing.
 	 *
-	 * @var StripeClient
+	 * @var StripeClient|null
 	 */
 	public $stripe;
 
@@ -70,6 +73,7 @@ class Stripe_API {
 	/**
 	 * Init
 	 *
+	 * @return void
 	 * @access public
 	 */
 	public function init() {
@@ -86,7 +90,7 @@ class Stripe_API {
 	/**
 	 * Build Error Message
 	 *
-	 * @param object $error Error Object.
+	 * @param \Stripe\Exception\ApiErrorException $error Error Object.
 	 *
 	 * @return \WP_Error
 	 * @access  public
@@ -138,8 +142,18 @@ class Stripe_API {
 	 *
 	 * @param string       $path Request path.
 	 * @param array|string $args Request arguments.
+	 * @phpstan-param StripeRequestPath $path
+	 * @phpstan-param array<string, mixed>|string $args
 	 *
 	 * @return mixed|\WP_Error|Collection
+	 * @phpstan-return \WP_Error|array{}|(
+	 *     $path is 'products' ? Collection<\Stripe\Product> : (
+	 *     $path is 'product' ? \Stripe\Product : (
+	 *     $path is 'prices' ? Collection<\Stripe\Price> : (
+	 *     $path is 'price' ? \Stripe\Price : (
+	 *     $path is 'create_session'|'get_session' ? \Stripe\Checkout\Session : (
+	 *     $path is 'session_items' ? Collection<\Stripe\LineItem> : \Stripe\Subscription
+	 * ))))))
 	 * @access public
 	 */
 	public function create_request( $path, $args = array() ) {
@@ -228,6 +242,7 @@ class Stripe_API {
 	 *
 	 * @param string $session_id Stripe Session ID.
 	 *
+	 * @return void
 	 * @access  public
 	 */
 	public function save_customer_data( $session_id ) {
@@ -316,6 +331,7 @@ class Stripe_API {
 	 * Get Customer ID for curent user.
 	 *
 	 * @return  array
+	 * @phpstan-return array<array-key, StripeCustomerPurchase>
 	 * @access  public
 	 */
 	public function get_customer_data() {

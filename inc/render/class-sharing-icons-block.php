@@ -11,6 +11,11 @@ use ThemeIsle\GutenbergBlocks\CSS\Blocks\Sharing_Icons_CSS;
 
 /**
  * Class Sharing_Icons_Block
+ *
+ * SharingIconAttribute: one service attribute. The editor saves an object with an `active` flag;
+ * block.json also allows a bare boolean, which older blocks saved.
+ *
+ * @phpstan-type SharingIconAttribute array{active?: bool, ...<string, mixed>}|bool
  */
 class Sharing_Icons_Block {
 
@@ -19,7 +24,8 @@ class Sharing_Icons_Block {
 	 *
 	 * @param string|null $context Context of the sharing icons block.
 	 *
-	 * @return array
+	 * @return array Share link data for each service, keyed by the service attribute name.
+	 * @phpstan-return array<'facebook'|'twitter'|'linkedin'|'pinterest'|'tumblr'|'reddit'|'whatsapp'|'email'|'telegram'|'mastodon'|'comments'|'threads', array{label: string, aria_label: string, url: string, svg: string, new_tab?: false}>
 	 */
 	public static function get_social_profiles( $context = null ) {
 		$current_url = home_url( add_query_arg( null, null ) );
@@ -128,7 +134,8 @@ class Sharing_Icons_Block {
 	/**
 	 * Checks if an icon is active and should be visible
 	 *
-	 * @param array|int $icon Icon to check.
+	 * @param array|bool $icon Icon to check.
+	 * @phpstan-param SharingIconAttribute $icon
 	 *
 	 * @return bool
 	 */
@@ -143,7 +150,8 @@ class Sharing_Icons_Block {
 	 * the server side output of the block.
 	 *
 	 * @param array $attributes Blocks attrs.
-	 * @return mixed|string
+	 * @phpstan-param array{id?: string, context?: string, facebook: SharingIconAttribute, twitter: SharingIconAttribute, linkedin: SharingIconAttribute, pinterest: SharingIconAttribute, tumblr: SharingIconAttribute, reddit: SharingIconAttribute, whatsapp: SharingIconAttribute, telegram: SharingIconAttribute, email: SharingIconAttribute, mastodon: SharingIconAttribute, comments: SharingIconAttribute, threads: SharingIconAttribute, ...<string, mixed>} $attributes
+	 * @return string
 	 */
 	public function render( $attributes ) {
 		$social_attributes = $this->get_social_profiles( isset( $attributes['context'] ) ? $attributes['context'] : null );

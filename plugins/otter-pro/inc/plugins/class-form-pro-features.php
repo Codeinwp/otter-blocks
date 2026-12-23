@@ -13,6 +13,9 @@ use ThemeIsle\GutenbergBlocks\Plugins\Stripe_API;
 
 /**
  * Class Form_Pro_Features
+ *
+ * @phpstan-import-type FormInput from Form_Data_Request
+ * @phpstan-import-type AutoresponderSettings from \ThemeIsle\GutenbergBlocks\Integration\Form_Settings_Data
  */
 class Form_Pro_Features {
 	/**
@@ -48,6 +51,8 @@ class Form_Pro_Features {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		if ( License::has_active_license() ) {
@@ -257,6 +262,7 @@ class Form_Pro_Features {
 	 * Delete the files uploaded from the File field via attachments.
 	 *
 	 * @param Form_Data_Request|null $form_data The files to delete.
+	 * @return Form_Data_Request|null
 	 * @since 2.2.5
 	 */
 	public function clean_files_from_uploads( $form_data ) {
@@ -380,6 +386,7 @@ class Form_Pro_Features {
 	 * Send autoresponder email to the subscriber.
 	 *
 	 * @param Form_Data_Request|null $form_data The files to load.
+	 * @return Form_Data_Request|null
 	 * @since 2.2.5
 	 */
 	public function send_autoresponder( $form_data ) {
@@ -492,6 +499,7 @@ class Form_Pro_Features {
 	 *
 	 * @param Form_Data_Request    $form_data     The form data.
 	 * @param array<string, mixed> $autoresponder The autoresponder settings (subject/body).
+	 * @phpstan-param AutoresponderSettings $autoresponder
 	 * @return string The email body to send. An empty string means: do not send.
 	 */
 	private function build_ai_autoresponder_body( $form_data, $autoresponder ) {
@@ -817,6 +825,7 @@ class Form_Pro_Features {
 	 * Send autoresponder email to the subscriber.
 	 *
 	 * @param Form_Data_Request|null $form_data The files to load.
+	 * @return Form_Data_Request|null
 	 * @since 2.4
 	 */
 	public function trigger_webhook( $form_data ) {
@@ -898,7 +907,8 @@ class Form_Pro_Features {
 	 * @param mixed             $payload The payload.
 	 * @param Form_Data_Request $form_data The form data.
 	 * @param mixed             $webhook The webhook.
-	 * @return mixed
+	 * @return mixed The payload with a field key => submitted value (or file path/URL) entry per input, when the payload is an array.
+	 * @phpstan-return ($payload is array ? array<array-key, mixed> : mixed)
 	 */
 	public function prepare_webhook_payload( $payload, $form_data, $webhook ) {
 
@@ -963,6 +973,7 @@ class Form_Pro_Features {
 	 *
 	 * @param string $content The content to replace the magic tags.
 	 * @param array  $form_inputs The form inputs.
+	 * @phpstan-param array<array-key, FormInput|string> $form_inputs
 	 * @param bool   $escape Whether to HTML-escape the values. Use false for plain-text content.
 	 * @since 2.2.5
 	 *
@@ -983,6 +994,7 @@ class Form_Pro_Features {
 	 * Mark request with Stripe as temp.
 	 *
 	 * @param Form_Data_Request|null $form_data The form data.
+	 * @return Form_Data_Request|null
 	 */
 	public function mark_request_with_stripe_as_temp( $form_data ) {
 		if ( ! isset( $form_data ) ) {
@@ -1013,6 +1025,7 @@ class Form_Pro_Features {
 	 * Create a Stripe session.
 	 *
 	 * @param Form_Data_Request|null $form_data The form data.
+	 * @return Form_Data_Request|null
 	 * @see https://stripe.com/docs/api/checkout/sessions/create
 	 */
 	public function create_stripe_session( $form_data ) {

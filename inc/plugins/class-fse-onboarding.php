@@ -26,6 +26,8 @@ class FSE_Onboarding {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		add_action( 'after_switch_theme', array( $this, 'on_switch_theme' ) );
@@ -123,9 +125,17 @@ class FSE_Onboarding {
 
 	/**
 	 * Get Theme Templates
+	 *
+	 * The templates come from the `otter-onboarding` theme support (see src/onboarding/README.md),
+	 * keyed by template type and then by template slug. `page_templates` is added as one more type.
+	 * PHP converts numeric slugs (for example `404`) to int keys. `content.raw` holds the file content:
+	 * a string, false when an HTML file cannot be read, or whatever a PHP template file returns.
+	 * The result passes through the `otter_fse_onboarding_templates` filter, so extra keys can occur.
 	 * 
 	 * @access public
 	 * @return array|false
+	 *
+	 * @phpstan-return array<int|string, array<int|string, array{title: string, template?: string, content: array{raw: mixed}, ...<string, mixed>}>>|false
 	 */
 	public function get_templates() {
 		$support = get_theme_support( self::SUPPORT_KEY );
@@ -194,7 +204,7 @@ class FSE_Onboarding {
 	 * Get Templates Types
 	 * 
 	 * @access public
-	 * @return array
+	 * @return list<int|string>
 	 */
 	public function get_templates_types() {
 		$templates = $this->get_templates();

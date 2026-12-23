@@ -22,9 +22,12 @@ class Tracker {
 	/**
 	 * Send data to the server if the user has opted in.
 	 *
-	 * @param array<array> $events Data to track.
-	 * @param array        $options Options.
+	 * @param array $events Data to track.
+	 * @param array $options Options.
 	 * @return void
+	 *
+	 * @phpstan-param list<array{feature: string, featureComponent?: string, featureValue?: mixed, ...<string, mixed>}> $events
+	 * @phpstan-param array{hasConsent?: bool} $options
 	 */
 	public static function track( $events, $options = array() ) {
 

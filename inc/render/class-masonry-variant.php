@@ -20,6 +20,8 @@ class Masonry_Variant {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		add_filter( 'render_block', array( $this, 'render_blocks' ), 10, 2 );
@@ -30,7 +32,8 @@ class Masonry_Variant {
 	 *
 	 * @param string $block_content Blocks content.
 	 * @param array  $block Blocks data.
-	 * @return mixed|string
+	 * @phpstan-param ParsedBlock $block
+	 * @return string
 	 */
 	public function render_blocks( $block_content, $block ) {
 		if ( ! is_admin() && 'core/gallery' === $block['blockName'] && isset( $block['attrs']['isMasonry'] ) ) {

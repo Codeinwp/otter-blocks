@@ -34,6 +34,8 @@ class License {
 
 	/**
 	 * Initialize the class
+	 *
+	 * @return void
 	 */
 	public function init() {
 		add_action( 'admin_init', array( $this, 'inherit_license_from_neve' ) );
@@ -41,6 +43,8 @@ class License {
 
 	/**
 	 * Inherit license from Neve
+	 *
+	 * @return void
 	 */
 	public function inherit_license_from_neve() {
 		$should_inherit = ! get_option( 'otter_pro_inherited_autoactivate', false );

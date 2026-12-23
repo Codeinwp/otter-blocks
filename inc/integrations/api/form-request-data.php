@@ -10,6 +10,79 @@ namespace ThemeIsle\GutenbergBlocks\Integration;
 /**
  * Class Form_Data_Request
  *
+ * The request data is untrusted JSON sent by src/blocks/frontend/form (or by the editor).
+ * sanitize_request_data() turns every scalar into a string and keeps arrays, so any key can
+ * hold a string or a nested array. The shapes below only name the known keys.
+ *
+ * @phpstan-type RequestValue string|array<array-key, RequestValue>
+ * @phpstan-type FormInputMetadata array{
+ *     version?: RequestValue,
+ *     name?: RequestValue,
+ *     size?: RequestValue,
+ *     data?: RequestValue,
+ *     fieldOptionName?: RequestValue,
+ *     position?: RequestValue,
+ *     mappedName?: RequestValue,
+ *     ...<array-key, RequestValue>
+ * }
+ * @phpstan-type FormInput array{
+ *     label?: RequestValue,
+ *     value?: RequestValue,
+ *     type?: RequestValue,
+ *     id?: RequestValue,
+ *     metadata?: FormInputMetadata|string,
+ *     ...<array-key, RequestValue>
+ * }
+ * @phpstan-type RequestPayload array{
+ *     formInputsData?: array<array-key, FormInput|string>|string,
+ *     token?: RequestValue,
+ *     captchaProvider?: RequestValue,
+ *     emailSubject?: RequestValue,
+ *     formOption?: RequestValue,
+ *     formId?: RequestValue,
+ *     nonceValue?: RequestValue,
+ *     antiSpamTime?: RequestValue,
+ *     antiSpamHoneyPot?: RequestValue,
+ *     postUrl?: RequestValue,
+ *     postId?: RequestValue,
+ *     action?: RequestValue,
+ *     consent?: RequestValue,
+ *     provider?: RequestValue,
+ *     apiKey?: RequestValue,
+ *     to?: RequestValue,
+ *     site?: RequestValue,
+ *     ...<array-key, RequestValue>
+ * }
+ * @phpstan-type RequestData array{handler?: RequestValue, action?: RequestValue, payload?: RequestPayload|string, ...<array-key, RequestValue>}
+ * @phpstan-type UploadedFile array{
+ *     success: true,
+ *     file_name: string,
+ *     file_path: string,
+ *     file_type: string,
+ *     file_url: string,
+ *     error: null,
+ *     key: string,
+ *     file_location_slug?: string
+ * }
+ * @phpstan-type MediaLibraryFile array{file_path: string, file_name: string, file_type: string, file_id: int}
+ * @phpstan-type RequestMetadata array{
+ *     otter_form_record_id?: int,
+ *     otter_form_stripe_checkout_session_id?: string,
+ *     otter_form_stripe_payment_intent_id?: string|\Stripe\PaymentIntent|null,
+ *     otter_form_record_ai_autoresponder?: mixed,
+ *     frontend_external_confirmation_url?: string|null,
+ *     ...<string, mixed>
+ * }
+ * @phpstan-type RequestDump array{
+ *     form_data: RequestData|string,
+ *     uploaded_files_path: array<string, UploadedFile>,
+ *     files_loaded_to_media_library: array<string, MediaLibraryFile>,
+ *     keep_uploaded_files: bool,
+ *     metadata: RequestMetadata
+ * }
+ * @phpstan-type FormWarning array{code: ErrorCode, details: string|null}
+ * @phpstan-import-type ErrorCode from Form_Data_Response
+ *
  * @since 2.0.0
  */
 class Form_Data_Request {
@@ -17,7 +90,8 @@ class Form_Data_Request {
 	/**
 	 * Request Data.
 	 *
-	 * @var array
+	 * @var array|string
+	 * @phpstan-var RequestData|string
 	 * @since 2.0.0
 	 */
 	protected $request_data = array();
@@ -25,7 +99,7 @@ class Form_Data_Request {
 	/**
 	 * Integration Data.
 	 *
-	 * @var Form_Settings_Data
+	 * @var Form_Settings_Data|null
 	 * @since 2.0.0
 	 */
 	protected $form_options = null;
@@ -33,7 +107,8 @@ class Form_Data_Request {
 	/**
 	 * Request.
 	 *
-	 * @var \WP_REST_Request
+	 * @var \WP_REST_Request|null
+	 * @phpstan-var \WP_REST_Request<array<string, mixed>>|null
 	 * @since 2.3
 	 */
 	protected $request = null;
@@ -55,9 +130,10 @@ class Form_Data_Request {
 	protected $changed_provider = false;
 
 	/**
-	 * Attachments from form.
+	 * Attachments from form, keyed by the file key of the request (`metadata.data`).
 	 *
 	 * @var array
+	 * @phpstan-var array<string, UploadedFile>
 	 * @since 2.2.3
 	 */
 	protected $uploaded_files_path = array();
@@ -71,9 +147,10 @@ class Form_Data_Request {
 	protected $keep_uploaded_files = false;
 
 	/**
-	 * Files loaded to media library.
+	 * Files loaded to media library, keyed by the file key of the request (`metadata.data`).
 	 *
 	 * @var array
+	 * @phpstan-var array<string, MediaLibraryFile>
 	 * @since 2.2.3
 	 */
 	protected $files_loaded_to_media_library = array();
@@ -81,7 +158,8 @@ class Form_Data_Request {
 	/**
 	 * Error code.
 	 *
-	 * @var string
+	 * @var string|null
+	 * @phpstan-var ErrorCode|null
 	 * @since 2.2.3
 	 */
 	protected $error_code = null;
@@ -89,7 +167,7 @@ class Form_Data_Request {
 	/**
 	 * Error details.
 	 *
-	 * @var string
+	 * @var string|null
 	 * @since 2.2.3
 	 */
 	protected $error_details = null;
@@ -100,6 +178,7 @@ class Form_Data_Request {
 	 * Those are used to inform the admin about some issues that happened during the form submission.
 	 *
 	 * @var array $warning_codes Warning codes.
+	 * @phpstan-var list<FormWarning>
 	 * @since 2.2.5
 	 */
 	protected $warning_codes = array();
@@ -113,6 +192,7 @@ class Form_Data_Request {
 	 * suppresses primary delivery and produces an error response for the visitor.
 	 *
 	 * @var string|null $infrastructure_failure_code Infrastructure failure code.
+	 * @phpstan-var ErrorCode|null
 	 * @since 3.1
 	 */
 	protected $infrastructure_failure_code = null;
@@ -129,6 +209,7 @@ class Form_Data_Request {
 	 * The form metadata generated through the request. Use prefix 'frontend_' to make the value visible in the frontend.
 	 *
 	 * @var array
+	 * @phpstan-var RequestMetadata
 	 * @since 2.4
 	 */
 	public $metadata = array();
@@ -137,7 +218,8 @@ class Form_Data_Request {
 	 * Constructor.
 	 *
 	 * @access  public
-	 * @param \WP_REST_Request $request Request Data.
+	 * @param \WP_REST_Request|null $request Request Data.
+	 * @phpstan-param \WP_REST_Request<array<string, mixed>>|null $request
 	 * @since 2.0.3
 	 */
 	public function __construct( $request = null ) {
@@ -171,7 +253,8 @@ class Form_Data_Request {
 	/**
 	 * Set the form data.
 	 *
-	 * @param mixed $form_request_data The form data.
+	 * @param array|string $form_request_data The form data.
+	 * @phpstan-param RequestData|string $form_request_data
 	 * @return void
 	 */
 	private function set_data_from_request( $form_request_data ) {
@@ -193,7 +276,8 @@ class Form_Data_Request {
 	 * Get the value of the field from the request.
 	 *
 	 * @param string $key The name of the field.
-	 * @return mixed
+	 * @return array|string|null
+	 * @phpstan-return RequestValue|null
 	 * @since 2.0.3
 	 */
 	public function get_root_data( $key ) {
@@ -204,7 +288,8 @@ class Form_Data_Request {
 	 * Get the item from the payload.
 	 *
 	 * @param string $key The name of the item.
-	 * @return mixed|null
+	 * @return array|string|null
+	 * @phpstan-return RequestValue|null
 	 * @since 2.0.3
 	 */
 	public function get_data_from_payload( $key ) {
@@ -270,7 +355,7 @@ class Form_Data_Request {
 	 * Check if the root data of the request has the given fields.
 	 * The root data is the top level structure of the request.
 	 *
-	 * @param array $keys The name of the fields.
+	 * @param string[] $keys The name of the fields.
 	 * @return boolean
 	 * @since 2.0.0
 	 */
@@ -286,7 +371,7 @@ class Form_Data_Request {
 	/**
 	 * Check if the given data fields are set in the payload.
 	 *
-	 * @param array $keys The name of the fields.
+	 * @param string[] $keys The name of the fields.
 	 * @return boolean
 	 * @since 2.0.3
 	 */
@@ -302,8 +387,9 @@ class Form_Data_Request {
 	/**
 	 * Sanitize the request data.
 	 *
-	 * @param array $data The data from the request.
-	 * @return array Sanitized field data.
+	 * @param mixed $data The data from the request.
+	 * @return array|string Sanitized field data.
+	 * @phpstan-return ($data is array ? array<array-key, RequestValue> : string)
 	 * @since 2.0.0
 	 */
 	public static function sanitize_request_data( $data ) {
@@ -313,8 +399,9 @@ class Form_Data_Request {
 	/**
 	 * Sanitize the given array.
 	 *
-	 * @param array<string, string|array<string,string>>|string $value The array with the values.
+	 * @param mixed $value The array with the values.
 	 * @return array|string
+	 * @phpstan-return ($value is array ? array<array-key, RequestValue> : string)
 	 * @since 2.0.3
 	 */
 	public static function sanitize_array_map_deep( $value ) {
@@ -336,7 +423,8 @@ class Form_Data_Request {
 	/**
 	 * Get the form input data.
 	 *
-	 * @return mixed Form input data.
+	 * @return array|string|null Form input data.
+	 * @phpstan-return array<array-key, FormInput|string>|string|null
 	 * @since 2.0.0
 	 */
 	public function get_fields() {
@@ -366,6 +454,7 @@ class Form_Data_Request {
 	 * Get the attachments.
 	 *
 	 * @return array
+	 * @phpstan-return array<string, UploadedFile>
 	 */
 	public function get_uploaded_files_path() {
 		return $this->uploaded_files_path;
@@ -375,6 +464,7 @@ class Form_Data_Request {
 	 * Set the attachments.
 	 *
 	 * @param array $uploaded_files_path The attachments.
+	 * @phpstan-param array<string, UploadedFile> $uploaded_files_path
 	 * @return void
 	 */
 	public function set_uploaded_files_path( $uploaded_files_path ) {
@@ -420,6 +510,7 @@ class Form_Data_Request {
 	 * Get the files loaded to media library.
 	 *
 	 * @return array
+	 * @phpstan-return array<string, MediaLibraryFile>
 	 * @since 2.2.3
 	 */
 	public function get_files_loaded_to_media_library() {
@@ -430,6 +521,7 @@ class Form_Data_Request {
 	 * Set the files loaded to media library.
 	 *
 	 * @param array|mixed $files_loaded_to_media_library The files loaded to media library.
+	 * @phpstan-param array<string, MediaLibraryFile>|mixed $files_loaded_to_media_library
 	 * @return void
 	 * @since 2.2.3
 	 */
@@ -443,6 +535,7 @@ class Form_Data_Request {
 	 * Check if we have an error.
 	 *
 	 * @return bool
+	 * @phpstan-assert-if-true !null $this->get_error_code()
 	 * @since 2.2.3
 	 */
 	public function has_error() {
@@ -452,7 +545,8 @@ class Form_Data_Request {
 	/**
 	 * Get the error code.
 	 *
-	 * @return string
+	 * @return string|null
+	 * @phpstan-return ErrorCode|null
 	 * @since 2.2.3
 	 */
 	public function get_error_code() {
@@ -462,8 +556,9 @@ class Form_Data_Request {
 	/**
 	 * Set the error.
 	 *
-	 * @param string $error_code The error code.
-	 * @param string $error_details The error details.
+	 * @param string      $error_code The error code.
+	 * @param string|null $error_details The error details.
+	 * @phpstan-param ErrorCode $error_code
 	 * @return void
 	 * @since 2.2.3
 	 */
@@ -476,6 +571,7 @@ class Form_Data_Request {
 	 * Check if an infrastructure failure occurred (e.g. captcha provider unreachable).
 	 *
 	 * @return bool
+	 * @phpstan-assert-if-true !null $this->get_infrastructure_failure_code()
 	 * @since 3.1
 	 */
 	public function has_infrastructure_failure() {
@@ -486,6 +582,7 @@ class Form_Data_Request {
 	 * Get the infrastructure failure code.
 	 *
 	 * @return string|null
+	 * @phpstan-return ErrorCode|null
 	 * @since 3.1
 	 */
 	public function get_infrastructure_failure_code() {
@@ -499,8 +596,9 @@ class Form_Data_Request {
 	 * the Submission Record is still saved (and marked failed), primary delivery is
 	 * skipped and the visitor sees the configured error message.
 	 *
-	 * @param string $code The failure code.
-	 * @param string $details The failure details.
+	 * @param string      $code The failure code.
+	 * @param string|null $details The failure details.
+	 * @phpstan-param ErrorCode $code
 	 * @return void
 	 * @since 3.1
 	 */
@@ -513,6 +611,7 @@ class Form_Data_Request {
 	 * Check if a Submission Record was saved for this request.
 	 *
 	 * @return bool
+	 * @phpstan-assert-if-true int $this->get_record_id()
 	 * @since 3.1
 	 */
 	public function has_record_id() {
@@ -543,7 +642,8 @@ class Form_Data_Request {
 	/**
 	 * Get the first email from the input's form.
 	 *
-	 * @return mixed|string
+	 * @return array|string|null The value of the first email field, or an empty string.
+	 * @phpstan-return RequestValue|null
 	 * @since 2.2.3
 	 */
 	public function get_first_email_from_input_fields() {
@@ -609,8 +709,9 @@ class Form_Data_Request {
 	/**
 	 * Add a warning code.
 	 *
-	 * @param string $code The code.
-	 * @param string $details The details.
+	 * @param string      $code The code.
+	 * @param string|null $details The details.
+	 * @phpstan-param ErrorCode $code
 	 * @return void
 	 */
 	public function add_warning( $code, $details = null ) {
@@ -624,6 +725,7 @@ class Form_Data_Request {
 	 * Get the warning codes.
 	 *
 	 * @return array
+	 * @phpstan-return list<FormWarning>
 	 */
 	public function get_warning_codes() {
 		return $this->warning_codes;
@@ -641,7 +743,7 @@ class Form_Data_Request {
 	/**
 	 * Check if we have ONE of the given warning codes.
 	 *
-	 * @param array $codes The codes.
+	 * @param array<int|string> $codes The codes.
 	 * @return bool
 	 */
 	public function has_warning_codes( $codes ) {
@@ -656,7 +758,8 @@ class Form_Data_Request {
 	/**
 	 * Get the form option id.
 	 *
-	 * @return mixed|string|null
+	 * @return array|string|null
+	 * @phpstan-return RequestValue|null
 	 */
 	public function get_form_option_id() {
 		return $this->get_data_from_payload( 'formOption' );
@@ -666,6 +769,7 @@ class Form_Data_Request {
 	 * The API Request.
 	 *
 	 * @return \WP_REST_Request|null
+	 * @phpstan-return \WP_REST_Request<array<string, mixed>>|null
 	 */
 	public function get_request() {
 		return $this->request;
@@ -674,7 +778,7 @@ class Form_Data_Request {
 	/**
 	 * Get the saving mode.
 	 *
-	 * @return string|null
+	 * @return string
 	 */
 	public function get_saving_mode() {
 		return $this->saving_mode;
@@ -734,6 +838,7 @@ class Form_Data_Request {
 	 * Dump the data. Can be used to reconstruct the object.
 	 *
 	 * @return array The data to dump.
+	 * @phpstan-return RequestDump
 	 */
 	public function dump_data() {
 		return array(
@@ -749,6 +854,7 @@ class Form_Data_Request {
 	 * Create a new instance from dumped data.
 	 *
 	 * @param array $dumped_data The dumped data.
+	 * @phpstan-param RequestDump $dumped_data
 	 * @return Form_Data_Request
 	 */
 	public static function create_from_dump( $dumped_data ) {

@@ -19,6 +19,20 @@ class Form_Multiple_Choice_Block {
 	 * the server side output of the block.
 	 *
 	 * @param array $attributes Block attrs.
+	 * @phpstan-param array{
+	 *     id?: string,
+	 *     type?: string,
+	 *     label?: string,
+	 *     placeholder?: string,
+	 *     isRequired?: bool,
+	 *     mappedName?: string,
+	 *     labelColor?: string,
+	 *     inputWidth?: array<string, mixed>,
+	 *     helpText?: string,
+	 *     options?: string|array<array-key, mixed>,
+	 *     multipleSelection?: bool,
+	 *     ...<string, mixed>
+	 * } $attributes
 	 * @return mixed|string
 	 */
 	public function render( $attributes ) {
@@ -132,12 +146,12 @@ class Form_Multiple_Choice_Block {
 	/**
 	 * Render a select field.
 	 *
-	 * @param string $label The label of the field.
-	 * @param array  $options_array The options of the field.
-	 * @param string $id The id of the field.
-	 * @param string $name The name of the field.
-	 * @param bool   $is_multiple The multiple status of the field.
-	 * @param bool   $is_required The required status of the field.
+	 * @param string                  $label The label of the field.
+	 * @param array<array-key, mixed> $options_array The options of the field.
+	 * @param string                  $id The id of the field.
+	 * @param string                  $name The name of the field.
+	 * @param bool                    $is_multiple The multiple status of the field.
+	 * @param bool                    $is_required The required status of the field.
 	 * @return string
 	 */
 	public function render_select_field( $label, $options_array, $id, $name, $is_multiple, $is_required ) {

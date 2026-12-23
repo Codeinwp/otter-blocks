@@ -12,6 +12,8 @@ use ThemeIsle\GutenbergBlocks\Render\Review_Block;
 
 /**
  * Class Review_Comparison_Block
+ *
+ * @phpstan-import-type ReviewFeature from Review_Block
  */
 class Review_Comparison_Block {
 
@@ -22,7 +24,8 @@ class Review_Comparison_Block {
 	 * the server side output of the block.
 	 *
 	 * @param array $attributes Blocks attrs.
-	 * @return mixed|string
+	 * @phpstan-param array{id?: string, reviews: list<string>, ...<string, mixed>} $attributes Each review is "<post ID>-<last 8 characters of the review block id>".
+	 * @return string|void Nothing when the block has no reviews attribute.
 	 */
 	public function render( $attributes ) {
 		if ( ! isset( $attributes['reviews'] ) ) {
@@ -245,8 +248,9 @@ class Review_Comparison_Block {
 	 * Get overall ratings
 	 *
 	 * @param array $features An array of features.
+	 * @phpstan-param list<ReviewFeature> $features
 	 *
-	 * @return float
+	 * @return int|float Average rating on a 0 to 5 scale; 0 without features.
 	 */
 	public function get_overall_ratings( $features ) {
 		if ( count( $features ) <= 0 ) {
@@ -270,7 +274,7 @@ class Review_Comparison_Block {
 	/**
 	 * Get ratings stars
 	 *
-	 * @param float $ratings Ratings.
+	 * @param int|float $ratings Ratings.
 	 *
 	 * @return string
 	 */
@@ -304,8 +308,12 @@ class Review_Comparison_Block {
 	 * @param array $post_blocks Post Blocks.
 	 * @param array $block Variable where we capture the data.
 	 * @param array $id Block ID.
+	 * @phpstan-param list<ParsedBlock> $post_blocks
+	 * @phpstan-param ParsedBlock|array{} $block
+	 * @phpstan-param list<string> $id The review reference split on "-": post ID, then the last 8 characters of the block id.
 	 *
-	 * @return array
+	 * @return array The matching review block, or $block unchanged when none matches.
+	 * @phpstan-return ParsedBlock|array{}
 	 */
 	public function get_review_block( $post_blocks, $block, $id ) {
 		foreach ( $post_blocks as $post_block ) {

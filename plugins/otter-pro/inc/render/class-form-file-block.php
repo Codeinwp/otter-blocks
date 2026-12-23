@@ -21,6 +21,24 @@ class Form_File_Block {
 	 * the server side output of the block.
 	 *
 	 * @param array $attributes Block attrs.
+	 * @phpstan-param array{
+	 *     id?: string,
+	 *     type?: string,
+	 *     label?: string,
+	 *     placeholder?: string,
+	 *     isRequired?: bool,
+	 *     mappedName?: string,
+	 *     labelColor?: string,
+	 *     inputWidth?: int|float,
+	 *     helpText?: string,
+	 *     maxFileSize?: string,
+	 *     allowedFileTypes?: array<array-key, mixed>,
+	 *     saveFiles?: string,
+	 *     multipleFiles?: bool,
+	 *     fieldOptionName?: string,
+	 *     maxFilesNumber?: string,
+	 *     ...<string, mixed>
+	 * } $attributes
 	 * @return mixed|string
 	 */
 	public function render( $attributes ) {

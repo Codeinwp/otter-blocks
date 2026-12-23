@@ -46,6 +46,7 @@ class Live_Search_Server {
 	 * Initialize the class
 	 *
 	 * @since 2.0.0
+	 * @return void
 	 */
 	public function init() {
 		/**
@@ -59,8 +60,8 @@ class Live_Search_Server {
 	/**
 	 * Add custom query vars.
 	 *
-	 * @param array $query_vars Query vars.
-	 * @return array
+	 * @param string[] $query_vars Query vars.
+	 * @return string[]
 	 */
 	public function add_query_vars( $query_vars ) {
 		$query_vars[] = 'o_post_type';
@@ -71,6 +72,7 @@ class Live_Search_Server {
 	 * Parse the custom query vars.
 	 *
 	 * @param WP_Query $query WP Query object.
+	 * @return WP_Query The same query; parse_query is an action, so WordPress ignores the value.
 	 */
 	public function parse_query( $query ) {
 		if ( $query->is_main_query() && $query->is_search() && $query->get( 'o_post_type' ) ) {
@@ -177,11 +179,11 @@ class Live_Search_Server {
 	/**
 	 * Prepare the search query. Remove the post types that are not searchable.
 	 * 
-	 * @param string       $s Search query.
-	 * @param string|array $post_types Post type.
-	 * @param string       $cat Category.
+	 * @param string              $s Search query.
+	 * @param string|array<mixed> $post_types Post type names, as an array or a comma-separated string, from the request.
+	 * @param string              $cat Category.
 	 * 
-	 * @return array
+	 * @return array{posts_per_page: int, s: string, post_status: string, post_type: list<string>|string, category_name?: string} WP_Query arguments; post_type is empty when no post type was requested.
 	 */
 	public function prepare_search_query( $s, $post_types, $cat = '' ) {
 		$s   = sanitize_text_field( $s );

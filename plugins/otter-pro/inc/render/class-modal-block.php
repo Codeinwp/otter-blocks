@@ -26,8 +26,9 @@ class Modal_Block {
 	 * @param array     $attributes The block attributes.
 	 * @param string    $content The saved content.
 	 * @param \WP_Block $block The parsed block.
+	 * @phpstan-param array{id?: string, anchor?: string, showClose: bool, outsideClose: bool, anchorClose: bool, closeAnchor?: string, closeButtonType?: string, disableOn?: string, trigger?: string, recurringClose?: int, recurringTime?: int, lockScrolling?: bool, ...<string, mixed>} $attributes `trigger`, `recurringClose`, `recurringTime` and `lockScrolling` are not in block.json; the Pro editor types declare them.
 	 * 
-	 * @return mixed|string
+	 * @return string
 	 */
 	public function render( $attributes, $content, $block ) {
 

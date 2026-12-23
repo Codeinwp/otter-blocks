@@ -1,0 +1,40 @@
+<?php
+/**
+ * More precise block parser types than wordpress-stubs provides.
+ *
+ * wordpress-stubs types `innerBlocks` as `array[]`, which loses the block shape one level down.
+ * `ParsedBlock` is a recursive type alias defined in phpstan.neon.
+ */
+
+/**
+ * @param string $content Post content.
+ * @return list<ParsedBlock>
+ */
+function parse_blocks( $content ) {}
+
+/**
+ * @param ParsedBlock $block Parsed block.
+ * @return string
+ */
+function serialize_block( $block ) {}
+
+/**
+ * @param array<ParsedBlock> $blocks Parsed blocks.
+ * @return string
+ */
+function serialize_blocks( $blocks ) {}
+
+/**
+ * @param ParsedBlock $parsed_block Parsed block.
+ * @return string
+ */
+function render_block( $parsed_block ) {}
+
+/**
+ * WordPress keeps unknown pattern properties, so the shape is open, unlike in wordpress-stubs.
+ *
+ * @param string $pattern_name Pattern name with namespace.
+ * @param array{title?: string, content?: string, description?: string, viewportWidth?: int, inserter?: bool, categories?: string[], keywords?: string[], blockTypes?: string[], postTypes?: string[], templateTypes?: string[], filePath?: string, ...<string, mixed>} $pattern_properties Pattern properties.
+ * @return bool
+ */
+function register_block_pattern( $pattern_name, $pattern_properties ) {}
