@@ -198,7 +198,7 @@ class Stripe_API {
 	 * @param string $session_id Stripe Session ID.
 	 * @param string $price_id Price ID.
 	 *
-	 * @return false|string
+	 * @return false|string|\WP_Error False if the session is unknown or is for another price, an error if Stripe could not tell.
 	 * @access  public
 	 */
 	public function get_status_for_price_id( $session_id, $price_id ) {
@@ -206,7 +206,10 @@ class Stripe_API {
 		$items   = is_wp_error( $session ) ? $session : $this->create_request( 'session_items', $session_id );
 
 		if ( is_wp_error( $items ) ) {
-			return false;
+			$error = $items->get_error_data();
+
+			// Stripe answered that there is no such session, for example for an old or mistyped link.
+			return isset( $error['status'] ) && in_array( $error['status'], array( 400, 404 ), true ) ? false : $items;
 		}
 
 		$status    = 'complete' === $session['status'] ? 'success' : 'error';

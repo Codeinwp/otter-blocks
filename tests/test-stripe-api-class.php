@@ -168,7 +168,7 @@ class TestStripeAPI extends WP_UnitTestCase {
 			\Stripe\ApiRequestor::setHttpClient( new StripeHttpClientMock() );
 		}
 
-		$this->assertSame( $expected, $result );
+		$this->assertSame( $expected, is_wp_error( $result ) ? $result->get_error_code() : $result );
 		$this->assertCount( 1, $this->stripe_api->get_customer_data() );
 	}
 
@@ -262,6 +262,7 @@ class TestStripeAPI extends WP_UnitTestCase {
 					return $api->get_status_for_price_id( 'sess_missing', 'price_1' );
 				},
 				false,
+				'otter_stripe_missing_key',
 			),
 			'subscription purchase' => array(
 				static function ( $api ) {
@@ -288,7 +289,7 @@ class TestStripeAPI extends WP_UnitTestCase {
 		);
 		foreach ( $calls as $name => $call ) {
 			$cases[ $name . ', Stripe error' ] = array( true, $call[0], $call[1] );
-			$cases[ $name . ', no key' ]       = array( false, $call[0], $call[1] );
+			$cases[ $name . ', no key' ]       = array( false, $call[0], isset( $call[2] ) ? $call[2] : $call[1] );
 		}
 
 		return $cases;
