@@ -86,19 +86,26 @@ class Stripe_API {
 	/**
 	 * Build Error Message
 	 *
-	 * @param object $error Error Object.
+	 * @param \Stripe\Exception\ExceptionInterface $error Error Object.
 	 *
 	 * @return \WP_Error
 	 * @access  public
 	 */
 	public function build_error_response( $error ) {
+		$details = $error instanceof \Stripe\Exception\ApiErrorException ? $error->getError() : null;
+
+		// Stripe was not reached, or its reply was not a Stripe reply. The exception text can hold the raw reply, so do not show it.
+		if ( null === $details ) {
+			return new \WP_Error( 'otter_stripe_error', __( 'Could not get a valid response from Stripe. Please try again later.', 'otter-blocks' ) );
+		}
+
 		return new \WP_Error(
 			'otter_stripe_error',
-			$error->getError()->message,
+			$details->message,
 			array(
 				'status' => $error->getHttpStatus(),
-				'code'   => $error->getError()->code,
-				'type'   => $error->getError()->type,
+				'code'   => $details->code,
+				'type'   => $details->type,
 			)
 		);
 	}
@@ -178,17 +185,7 @@ class Stripe_API {
 				default:
 					break;
 			}
-		} catch ( \Stripe\Exception\CardException $e ) {
-			$response = $this->build_error_response( $e );
-		} catch ( \Stripe\Exception\RateLimitException $e ) {
-			$response = $this->build_error_response( $e );
-		} catch ( \Stripe\Exception\InvalidRequestException $e ) {
-			$response = $this->build_error_response( $e );
-		} catch ( \Stripe\Exception\AuthenticationException $e ) {
-			$response = $this->build_error_response( $e );
-		} catch ( \Stripe\Exception\ApiConnectionException $e ) {
-			$response = $this->build_error_response( $e );
-		} catch ( \Stripe\Exception\ApiErrorException $e ) {
+		} catch ( \Stripe\Exception\ExceptionInterface $e ) {
 			$response = $this->build_error_response( $e );
 		}
 

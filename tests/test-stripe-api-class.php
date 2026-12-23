@@ -173,6 +173,72 @@ class TestStripeAPI extends WP_UnitTestCase {
 	}
 
 	/**
+	 * When Stripe can not be reached or its reply is not JSON, the request returns an error with a message.
+	 *
+	 * @dataProvider broken_replies
+	 *
+	 * @param callable $reply The reply of the HTTP client.
+	 */
+	public function test_broken_reply_returns_error_with_message( $reply ) {
+		\Stripe\ApiRequestor::setHttpClient(
+			new class( $reply ) implements \Stripe\HttpClient\ClientInterface {
+				/**
+				 * The reply.
+				 *
+				 * @var callable
+				 */
+				private $reply;
+
+				/**
+				 * Constructor.
+				 *
+				 * @param callable $reply The reply.
+				 */
+				public function __construct( $reply ) {
+					$this->reply = $reply;
+				}
+
+				/**
+				 * Answer every request with the reply.
+				 */
+				public function request( $method, $absUrl, $headers, $params, $hasFile ) {
+					return ( $this->reply )();
+				}
+			}
+		);
+
+		try {
+			$result = $this->stripe_api->create_request( 'get_session', 'sess_1' );
+		} finally {
+			\Stripe\ApiRequestor::setHttpClient( new StripeHttpClientMock() );
+		}
+
+		$this->assertWPError( $result );
+		$this->assertNotEmpty( $result->get_error_message() );
+		$this->assertStringNotContainsString( '<html>', $result->get_error_message() );
+	}
+
+	/**
+	 * Replies that have no Stripe error object.
+	 *
+	 * @return array
+	 */
+	public function broken_replies() {
+		return array(
+			'no connection' => array(
+				static function () {
+					throw new \Stripe\Exception\ApiConnectionException( 'Could not connect to Stripe.' );
+				},
+			),
+			'HTML page'     => array(
+				static function () {
+					return array( '<html>Bad gateway</html>', 502, array() );
+				},
+			),
+		);
+	}
+
+	/**
 	 * Calls that read a Stripe response, with their result when the request fails.
 	 *
 	 * @return array
