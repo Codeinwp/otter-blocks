@@ -191,8 +191,7 @@ class AI_Client_Adaptor {
 			}
 
 			if ( ! empty( $history ) ) {
-				// The wordpress-stubs @method tag under-qualifies the Message type (generator quirk).
-				$builder = $builder->with_history( ...$history ); /* @phpstan-ignore argument.type */
+				$builder = $builder->with_history( ...$history );
 			}
 
 			$builder = $builder->with_text( $prompt_text );
@@ -530,8 +529,7 @@ class AI_Client_Adaptor {
 			)
 		);
 
-		// The wordpress-stubs @method tag under-qualifies the RequestOptions type (generator quirk).
-		return $builder->using_request_options( $options ); /* @phpstan-ignore argument.type */
+		return $builder->using_request_options( $options );
 	}
 
 	/**
