@@ -84,9 +84,6 @@ class Review_Block {
 			)
 		);
 
-		$is_one_colum_layout = strpos( $wrapper_attributes, 'is-style-single-column' ) !== false;
-		$is_inline_features  = strpos( $wrapper_attributes, 'is-style-inline-features' ) !== false;
-
 		$main_heading = isset( $attributes['mainHeading'] ) ? esc_attr( $attributes['mainHeading'] ) : 'h2';
 		$sub_heading  = isset( $attributes['subHeading'] ) ? esc_attr( $attributes['subHeading'] ) : 'h3';
 

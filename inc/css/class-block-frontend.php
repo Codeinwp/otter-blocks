@@ -343,7 +343,6 @@ class Block_Frontend extends Base_CSS {
 			$this->enqueue_reusable_styles( $blocks );
 		}
 
-		$total_inline_limit = 20000;
 		$total_inline_limit = apply_filters( 'styles_inline_size_limit', 20000 );
 
 		$wp_upload_dir = wp_upload_dir( null, false );

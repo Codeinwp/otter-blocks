@@ -95,7 +95,7 @@ class Filter_Blocks_Server {
 		$post_types = array_diff( $post_types, array( 'attachment' ) );
 		array_push( $post_types, 'wp_block' );
 
-		foreach ( $post_types as $key => $post_type ) {
+		foreach ( $post_types as $post_type ) {
 			$posts = get_posts(
 				array(
 					'posts_per_page' => 100,
@@ -110,10 +110,6 @@ class Filter_Blocks_Server {
 			);
 
 			foreach ( $posts as $post ) {
-				if ( ! has_blocks( $post->post_content ) ) {
-					$response = new \WP_REST_Response( $blocks, 200 );
-				}
-
 				$post_blocks = parse_blocks( $post->post_content );
 				$blocks      = $this->get_review_blocks( $post, $post_blocks, $block, $blocks );
 			}

@@ -148,12 +148,6 @@ class Sharing_Icons_Block {
 	public function render( $attributes ) {
 		$social_attributes = $this->get_social_profiles( isset( $attributes['context'] ) ? $attributes['context'] : null );
 
-		$class = '';
-
-		if ( isset( $attributes['align'] ) ) {
-			$class .= ' align' . esc_attr( $attributes['align'] );
-		}
-
 		$wrapper_attributes = get_block_wrapper_attributes( isset( $attributes['id'] ) ? [ 'id' => $attributes['id'] ] : [] );
 
 		$html = '<div ' . $wrapper_attributes . '><div class="social-icons-wrap">';

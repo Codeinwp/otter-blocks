@@ -199,7 +199,7 @@ class Block_Conditions {
 	public function add_attributes_to_blocks() {
 		$registered_blocks = \WP_Block_Type_Registry::get_instance()->get_all_registered();
 
-		foreach ( $registered_blocks as $name => $block ) {
+		foreach ( $registered_blocks as $block ) {
 			$block->attributes['otterConditions'] = array(
 				'type'    => 'array',
 				'default' => array(),

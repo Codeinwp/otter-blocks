@@ -231,8 +231,6 @@ class Dynamic_Content_Server {
 			$path = $safe_fallback;
 		}
 
-		$default = $path;
-
 		if ( 'featuredImage' === $type ) {
 			$image = get_post_thumbnail_id( $context );
 			if ( $image ) {
