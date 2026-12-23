@@ -168,6 +168,15 @@ describe( 'findInnerBlocks', () => {
 		expect( found.map( b => b.name ) ).toEqual([ 'target-1', 'target-2' ]);
 	});
 
+	it( 'does not search inside blocks refused by the nesting condition, at any depth', () => {
+		const found = findInnerBlocks(
+			[ { name: 'group', innerBlocks: tree } ] as never[],
+			b => b.name.startsWith( 'target-' ),
+			b => 'nested' !== b.name
+		);
+		expect( found.map( b => b.name ) ).toEqual([ 'target-1' ]);
+	});
+
 	it( 'returns empty array for invalid input', () => {
 		expect( findInnerBlocks( undefined, () => true ) ).toEqual([]);
 		expect( findInnerBlocks( tree as never[], undefined ) ).toEqual([]);

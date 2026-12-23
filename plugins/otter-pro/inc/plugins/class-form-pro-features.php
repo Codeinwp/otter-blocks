@@ -138,7 +138,8 @@ class Form_Pro_Features {
 
 						$field_option = $form_data->get_field_option( $field_option_name );
 
-						if ( is_null( $field_option ) ) {
+						// Only a File field has upload rules. Another field type would let the file skip them.
+						if ( is_null( $field_option ) || 'file' !== $field_option->get_type() ) {
 							$form_data->set_error( \ThemeIsle\GutenbergBlocks\Integration\Form_Data_Response::ERROR_MISSING_FILE_FIELD_OPTION );
 							break;
 						}
