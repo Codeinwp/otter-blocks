@@ -56,6 +56,29 @@ class Test_Plugin_Card_Block extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Plugin information as WordPress.org returns it.
+	 *
+	 * @param string $name              Plugin name.
+	 * @param string $author            Plugin author.
+	 * @param string $short_description Plugin description.
+	 * @return object
+	 */
+	private function plugin_info( $name, $author, $short_description ) {
+		return (object) array(
+			'name'              => $name,
+			'author'            => $author,
+			'short_description' => $short_description,
+			'slug'              => 'otter-blocks',
+			'icons'             => array( 'default' => 'https://example.org/icon.png' ),
+			'rating'            => 90,
+			'active_installs'   => 10,
+			'version'           => '1.0',
+			'tested'            => '7.2',
+			'download_link'     => 'https://example.org/plugin.zip',
+		);
+	}
+
+	/**
 	 * Ensure a second lookup for the same slug is served from the transient
 	 * without a second plugins_api call.
 	 */
@@ -84,18 +107,7 @@ class Test_Plugin_Card_Block extends WP_UnitTestCase {
 		add_filter(
 			'plugins_api',
 			function () {
-				return (object) array(
-					'name'              => '[otter_probe]',
-					'author'            => '[otter_probe]',
-					'short_description' => '[otter_probe]',
-					'slug'              => 'otter-blocks',
-					'icons'             => array( 'default' => 'https://example.org/icon.png' ),
-					'rating'            => 90,
-					'active_installs'   => 10,
-					'version'           => '1.0',
-					'tested'            => '7.2',
-					'download_link'     => 'https://example.org/plugin.zip',
-				);
+				return $this->plugin_info( '[otter_probe]', '[otter_probe]', '[otter_probe]' );
 			}
 		);
 		add_shortcode( 'otter_probe', function () { return 'PROBE-RAN'; } );
@@ -133,18 +145,7 @@ class Test_Plugin_Card_Block extends WP_UnitTestCase {
 		add_filter(
 			'plugins_api',
 			function () {
-				return (object) array(
-					'name'              => 'Otter Blocks',
-					'author'            => 'Themeisle',
-					'short_description' => 'Blocks.',
-					'slug'              => 'otter-blocks',
-					'icons'             => array( 'default' => 'https://example.org/icon.png' ),
-					'rating'            => 90,
-					'active_installs'   => 10,
-					'version'           => '1.0',
-					'tested'            => '7.2',
-					'download_link'     => 'https://example.org/plugin.zip',
-				);
+				return $this->plugin_info( 'Otter Blocks', 'Themeisle', 'Blocks.' );
 			}
 		);
 		$success = apply_filters( 'the_content', '<!-- wp:themeisle-blocks/plugin-cards {"slug":"otter-blocks"} /-->' );
