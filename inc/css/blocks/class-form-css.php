@@ -264,7 +264,7 @@ class Form_CSS extends Base_CSS {
 								)
 							);
 						},
-						'hasSync'  => 'form-btn-tablet',
+						'hasSync'  => 'form-btn-pad-tablet',
 					),
 					array(
 						'property' => '--btn-pad-mobile',
@@ -280,8 +280,8 @@ class Form_CSS extends Base_CSS {
 								)
 							);
 						},
+						'hasSync'  => 'form-btn-pad-mobile',
 					),
-					'hasSync' => 'form-btn-pad-mobile',
 				),
 			)
 		);
