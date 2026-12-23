@@ -309,4 +309,51 @@ class TestStripeCheckoutBlock extends WP_UnitTestCase {
 		$this->assertNotContains( '/v1/prices/price_1', StripeHttpClientMock::$request_paths );
 		$this->assertStringContainsString( 'checkout.stripe.com', $location );
 	}
+
+	/**
+	 * A checkout link opened after the Stripe key was removed lets the page load: no redirect, no PHP warnings.
+	 */
+	public function test_checkout_link_without_key_does_not_redirect() {
+		$params = $this->checkout_params();
+
+		delete_option( 'themeisle_stripe_api_key' );
+		$this->block = new Stripe_Checkout_Block();
+		StripeHttpClientMock::reset_request_paths();
+
+		$redirects = array();
+		$warnings  = array();
+		$record    = static function ( $location ) use ( &$redirects ) {
+			$redirects[] = $location;
+			return $location;
+		};
+
+		add_filter( 'wp_redirect', $record, 1 );
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+		set_error_handler(
+			static function ( $severity, $message ) use ( &$warnings ) {
+				$warnings[] = $message;
+				return true;
+			}
+		);
+
+		try {
+			$this->run_checkout( $params );
+		} finally {
+			restore_error_handler();
+			remove_filter( 'wp_redirect', $record, 1 );
+		}
+
+		$this->assertSame(
+			array(
+				'warnings'        => array(),
+				'redirects'       => array(),
+				'stripe_requests' => array(),
+			),
+			array(
+				'warnings'        => $warnings,
+				'redirects'       => $redirects,
+				'stripe_requests' => StripeHttpClientMock::$request_paths,
+			)
+		);
+	}
 }

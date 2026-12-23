@@ -96,6 +96,11 @@ class Stripe_Server {
 	 * @access  public
 	 */
 	public function get_products( \WP_REST_Request $request ) {
+		// A missing key is not a failed request: the editor blocks then ask for the key themselves.
+		if ( ! Stripe_API::has_keys() ) {
+			return rest_ensure_response( array() );
+		}
+
 		return ( new Stripe_API() )->create_request(
 			'products',
 			array(
@@ -114,6 +119,11 @@ class Stripe_Server {
 	 * @access  public
 	 */
 	public function get_price( \WP_REST_Request $request ) {
+		// A missing key is not a failed request: the editor blocks then ask for the key themselves.
+		if ( ! Stripe_API::has_keys() ) {
+			return rest_ensure_response( array() );
+		}
+
 		return ( new Stripe_API() )->create_request(
 			'prices',
 			array(

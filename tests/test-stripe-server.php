@@ -53,4 +53,34 @@ class Test_Stripe_Server extends WP_UnitTestCase {
 		$this->assertNotEmpty( $response->data );
 		$this->assertTrue( isset( $response->data[0]['product'] ) || isset( $response->data[0]->product ) );
 	}
+
+	/**
+	 * Without a Stripe key the editor gets an empty success response, so its blocks show the key
+	 * field and not a request error.
+	 *
+	 * @dataProvider stripe_routes
+	 *
+	 * @param string $route The REST route.
+	 */
+	public function test_routes_without_key_return_empty_list( $route ) {
+		delete_option( 'themeisle_stripe_api_key' );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+
+		$response = rest_do_request( new WP_REST_Request( 'GET', $route ) );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( array(), $response->get_data() );
+	}
+
+	/**
+	 * The routes the editor reads.
+	 *
+	 * @return array
+	 */
+	public function stripe_routes() {
+		return array(
+			'products' => array( '/otter/v1/stripe/products' ),
+			'prices'   => array( '/otter/v1/stripe/prices/prod_1' ),
+		);
+	}
 }

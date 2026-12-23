@@ -433,6 +433,68 @@ class Test_Form_Submissions extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Without a Stripe key the session cannot be looked up, so it is reported as not found, not as
+	 * unpaid, and the draft stays a draft.
+	 *
+	 * @dataProvider confirmation_handlers
+	 *
+	 * @param string $handler_class The class that confirms the submission.
+	 */
+	public function test_confirm_submission_without_key_reports_session_not_found( $handler_class ) {
+		$record_id                              = $this->create_record( 'draft' );
+		$GLOBALS['otter_test_stripe_record_id'] = $record_id;
+
+		delete_option( 'themeisle_stripe_api_key' );
+
+		$request = new WP_REST_Request( 'GET', '/otter/v1/form/confirm' );
+		$request->set_param( 'stripe_checkout', 'sess_with_record' );
+
+		$warnings = array();
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+		set_error_handler(
+			static function ( $severity, $message ) use ( &$warnings ) {
+				$warnings[] = $message;
+				return true;
+			}
+		);
+
+		try {
+			$response = ( new $handler_class() )->confirm_submission( new Form_Data_Response(), $request );
+		} finally {
+			restore_error_handler();
+		}
+
+		$data = $response->build_response()->get_data();
+
+		$this->assertSame(
+			array(
+				'warnings'      => array(),
+				'success'       => false,
+				'code'          => '302',
+				'record_status' => 'draft',
+			),
+			array(
+				'warnings'      => $warnings,
+				'success'       => $data['success'],
+				'code'          => $data['code'],
+				'record_status' => get_post_status( $record_id ),
+			)
+		);
+	}
+
+	/**
+	 * Classes that confirm a paid submission.
+	 *
+	 * @return array
+	 */
+	public function confirmation_handlers() {
+		return array(
+			'free' => array( Form_Submissions::class ),
+			'Pro'  => array( \ThemeIsle\OtterPro\Plugins\Form_Emails_Storing::class ),
+		);
+	}
+
+	/**
 	 * Ensure a paid session without a Record reference is surfaced as an error.
 	 */
 	public function test_confirm_submission_rejects_session_without_record_reference() {

@@ -385,6 +385,79 @@ class Test_Form_Pro_Delivery extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A payment form submitted after the Stripe key was removed fails visibly: no success message,
+	 * no checkout session on the draft Record and no PHP warnings.
+	 */
+	public function test_stripe_payment_form_without_key_returns_error() {
+		$this->mock_mail();
+		delete_option( 'themeisle_stripe_api_key' );
+		\Stripe\ApiRequestor::setHttpClient( new StripeHttpClientMock() );
+		StripeHttpClientMock::reset_request_paths();
+
+		$this->set_form_option( array( 'requiredFields' => array( 'stripe-field-1' ) ) );
+
+		update_option(
+			'themeisle_blocks_form_fields_option',
+			array(
+				array(
+					'fieldOptionName' => 'stripe-field-1',
+					'fieldOptionType' => 'stripe',
+					'stripe'          => array(
+						'product' => 'prod_1',
+						'price'   => 'price_1',
+					),
+				),
+			)
+		);
+
+		$this->add_test_hook( 'otter_form_data_preparation', array( $this->pro_features, 'mark_request_with_stripe_as_temp' ), 0 );
+		$this->add_test_hook( 'otter_form_after_submit', array( $this->pro_features, 'create_stripe_session' ), 50 );
+
+		$warnings = array();
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+		set_error_handler(
+			static function ( $severity, $message ) use ( &$warnings ) {
+				$warnings[] = $message;
+				return true;
+			}
+		);
+
+		try {
+			$data = $this->form_server->frontend( $this->get_frontend_request() )->get_data();
+		} finally {
+			restore_error_handler();
+		}
+
+		$records = $this->get_form_records();
+		$this->assertCount( 1, $records );
+		$meta = get_post_meta( $records[0]->ID, Form_Submissions::FORM_RECORD_META_KEY, true );
+
+		$this->assertSame(
+			array(
+				'warnings'        => array(),
+				'success'         => false,
+				'code'            => '301',
+				'displayError'    => 'Could not submit.',
+				'record_status'   => 'draft',
+				'stored_metadata' => array(),
+				'emails'          => 0,
+				'stripe_requests' => array(),
+			),
+			array(
+				'warnings'        => $warnings,
+				'success'         => $data['success'],
+				'code'            => $data['code'],
+				'displayError'    => $data['displayError'],
+				'record_status'   => $records[0]->post_status,
+				'stored_metadata' => $meta['dump']['value']['metadata'],
+				'emails'          => count( $this->mail_requests ),
+				'stripe_requests' => StripeHttpClientMock::$request_paths,
+			)
+		);
+		$this->assertArrayNotHasKey( 'frontend_external_confirmation_url', $data );
+	}
+
+	/**
 	 * Ensure the bundled Pro build is the thin extension and core storage is owned by lite.
 	 */
 	public function test_pro_build_defers_storage_to_lite() {

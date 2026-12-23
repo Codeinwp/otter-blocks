@@ -122,4 +122,109 @@ class TestStripeAPI extends WP_UnitTestCase {
 		$this->assertEmpty( $data );
 		$this->assertFalse( $this->stripe_api->check_purchase( 'prod_1' ) );
 	}
+
+	/**
+	 * A request that Stripe rejects, or that has no key, must not end in a fatal error on the site.
+	 *
+	 * @dataProvider failed_requests
+	 *
+	 * @param bool     $has_key  Whether a Stripe key is saved.
+	 * @param callable $call     The call to make.
+	 * @param mixed    $expected The expected result.
+	 */
+	public function test_failed_request_is_handled( $has_key, $call, $expected ) {
+		wp_set_current_user( self::factory()->user->create() );
+		update_user_meta(
+			get_current_user_id(),
+			'o_stripe_data',
+			'[{"id":"1","mode":"subscription","subscription_id":"sub_1","product_id":"prod_1"}]'
+		);
+
+		if ( ! $has_key ) {
+			delete_option( 'themeisle_stripe_api_key' );
+		}
+
+		\Stripe\ApiRequestor::setHttpClient(
+			new class() implements \Stripe\HttpClient\ClientInterface {
+				/**
+				 * Answer like Stripe does for an unknown ID, except for one session without line items.
+				 */
+				public function request( $method, $absUrl, $headers, $params, $hasFile ) {
+					if ( '/v1/checkout/sessions/sess_no_items' === wp_parse_url( $absUrl, PHP_URL_PATH ) ) {
+						return array( '{"id":"sess_no_items","object":"checkout.session","status":"complete"}', 200, array() );
+					}
+
+					return array( '{"error":{"message":"No such object","type":"invalid_request_error","code":"resource_missing"}}', 404, array() );
+				}
+			}
+		);
+
+		$_GET['stripe_session_id'] = 'sess_missing';
+
+		try {
+			$result = $call( new Stripe_API() );
+		} finally {
+			unset( $_GET['stripe_session_id'] );
+			\Stripe\ApiRequestor::setHttpClient( new StripeHttpClientMock() );
+		}
+
+		$this->assertSame( $expected, $result );
+		$this->assertCount( 1, $this->stripe_api->get_customer_data() );
+	}
+
+	/**
+	 * Calls that read a Stripe response, with their result when the request fails.
+	 *
+	 * @return array
+	 */
+	public function failed_requests() {
+		$calls = array(
+			'return from checkout'  => array(
+				static function ( $api ) {
+					return $api->init();
+				},
+				null,
+			),
+			'save customer data'    => array(
+				static function ( $api ) {
+					return $api->save_customer_data( 'sess_missing' );
+				},
+				null,
+			),
+			'status for price'      => array(
+				static function ( $api ) {
+					return $api->get_status_for_price_id( 'sess_missing', 'price_1' );
+				},
+				false,
+			),
+			'subscription purchase' => array(
+				static function ( $api ) {
+					return $api->check_purchase( 'prod_1' );
+				},
+				false,
+			),
+			'session email'         => array(
+				static function ( $api ) {
+					return $api->get_session_email( 'sess_missing' );
+				},
+				false,
+			),
+		);
+
+		$cases = array(
+			'status for price, Stripe error on the line items' => array(
+				true,
+				static function ( $api ) {
+					return $api->get_status_for_price_id( 'sess_no_items', 'price_1' );
+				},
+				false,
+			),
+		);
+		foreach ( $calls as $name => $call ) {
+			$cases[ $name . ', Stripe error' ] = array( true, $call[0], $call[1] );
+			$cases[ $name . ', no key' ]       = array( false, $call[0], $call[1] );
+		}
+
+		return $cases;
+	}
 }
