@@ -102,7 +102,7 @@ const Inspector = ({
 			isSynced = isSynced?.filter( x => ! ( x.includes( 'boxShadow' ) || x.includes( 'hoverBoxShadow' ) ) );
 			if ( proxyStore.isSynced?.some( x => 'shadow' === x ) ) {
 				isSynced = uniq(
-					[ ...isSynced,
+					[ ...( isSynced ?? []),
 						'boxShadow',
 						'boxShadowColor',
 						'boxShadowColorOpacity',
@@ -114,7 +114,7 @@ const Inspector = ({
 			}
 			if ( proxyStore.isSynced?.some( x => 'shadowHover' === x ) ) {
 				isSynced = uniq(
-					[ ...isSynced,
+					[ ...( isSynced ?? []),
 						'hoverBoxShadowColor',
 						'hoverBoxShadowColorOpacity',
 						'hoverBoxShadowBlur',

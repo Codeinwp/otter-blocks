@@ -30,8 +30,12 @@ class Test_Global_Defaults_CSS extends WP_UnitTestCase {
 	 */
 	public function synced_settings_provider(): array {
 		$form   = \ThemeIsle\GutenbergBlocks\CSS\Blocks\Form_CSS::class;
+		$button = \ThemeIsle\GutenbergBlocks\CSS\Blocks\Button_CSS::class;
 		$own    = array( 'top' => '9px', 'right' => '9px', 'bottom' => '9px', 'left' => '9px' );
 		$global = array( 'top' => '1px', 'right' => '2px', 'bottom' => '3px', 'left' => '4px' );
+
+		$shadow_keys       = array( 'boxShadow', 'boxShadowColor', 'boxShadowColorOpacity', 'boxShadowBlur', 'boxShadowSpread', 'boxShadowHorizontal', 'boxShadowVertical' );
+		$hover_shadow_keys = array( 'hoverBoxShadowColor', 'hoverBoxShadowColorOpacity', 'hoverBoxShadowBlur', 'hoverBoxShadowSpread', 'hoverBoxShadowHorizontal', 'hoverBoxShadowVertical' );
 
 		return array(
 			// Form.
@@ -41,6 +45,11 @@ class Test_Global_Defaults_CSS extends WP_UnitTestCase {
 			'form message font size'     => array( $form, 'form', array( 'messageFontSize' ), array( 'messageFontSize' => '11px' ), array( 'messageFontSize' => '22px' ), '--form-message-font-size: 22px;', '--message-font-size: var( --form-message-font-size );', '11px' ),
 			'form input padding tablet'  => array( $form, 'form', array( 'inputPaddingTablet' ), array( 'inputPaddingTablet' => $own ), array( 'inputPaddingTablet' => $global ), '--form-padding-tablet: 1px 2px 3px 4px;', '--padding-tablet: var( --form-padding-tablet, var( --padding ) );', '9px' ),
 			'form input padding mobile'  => array( $form, 'form', array( 'inputPaddingMobile' ), array( 'inputPaddingMobile' => $own ), array( 'inputPaddingMobile' => $global ), '--form-padding-mobile: 1px 2px 3px 4px;', '--padding-mobile: var( --form-padding-mobile, var( --padding-tablet ) );', '9px' ),
+			// Button.
+			'button gradient'            => array( $button, 'button', array( 'background' ), array( 'backgroundGradient' => 'linear-gradient(red,blue)' ), array( 'background' => '#222222' ), '--gr-btn-background: #222222;', 'background: var( --gr-btn-background, linear-gradient(red,blue) );', 'background: linear-gradient(red,blue);' ),
+			'button hover gradient'      => array( $button, 'button', array( 'hoverBackground' ), array( 'hoverBackgroundGradient' => 'linear-gradient(red,blue)' ), array( 'hoverBackground' => '#222222' ), '--gr-btn-background-hover: #222222;', 'background: var( --gr-btn-background-hover, linear-gradient(red,blue) );', 'background: linear-gradient(red,blue);' ),
+			'button shadow'              => array( $button, 'button', $shadow_keys, array( 'boxShadow' => true, 'boxShadowHorizontal' => 9 ), array( 'boxShadow' => true, 'boxShadowHorizontal' => 7 ), '--gr-btn-shadow: 7px 0px 5px 1px', 'box-shadow: var( --gr-btn-shadow, 9px 0px 5px 1px rgba( 0,0,0,0.5 ) );', 'box-shadow: 9px 0px 5px 1px' ),
+			'button hover shadow'        => array( $button, 'button', $hover_shadow_keys, array( 'boxShadow' => true, 'hoverBoxShadowHorizontal' => 9 ), array( 'boxShadow' => true, 'hoverBoxShadowHorizontal' => 7 ), '--gr-btn-shadow-hover: 7px 0px 5px 1px', 'box-shadow: var( --gr-btn-shadow-hover, 9px 0px 5px 1px rgba( 0,0,0,0.5 ) );', 'box-shadow: 9px 0px 5px 1px' ),
 		);
 	}
 
@@ -141,6 +150,33 @@ class Test_Global_Defaults_CSS extends WP_UnitTestCase {
 		$this->assertStringContainsString( '--padding: var( --form-padding );', $css );
 		$this->assertStringNotContainsString( '--padding-tablet:', $css );
 		$this->assertStringContainsString( '--padding-mobile: 9px 9px 9px 9px;', $css );
+	}
+
+	/**
+	 * The last background and shadow of a synced Button decide its look: the global value, or the own value as the fallback.
+	 * A Button without an own shadow still reads the global shadow.
+	 */
+	public function test_button_synced_fallback_is_the_last_declaration(): void {
+		$button = new \ThemeIsle\GutenbergBlocks\CSS\Blocks\Button_CSS();
+		$attrs  = array(
+			'id'                 => 'btn',
+			'isSynced'           => array( 'background', 'boxShadow', 'hoverBoxShadowColor' ),
+			'background'         => '#111111',
+			'backgroundGradient' => 'linear-gradient(red,blue)',
+		);
+
+		$this->assertSame(
+			'#btn .wp-block-button__link:not(:hover) {background: var( --gr-btn-background );background: var( --gr-btn-background, linear-gradient(red,blue) );box-shadow: var( --gr-btn-shadow );}'
+			. '#btn .wp-block-button__link:hover {box-shadow: var( --gr-btn-shadow-hover );}',
+			$button->render_css( array( 'attrs' => $attrs ) )
+		);
+
+		$attrs['boxShadow'] = true;
+
+		$this->assertStringEndsWith(
+			'box-shadow: var( --gr-btn-shadow-hover );box-shadow: var( --gr-btn-shadow-hover, 0px 0px 5px 1px rgba( 0,0,0,0.5 ) );}',
+			$button->render_css( array( 'attrs' => $attrs ) )
+		);
 	}
 
 	/**
