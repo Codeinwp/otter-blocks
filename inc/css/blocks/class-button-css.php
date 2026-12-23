@@ -38,6 +38,12 @@ class Button_CSS extends Base_CSS {
 		// The sync option stores `background` for the color and the gradient.
 		$synced = isset( $block['attrs']['isSynced'] ) ? $block['attrs']['isSynced'] : array();
 
+		$synced_gradient = function ( $key, $variable ) use ( $synced ) {
+			return function ( $value ) use ( $key, $variable, $synced ) {
+				return in_array( $key, $synced, true ) ? 'var( --' . $variable . ', ' . $value . ' )' : $value;
+			};
+		};
+
 		$css->add_item(
 			array(
 				'selector'   => ' .wp-block-button__link',
@@ -154,9 +160,7 @@ class Button_CSS extends Base_CSS {
 					array(
 						'property' => 'background',
 						'value'    => 'backgroundGradient',
-						'format'   => function ( $value ) use ( $synced ) {
-							return in_array( 'background', $synced, true ) ? 'var( --gr-btn-background, ' . $value . ' )' : $value;
-						},
+						'format'   => $synced_gradient( 'background', 'gr-btn-background' ),
 					),
 					array(
 						'property' => 'border-color',
@@ -236,9 +240,7 @@ class Button_CSS extends Base_CSS {
 					array(
 						'property' => 'background',
 						'value'    => 'hoverBackgroundGradient',
-						'format'   => function ( $value ) use ( $synced ) {
-							return in_array( 'hoverBackground', $synced, true ) ? 'var( --gr-btn-background-hover, ' . $value . ' )' : $value;
-						},
+						'format'   => $synced_gradient( 'hoverBackground', 'gr-btn-background-hover' ),
 					),
 					array(
 						'property' => 'border-color',

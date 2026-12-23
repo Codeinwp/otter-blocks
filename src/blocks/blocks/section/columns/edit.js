@@ -356,7 +356,7 @@ const Edit = ({
 
 	let innerStyle = {};
 
-	if ( attributes.columnsWidth ) {
+	if ( getValue( 'columnsWidth' ) ) {
 		innerStyle = {
 			maxWidth: _px( getValue( 'columnsWidth' ) )
 		};

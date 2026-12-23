@@ -42,7 +42,7 @@ jest.mock( '../../components/index.js', () => ({
 	InspectorHeader: ({ onChange }) => <button onClick={ () => onChange( 'style' ) }>Style</button>,
 	ToogleGroupControl: () => null,
 	SyncControlDropdown: ({ isSynced = [], options, setAttributes }) => options.map( ({ label, value }) => (
-		<button key={ value } onClick={ () => setAttributes({ isSynced: [ ...isSynced, value ] }) }>{ `Sync ${ label }` }</button>
+		<button key={ value } onClick={ () => setAttributes({ isSynced: isSynced.includes( value ) ? isSynced.filter( x => x !== value ) : [ ...isSynced, value ] }) }>{ `Sync ${ label }` }</button>
 	) )
 }) );
 
@@ -108,6 +108,25 @@ describe( 'Button sync with Global Defaults', () => {
 		expect( setAttributes ).toHaveBeenCalledWith({ isSynced: expect.arrayContaining( keys ) });
 	});
 
+	it.each([
+		[ 'Sync Border Width', [ 'color' ], [ 'color', 'borderSize' ]],
+		[ 'Sync Border Radius', [ 'color' ], [ 'color', 'borderRadius' ]],
+		[ 'Sync Border Width', [ 'color', 'borderSize' ], [ 'color' ]],
+		[ 'Sync Shadow Hover', [ 'hoverBoxShadowColor', 'hoverBoxShadowBlur', 'borderSize' ], [ 'borderSize' ]]
+	])( '%s changes the saved settings from %j to %j', async( option, isSynced, expected ) => {
+		const setAttributes = jest.fn();
+		mockShowInspector = true;
+
+		// The Colors dropdown changes the attributes after the first render.
+		await render( Inspector, { attributes: { id: 'btn' }, setAttributes });
+		await render( Inspector, { attributes: { id: 'btn', isSynced }, setAttributes });
+		await click( 'Style' );
+		await click( option );
+
+		expect( setAttributes ).toHaveBeenCalledTimes( 1 );
+		expect( setAttributes ).toHaveBeenCalledWith({ isSynced: expected });
+	});
+
 	it( 'previews the own gradient until a global background exists', async() => {
 		const attributes = {
 			isSynced: [ 'background', 'hoverBackground' ],
@@ -135,5 +154,7 @@ describe( 'Button sync with Global Defaults', () => {
 		const synced = await preview( attributes, { ...shadow, boxShadowHorizontal: 7, hoverBoxShadowHorizontal: 6 });
 		expect( synced ).toContain( 'box-shadow: 7px 0px 5px 1px' );
 		expect( synced ).toContain( 'box-shadow: 6px 0px 5px 1px' );
+
+		expect( await preview( attributes, { ...shadow, boxShadowBlur: 0 }) ).toContain( 'box-shadow: 9px 0px 0px 1px' );
 	});
 });

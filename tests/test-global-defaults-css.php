@@ -31,6 +31,7 @@ class Test_Global_Defaults_CSS extends WP_UnitTestCase {
 	public function synced_settings_provider(): array {
 		$form   = \ThemeIsle\GutenbergBlocks\CSS\Blocks\Form_CSS::class;
 		$button = \ThemeIsle\GutenbergBlocks\CSS\Blocks\Button_CSS::class;
+		$group  = \ThemeIsle\GutenbergBlocks\CSS\Blocks\Button_Group_CSS::class;
 		$tabs   = \ThemeIsle\GutenbergBlocks\CSS\Blocks\Tabs_CSS::class;
 		$icon   = \ThemeIsle\GutenbergBlocks\CSS\Blocks\Font_Awesome_Icons_CSS::class;
 		$own    = array( 'top' => '9px', 'right' => '9px', 'bottom' => '9px', 'left' => '9px' );
@@ -52,6 +53,9 @@ class Test_Global_Defaults_CSS extends WP_UnitTestCase {
 			'button hover gradient'      => array( $button, 'button', array( 'hoverBackground' ), array( 'hoverBackgroundGradient' => 'linear-gradient(red,blue)' ), array( 'hoverBackground' => '#222222' ), '--gr-btn-background-hover: #222222;', 'background: var( --gr-btn-background-hover, linear-gradient(red,blue) );', 'background: linear-gradient(red,blue);' ),
 			'button shadow'              => array( $button, 'button', $shadow_keys, array( 'boxShadow' => true, 'boxShadowHorizontal' => 9 ), array( 'boxShadow' => true, 'boxShadowHorizontal' => 7 ), '--gr-btn-shadow: 7px 0px 5px 1px', 'box-shadow: var( --gr-btn-shadow, 9px 0px 5px 1px rgba( 0,0,0,0.5 ) );', 'box-shadow: 9px 0px 5px 1px' ),
 			'button hover shadow'        => array( $button, 'button', $hover_shadow_keys, array( 'boxShadow' => true, 'hoverBoxShadowHorizontal' => 9 ), array( 'boxShadow' => true, 'hoverBoxShadowHorizontal' => 7 ), '--gr-btn-shadow-hover: 7px 0px 5px 1px', 'box-shadow: var( --gr-btn-shadow-hover, 9px 0px 5px 1px rgba( 0,0,0,0.5 ) );', 'box-shadow: 9px 0px 5px 1px' ),
+			// Button Group. A string line height has no unit, a number is in pixels.
+			'group line height'          => array( $group, 'button-group', array( 'lineHeight' ), array( 'lineHeight' => '1.2' ), array( 'lineHeight' => '1.5' ), '--gr-btn-font-height: 1.5;', 'line-height: var( --gr-btn-font-height );', 'line-height: 1.2;' ),
+			'group line height number'   => array( $group, 'button-group', array( 'lineHeight' ), array( 'lineHeight' => 12 ), array( 'lineHeight' => 15 ), '--gr-btn-font-height: 15px;', 'line-height: var( --gr-btn-font-height );', 'line-height: 12px;' ),
 			// Tabs.
 			'tabs title font size'       => array( $tabs, 'tabs', array( 'titleFontSize' ), array( 'titleFontSize' => '11px' ), array( 'titleFontSize' => '22px' ), '--tabs-title-font-size: 22px;', '--font-size: var( --tabs-title-font-size, 11px );', '--font-size: 11px;' ),
 			// Icon.
@@ -258,6 +262,35 @@ class Test_Global_Defaults_CSS extends WP_UnitTestCase {
 		$this->assertStringContainsString( '--columns-width: var( --section-columns-width );', $block_css );
 		$this->assertStringNotContainsString( '900px', $block_css );
 		$this->assertStringContainsString( '--columns-width: 350px;', $block_css );
+	}
+
+	/**
+	 * Global spacing saved by Otter 1.7.5 is a number. The option has only the values that differ from the 1.7.5 defaults.
+	 *
+	 * @dataProvider blocks_provider
+	 *
+	 * @param class-string<Advanced_Column_CSS|Advanced_Columns_CSS> $renderer Renderer class.
+	 * @param string                                                 $block    Block name.
+	 * @param string                                                 $prefix   CSS variable prefix.
+	 */
+	public function test_global_spacing_from_old_versions_is_converted( string $renderer, string $block, string $prefix ): void {
+		$linked = $this->render_global_css( $renderer, $block, array( 'padding' => 31, 'marginTop' => 41, 'paddingTablet' => 11 ) );
+
+		$this->assertStringContainsString( "--$prefix-padding-top: 31px;--$prefix-padding-bottom: 31px;--$prefix-padding-left: 31px;--$prefix-padding-right: 31px;", $linked );
+		$this->assertStringContainsString( "--$prefix-margin-top: 41px;--$prefix-margin-bottom: 20px;", $linked );
+		$this->assertStringContainsString( "--$prefix-padding-top-tablet: 11px;", $linked );
+
+		$unlinked = $this->render_global_css( $renderer, $block, array( 'paddingType' => 'unlinked', 'paddingTop' => 5, 'marginType' => 'linked', 'margin' => 42 ) );
+
+		$this->assertStringContainsString( "--$prefix-padding-top: 5px;--$prefix-padding-bottom: 20px;", $unlinked );
+		$this->assertStringContainsString( "--$prefix-margin-top: 42px;--$prefix-margin-bottom: 42px;", $unlinked );
+
+		// A box saved later wins over the old numbers that are still in the option.
+		$box   = array( 'top' => '1px', 'right' => '2px', 'bottom' => '3px', 'left' => '4px' );
+		$mixed = $this->render_global_css( $renderer, $block, array( 'padding' => $box, 'paddingTop' => 5, 'marginTop' => 41 ) );
+
+		$this->assertStringContainsString( "--$prefix-padding-top: 1px;--$prefix-padding-bottom: 3px;--$prefix-padding-left: 4px;--$prefix-padding-right: 2px;", $mixed );
+		$this->assertStringContainsString( "--$prefix-margin-top: 41px;", $mixed );
 	}
 
 	/**

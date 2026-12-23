@@ -64,7 +64,7 @@ describe( 'Form sync with Global Defaults', () => {
 
 	const preview = async( attributes, defaults = {}) => {
 		window.themeisleGutenberg.globalDefaults = { [ name ]: defaults };
-		await act( async() => root.render( createElement( Edit, { name, clientId: '1', setAttributes: () => {}, attributes: { id: 'form', optionName: 'form', ...attributes }}) ) );
+		await act( async() => root.render( createElement( Edit, { name, clientId: '1', isSelected: true, setAttributes: () => {}, attributes: { id: 'form', optionName: 'form', ...attributes }}) ) );
 		return container.querySelector( 'style' ).textContent.replace( /\s+/g, ' ' );
 	};
 
@@ -96,5 +96,17 @@ describe( 'Form sync with Global Defaults', () => {
 		});
 		expect( withGlobal ).toContain( ':not(:hover) { color: #222221; background-color: #222222; }' );
 		expect( withGlobal ).toContain( ':hover { color: #222223; background-color: #222224; }' );
+	});
+
+	it( 'previews the global colors of the success and error messages', async() => {
+		const messageColors = () => [ '.o-success', '.o-error' ].map( selector => container.querySelector( selector ).style.color );
+		const messages = { submitMessageColor: 'red', submitMessageErrorColor: 'blue' };
+		const defaults = { submitMessageColor: 'green', submitMessageErrorColor: 'black' };
+
+		await preview( messages, defaults );
+		expect( messageColors() ).toEqual([ 'red', 'blue' ]);
+
+		await preview({ ...messages, isSynced: Object.keys( messages ) }, defaults );
+		expect( messageColors() ).toEqual([ 'green', 'black' ]);
 	});
 });
