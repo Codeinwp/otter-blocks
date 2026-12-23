@@ -65,12 +65,14 @@ class Test_Options_Settings extends WP_UnitTestCase {
 					'fromEmail'     => 'bad-email',
 					'replyTo'       => "sales@example.com\r\nBcc: evil@attacker.com",
 					'requiredFields' => 'invalid-type',
+					'fileFields'    => 'invalid-type',
 					'autoresponder' => array(
 						'body' => '<strong>ok</strong><form><input type="text"></form>',
 					),
 				),
 				array(
 					'form'    => 'second-form',
+					'fileFields' => array( ' field<script> ' ),
 					'replyTo' => 'sales@example.com',
 				),
 			)
@@ -83,6 +85,8 @@ class Test_Options_Settings extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( "\n", $sanitized[0]['replyTo'] );
 		$this->assertSame( 'sales@example.com', $sanitized[1]['replyTo'] );
 		$this->assertSame( array(), $sanitized[0]['requiredFields'] );
+		$this->assertSame( array(), $sanitized[0]['fileFields'] );
+		$this->assertSame( array( 'field' ), $sanitized[1]['fileFields'] );
 		$this->assertStringContainsString( '<strong>ok</strong>', $sanitized[0]['autoresponder']['body'] );
 		$this->assertStringNotContainsString( '<form>', $sanitized[0]['autoresponder']['body'] );
 		$this->assertStringNotContainsString( '<input', $sanitized[0]['autoresponder']['body'] );
