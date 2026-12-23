@@ -197,6 +197,102 @@ class Test_Form_Pro_Delivery extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Cases for the File field size limit: saved field options, file size in bytes, expected success, expected code.
+	 *
+	 * @return array<string, array{0: array<string, string>, 1: int, 2: bool, 3: string}>
+	 */
+	public function single_file_size_provider() {
+		return array(
+			'over the 1 MB limit'      => array( array( 'maxFileSize' => '1' ), 1048577, false, '15' ),
+			'exactly the 1 MB limit'   => array( array( 'maxFileSize' => '1' ), 1048576, true, '0' ),
+			'over 10 MB, no limit set' => array( array( 'saveFiles' => 'media-library' ), 10485761, true, '0' ),
+		);
+	}
+
+	/**
+	 * Ensure the server applies the size limit that the editor saves for a single-file field, and no default without one.
+	 *
+	 * @dataProvider single_file_size_provider
+	 *
+	 * @param array<string, string> $options The field options sent by the editor.
+	 * @param int                   $size The size of the uploaded file in bytes.
+	 * @param bool                  $success The expected success flag.
+	 * @param string                $code The expected response code.
+	 */
+	public function test_single_file_field_size_limit_from_editor_settings( $options, $size, $success, $code ) {
+		$this->mock_mail();
+		$this->set_form_option();
+
+		// Save the options as the editor does, through the settings schema and sanitizer.
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$settings = new WP_REST_Request( 'POST', '/wp/v2/settings' );
+		$settings->set_param(
+			'themeisle_blocks_form_fields_option',
+			array(
+				array(
+					'fieldOptionName' => 'single-file',
+					'fieldOptionType' => 'file',
+					'options'         => $options,
+				),
+			)
+		);
+		$this->assertSame( 200, rest_do_request( $settings )->get_status() );
+
+		$saved_file = '';
+		$this->add_test_hook(
+			'wp_handle_upload',
+			function ( $upload ) use ( &$saved_file ) {
+				$saved_file = $upload['file'];
+				return $upload;
+			}
+		);
+		$this->add_test_hook( 'otter_form_data_preparation', array( $this->pro_features, 'save_files_to_uploads' ) );
+
+		$path = wp_tempnam( 'single-file' );
+		file_put_contents( $path, str_pad( '', $size, "hello world\n" ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+
+		$request = $this->get_frontend_request();
+		$body    = json_decode( $request->get_body(), true );
+
+		$body['payload']['formInputsData'][] = array(
+			'id'       => 'wp-block-themeisle-blocks-form-file-pro00004',
+			'type'     => 'file',
+			'label'    => 'File',
+			'value'    => 'cv.txt',
+			'metadata' => array(
+				'fieldOptionName' => 'single-file',
+				'name'            => 'cv.txt',
+				'size'            => 1, // Sent by the browser; the server must measure the file.
+				'data'            => 'file-0',
+				'position'        => 2,
+			),
+		);
+
+		$request->set_body( wp_json_encode( $body ) );
+		$request->set_file_params(
+			array(
+				'file-0' => array(
+					'name'     => 'cv.txt',
+					'type'     => 'text/plain',
+					'tmp_name' => $path,
+					'error'    => 0,
+					'size'     => $size,
+				),
+			)
+		);
+
+		$data = $this->form_server->frontend( $request )->get_data();
+
+		foreach ( array_filter( array( $path, $saved_file ) ) as $file ) {
+			if ( file_exists( $file ) ) {
+				wp_delete_file( $file );
+			}
+		}
+
+		$this->assertSame( array( $success, $code ), array( $data['success'], $data['code'] ) );
+	}
+
+	/**
 	 * Ensure a webhook delivery failure is a warning, not an error: the visitor still sees
 	 * success, while the Record is marked failed for the webhook action and the admin gets
 	 * the throttled delivery alert.
