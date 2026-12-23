@@ -73,7 +73,7 @@ class Form_Multiple_Choice_Block {
 			$output .= '<div class="o-form-choices">';
 
 			foreach ( $options as $choice ) {
-				if ( empty( $choice['content'] ) ) {
+				if ( ! isset( $choice['content'] ) || '' === $choice['content'] ) {
 					continue;
 				}
 
@@ -154,7 +154,7 @@ class Form_Multiple_Choice_Block {
 
 		foreach ( $options_array as $option ) {
 
-			if ( empty( $option['content'] ) ) {
+			if ( ! isset( $option['content'] ) || '' === $option['content'] ) {
 				continue;
 			}
 

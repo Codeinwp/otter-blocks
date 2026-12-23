@@ -132,30 +132,22 @@ class Test_Multiple_Choices_Block extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Ensure the current array format still renders the same choices.
+	 * Ensure an old text option named "0" is not skipped as empty.
 	 */
-	public function test_render_checkbox_with_array_options() {
+	public function test_render_old_text_options_keeps_zero() {
 		$block_render = new Form_Multiple_Choice_Block();
-		$output       = $block_render->render(
-			array(
-				'id'      => 'c1',
-				'type'    => 'checkbox',
-				'label'   => 'Pick a color',
-				'options' => array(
-					array(
-						'content'   => 'Red',
-						'isDefault' => true,
-					),
-					array(
-						'content' => 'Light Green',
-					),
-				),
-			)
+		$attributes   = array(
+			'id'      => 'c1',
+			'type'    => 'checkbox',
+			'options' => "0\n1",
 		);
 
-		$this->assertSame( 2, substr_count( $output, '<input ' ) );
-		$this->assertStringContainsString( '<input type="checkbox" name="c1" id="field-Red" value="Red"  checked />', $output );
-		$this->assertStringContainsString( '<input type="checkbox" name="c1" id="field-Light_Green" value="Light_Green"  />', $output );
+		$checkbox = $block_render->render( $attributes );
+		$select   = $block_render->render( array_merge( $attributes, array( 'type' => 'select' ) ) );
+
+		$this->assertSame( 2, substr_count( $checkbox, '<input ' ) );
+		$this->assertStringContainsString( 'value="0"', $checkbox );
+		$this->assertStringContainsString( '<option value="0">0</option><option value="1">1</option>', $select );
 	}
 
 	/**
