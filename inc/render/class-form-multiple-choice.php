@@ -53,8 +53,16 @@ class Form_Multiple_Choice_Block {
 		$output = '<div ' . $wrapper_attributes . '>';
 
 		// Compatibility with the old version of the block.
-		if ( ! empty( $options ) && is_string( $options ) ) {
-			$options = explode( "\n", $options );
+		if ( is_string( $options ) ) {
+			$options = array_map(
+				function ( $line ) {
+					return array(
+						'isDefault' => false,
+						'content'   => $line,
+					);
+				},
+				explode( "\n", $options )
+			);
 		}
 
 		if ( 'select' === $field_type ) {
