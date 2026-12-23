@@ -5,6 +5,15 @@ import apiFetch from '@wordpress/api-fetch';
 import { useDispatch } from '@wordpress/data';
 import { useState } from '@wordpress/element';
 
+// A stored URL can be empty or not valid. Show it as it is, so the source can still be removed.
+const getDisplayURL = (url) => {
+	try {
+		return new URL(url).hostname;
+	} catch {
+		return url;
+	}
+};
+
 const Sources = ({ sourcesData, setSources, isSyncing }) => {
 	const { createNotice } = useDispatch('core/notices');
 	const [ error, setError ] = useState('');
@@ -18,9 +27,10 @@ const Sources = ({ sourcesData, setSources, isSyncing }) => {
 		}
 
 		apiFetch({
-			path: `otter/v1/template-cloud/delete-source/${key}`,
+			path: 'otter/v1/template-cloud/delete-source',
 			method: 'DELETE',
 			accept: 'application/json',
+			data: { key },
 		}).then((response) => {
 			setSources(response.sources);
 			createNotice(
@@ -48,7 +58,7 @@ const Sources = ({ sourcesData, setSources, isSyncing }) => {
 				</thead>
 				<tbody>
 					{sourcesData.map((source) => {
-						const displayURL = new URL(source.url).hostname;
+						const displayURL = getDisplayURL(source.url);
 						return (
 							<tr key={source.key}>
 								<td>

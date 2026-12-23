@@ -25,6 +25,33 @@ class Template_Cloud_Server {
 	 */
 	public function instance() {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
+		add_filter( 'rest_pre_get_setting', array( $this, 'clean_sources_in_settings' ), 10, 2 );
+	}
+
+	/**
+	 * Clean the sources of older versions when the dashboard reads them from the settings endpoint.
+	 *
+	 * @param mixed  $result The value of the setting, or null to read the option.
+	 * @param string $name   The setting name.
+	 *
+	 * @return mixed
+	 */
+	public function clean_sources_in_settings( $result, $name ) {
+		if ( Template_Cloud::SOURCES_SETTING_KEY !== $name ) {
+			return $result;
+		}
+
+		$sources = array();
+
+		foreach ( (array) get_option( $name, array() ) as $stored ) {
+			foreach ( self::sanitize_template_cloud_sources( array( $stored ) ) as $source ) {
+				// The dashboard removes a source by its stored key.
+				$source['key'] = $stored['key'];
+				$sources[]     = $source;
+			}
+		}
+
+		return $sources;
 	}
 
 	/**
@@ -57,9 +84,10 @@ class Template_Cloud_Server {
 			)
 		);
 
+		// The key can also come in the request body: a key stored by an older version can have characters that a path can not carry.
 		register_rest_route(
 			self::API_NAMESPACE,
-			'template-cloud/delete-source/(?P<key>[a-zA-Z0-9-_]+)',
+			'template-cloud/delete-source(?:/(?P<key>[a-zA-Z0-9-_]+))?',
 			[
 				'methods'             => \WP_REST_Server::DELETABLE,
 				'callback'            => [ $this, 'remove_source' ],
@@ -67,9 +95,10 @@ class Template_Cloud_Server {
 					return current_user_can( 'manage_options' );
 				},
 				'args'                => [
+					// Not sanitized, because it must match the stored key exactly.
 					'key' => [
-						'required'          => true,
-						'sanitize_callback' => 'sanitize_text_field',
+						'required' => true,
+						'type'     => 'string',
 					],
 				],
 			]
@@ -145,7 +174,7 @@ class Template_Cloud_Server {
 	public function add_source( WP_REST_Request $request ) {
 		$params = $request->get_params();
 
-		if ( ! isset( $params['key'], $params['url'] ) ) {
+		if ( ! isset( $params['key'], $params['url'] ) || '' === sanitize_text_field( $params['key'] ) ) {
 			return new WP_REST_Response(
 				array(
 					'message' => __( 'Invalid request. Please provide a key and url.', 'otter-blocks' ),
@@ -156,7 +185,7 @@ class Template_Cloud_Server {
 
 		$name = $this->validate_source_and_get_name( $params['url'], $params['key'] );
 
-		if ( ! $name || ! is_string( $name ) ) {
+		if ( ! $name || ! is_string( $name ) || '' === sanitize_text_field( $name ) ) {
 			return new WP_REST_Response(
 				array(
 					'message' => __( 'Invalid source. Please make sure you have the correct key and url.', 'otter-blocks' ),
@@ -222,18 +251,20 @@ class Template_Cloud_Server {
 			);
 		}
 
-		$sources = Template_Cloud::get_pattern_sources();
+		// Read the stored sources, because the dashboard sends the key as it is stored.
+		$sources = get_option( Template_Cloud::SOURCES_SETTING_KEY, array() );
 
 		$filtered_sources = array_filter(
 			$sources,
 			function ( $source ) use ( $params ) {
-				return $params['key'] !== $source['key'];
+				return ! isset( $source['key'] ) || $params['key'] !== $source['key'];
 			}
 		);
 
-		$update = Template_Cloud::save_pattern_sources( $filtered_sources );
+		// Saving also cleans the other sources, so a successful save does not prove that the key was found.
+		$found = count( $filtered_sources ) < count( $sources );
 
-		if ( ! $update ) {
+		if ( ! $found || ! Template_Cloud::save_pattern_sources( $filtered_sources ) ) {
 			return new WP_REST_Response(
 				array(
 					'message' => __( 'Failed to remove the source', 'otter-blocks' ),
@@ -242,7 +273,7 @@ class Template_Cloud_Server {
 			);
 		}
 
-		Template_Cloud::delete_patterns_by_key( $params['key'] );
+		Template_Cloud::delete_patterns_by_key( sanitize_text_field( $params['key'] ) );
 
 		$this->sync_sources();
 
@@ -313,16 +344,21 @@ class Template_Cloud_Server {
 					continue;
 				}
 
-				if ( 'url' !== $key ) {
-					$source_data[ $key ] = esc_url_raw( $val );
+				if ( 'url' === $key ) {
+					$value[ $idx ][ $key ] = esc_url_raw( $val );
 
 					continue;
 				}
 
-				$source_data[ $key ] = sanitize_text_field( $val );
+				$value[ $idx ][ $key ] = sanitize_text_field( $val );
+			}
+
+			// A source without a key can not connect, and the dashboard can not remove it.
+			if ( ! isset( $value[ $idx ]['key'] ) || '' === $value[ $idx ]['key'] ) {
+				unset( $value[ $idx ] );
 			}
 		}
 
-		return $value;
+		return array_values( $value );
 	}
 }
