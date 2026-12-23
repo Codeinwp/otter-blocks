@@ -252,6 +252,57 @@ class Test_Template_Cloud extends WP_UnitTestCase {
 		$this->assertCount( 3, array_keys( $sanitized[0] ) );
 	}
 
+	/**
+	 * Sources saved through the settings endpoint are stored sanitized; a valid source stays unchanged.
+	 */
+	public function test_settings_endpoint_sanitizes_template_cloud_sources() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$request = new WP_REST_Request( 'POST', '/wp/v2/settings' );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body(
+			wp_json_encode(
+				array(
+					Template_Cloud::SOURCES_SETTING_KEY => array(
+						array(
+							'key'  => 'k<b>1</b>',
+							'url'  => 'javascript:alert(1)',
+							'name' => '<script>alert(1)</script>My source',
+						),
+						array(
+							'key'  => 'abc-123_XYZ',
+							'url'  => 'https://example.com/cloud/',
+							'name' => "Tom's Patterns & More",
+						),
+					),
+				)
+			)
+		);
+
+		$response = rest_get_server()->dispatch( $request );
+		$this->assertSame( 200, $response->get_status() );
+
+		$this->assertSame(
+			array(
+				array(
+					'key'  => 'k1',
+					'url'  => '',
+					'name' => 'My source',
+				),
+				array(
+					'key'  => 'abc-123_XYZ',
+					'url'  => 'https://example.com/cloud/',
+					'name' => "Tom's Patterns & More",
+				),
+			),
+			get_option( Template_Cloud::SOURCES_SETTING_KEY )
+		);
+
+		// Saving the stored sources again (sync, add, remove) must not change them.
+		$stored = get_option( Template_Cloud::SOURCES_SETTING_KEY );
+		$this->assertSame( $stored, Template_Cloud_Server::sanitize_template_cloud_sources( $stored ) );
+	}
+
 	public function test_register_cloud_resources() {
 		$sources = [
 			[

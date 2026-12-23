@@ -313,13 +313,13 @@ class Template_Cloud_Server {
 					continue;
 				}
 
-				if ( 'url' !== $key ) {
-					$source_data[ $key ] = esc_url_raw( $val );
+				if ( 'url' === $key ) {
+					$value[ $idx ][ $key ] = esc_url_raw( $val );
 
 					continue;
 				}
 
-				$source_data[ $key ] = sanitize_text_field( $val );
+				$value[ $idx ][ $key ] = sanitize_text_field( $val );
 			}
 		}
 
