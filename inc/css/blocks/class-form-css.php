@@ -251,9 +251,9 @@ class Form_CSS extends Base_CSS {
 						'hasSync'  => 'form-btn-pad',
 					),
 					array(
-						'property' => '--btn-pad-tablet',
-						'value'    => 'buttonPaddingTablet',
-						'format'   => function ( $value, $attrs ) {
+						'property'  => '--btn-pad-tablet',
+						'value'     => 'buttonPaddingTablet',
+						'format'    => function ( $value, $attrs ) {
 							return CSS_Utility::box_values(
 								$value,
 								array(
@@ -264,12 +264,16 @@ class Form_CSS extends Base_CSS {
 								)
 							);
 						},
-						'hasSync'  => 'form-btn-pad-tablet',
+						'default'   => 'var( --btn-pad )', // Used when the Global Defaults have no tablet value.
+						'condition' => function ( $attrs ) {
+							return isset( $attrs['buttonPaddingTablet'] );
+						},
+						'hasSync'   => 'form-btn-pad-tablet',
 					),
 					array(
-						'property' => '--btn-pad-mobile',
-						'value'    => 'buttonPaddingMobile',
-						'format'   => function ( $value, $attrs ) {
+						'property'  => '--btn-pad-mobile',
+						'value'     => 'buttonPaddingMobile',
+						'format'    => function ( $value, $attrs ) {
 							return CSS_Utility::box_values(
 								$value,
 								array(
@@ -280,7 +284,11 @@ class Form_CSS extends Base_CSS {
 								)
 							);
 						},
-						'hasSync'  => 'form-btn-pad-mobile',
+						'default'   => 'var( --btn-pad-tablet )', // Used when the Global Defaults have no mobile value.
+						'condition' => function ( $attrs ) {
+							return isset( $attrs['buttonPaddingMobile'] );
+						},
+						'hasSync'   => 'form-btn-pad-mobile',
 					),
 				),
 			)

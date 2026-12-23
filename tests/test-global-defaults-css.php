@@ -132,30 +132,44 @@ class Test_Global_Defaults_CSS extends WP_UnitTestCase {
 			$css = ( new Form_CSS() )->render_css( array( 'attrs' => $attrs ) );
 
 			$this->assertStringContainsString( '--btn-pad: var( --form-btn-pad );', $css, $label );
-			$this->assertStringContainsString( '--btn-pad-tablet: var( --form-btn-pad-tablet );', $css, $label );
-			$this->assertStringContainsString( '--btn-pad-mobile: var( --form-btn-pad-mobile );', $css, $label );
+			$this->assertStringContainsString( '--btn-pad-tablet: var( --form-btn-pad-tablet, var( --btn-pad ) );', $css, $label );
+			$this->assertStringContainsString( '--btn-pad-mobile: var( --form-btn-pad-mobile, var( --btn-pad-tablet ) );', $css, $label );
 			$this->assertStringNotContainsString( '3px', $css, $label );
 		}
 	}
 
 	/**
-	 * An unsynced Form keeps its own button padding.
+	 * Each screen size syncs on its own: a synced size without a global value falls back to the larger size,
+	 * and an unsynced size keeps its own value or prints nothing.
 	 */
-	public function test_form_unsynced_button_padding_keeps_own_values(): void {
-		$css = ( new Form_CSS() )->render_css(
+	public function test_form_button_padding_syncs_each_screen_size_separately(): void {
+		$own = array( 'top' => '3px', 'right' => '3px', 'bottom' => '3px', 'left' => '3px' );
+
+		$own_mobile = ( new Form_CSS() )->render_css(
 			array(
 				'attrs' => array(
 					'id'                  => 'wp-block-themeisle-blocks-form-own',
-					'buttonPadding'       => array( 'top' => '7px', 'right' => '7px', 'bottom' => '7px', 'left' => '7px' ),
-					'buttonPaddingTablet' => array( 'top' => '5px', 'right' => '5px', 'bottom' => '5px', 'left' => '5px' ),
-					'buttonPaddingMobile' => array( 'top' => '3px', 'right' => '3px', 'bottom' => '3px', 'left' => '3px' ),
+					'isSynced'            => array( 'buttonPadding', 'buttonPaddingTablet' ),
+					'buttonPaddingMobile' => $own,
 				),
 			)
 		);
 
-		$this->assertStringContainsString( '--btn-pad: 7px 7px 7px 7px;', $css );
-		$this->assertStringContainsString( '--btn-pad-tablet: 5px 5px 5px 5px;', $css );
-		$this->assertStringContainsString( '--btn-pad-mobile: 3px 3px 3px 3px;', $css );
-		$this->assertStringNotContainsString( 'var( --form-btn', $css );
+		$this->assertStringContainsString( '--btn-pad-tablet: var( --form-btn-pad-tablet, var( --btn-pad ) );', $own_mobile );
+		$this->assertStringContainsString( '--btn-pad-mobile: 3px 3px 3px 3px;', $own_mobile );
+
+		$synced_mobile = ( new Form_CSS() )->render_css(
+			array(
+				'attrs' => array(
+					'id'            => 'wp-block-themeisle-blocks-form-mob',
+					'isSynced'      => array( 'buttonPaddingMobile' ),
+					'buttonPadding' => $own,
+				),
+			)
+		);
+
+		$this->assertStringContainsString( '--btn-pad: 3px 3px 3px 3px;', $synced_mobile );
+		$this->assertStringNotContainsString( '--btn-pad-tablet:', $synced_mobile );
+		$this->assertStringContainsString( '--btn-pad-mobile: var( --form-btn-pad-mobile, var( --btn-pad-tablet ) );', $synced_mobile );
 	}
 }
