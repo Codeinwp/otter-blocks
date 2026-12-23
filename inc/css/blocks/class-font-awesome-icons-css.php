@@ -314,12 +314,40 @@ class Font_Awesome_Icons_CSS extends Base_CSS {
 					array(
 						'property' => '--icon-margin',
 						'value'    => 'margin',
-						'unit'     => 'px',
+						'format'   => function ( $value ) {
+							if ( is_numeric( $value ) ) {
+								return $value . 'px';
+							}
+
+							return CSS_Utility::box_values(
+								$value,
+								array(
+									'top'    => '5px',
+									'right'  => '5px',
+									'bottom' => '5px',
+									'left'   => '5px',
+								)
+							);
+						},
 					),
 					array(
 						'property' => '--icon-padding',
 						'value'    => 'padding',
-						'unit'     => 'px',
+						'format'   => function ( $value ) {
+							if ( is_numeric( $value ) ) {
+								return $value . 'px';
+							}
+
+							return CSS_Utility::box_values(
+								$value,
+								array(
+									'top'    => '5px',
+									'right'  => '5px',
+									'bottom' => '5px',
+									'left'   => '5px',
+								)
+							);
+						},
 					),
 					array(
 						'property' => '--icon-text-color-hover',

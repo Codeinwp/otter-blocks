@@ -32,6 +32,7 @@ class Test_Global_Defaults_CSS extends WP_UnitTestCase {
 		$form   = \ThemeIsle\GutenbergBlocks\CSS\Blocks\Form_CSS::class;
 		$button = \ThemeIsle\GutenbergBlocks\CSS\Blocks\Button_CSS::class;
 		$tabs   = \ThemeIsle\GutenbergBlocks\CSS\Blocks\Tabs_CSS::class;
+		$icon   = \ThemeIsle\GutenbergBlocks\CSS\Blocks\Font_Awesome_Icons_CSS::class;
 		$own    = array( 'top' => '9px', 'right' => '9px', 'bottom' => '9px', 'left' => '9px' );
 		$global = array( 'top' => '1px', 'right' => '2px', 'bottom' => '3px', 'left' => '4px' );
 
@@ -53,6 +54,9 @@ class Test_Global_Defaults_CSS extends WP_UnitTestCase {
 			'button hover shadow'        => array( $button, 'button', $hover_shadow_keys, array( 'boxShadow' => true, 'hoverBoxShadowHorizontal' => 9 ), array( 'boxShadow' => true, 'hoverBoxShadowHorizontal' => 7 ), '--gr-btn-shadow-hover: 7px 0px 5px 1px', 'box-shadow: var( --gr-btn-shadow-hover, 9px 0px 5px 1px rgba( 0,0,0,0.5 ) );', 'box-shadow: 9px 0px 5px 1px' ),
 			// Tabs.
 			'tabs title font size'       => array( $tabs, 'tabs', array( 'titleFontSize' ), array( 'titleFontSize' => '11px' ), array( 'titleFontSize' => '22px' ), '--tabs-title-font-size: 22px;', '--font-size: var( --tabs-title-font-size, 11px );', '--font-size: 11px;' ),
+			// Icon.
+			'icon margin'                => array( $icon, 'font-awesome-icons', array( 'margin' ), array( 'margin' => $own ), array( 'margin' => $global ), '--icon-margin: 1px 2px 3px 4px;', '--margin: var( --icon-margin );', '9px' ),
+			'icon padding'               => array( $icon, 'font-awesome-icons', array( 'padding' ), array( 'padding' => $own ), array( 'padding' => $global ), '--icon-padding: 1px 2px 3px 4px;', '--padding: var( --icon-padding );', '9px' ),
 		);
 	}
 
@@ -204,6 +208,18 @@ class Test_Global_Defaults_CSS extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( '--title-color: #111111;', $css );
 		$this->assertStringNotContainsString( '--font-size', $css );
+	}
+
+	/**
+	 * Icon Global Defaults saved as a number still print pixels.
+	 */
+	public function test_icon_global_spacing_supports_numbers(): void {
+		update_option( 'themeisle_blocks_settings_global_defaults', wp_json_encode( array( 'themeisle-blocks/font-awesome-icons' => array( 'margin' => 7, 'padding' => 6 ) ) ) );
+
+		$this->assertSame(
+			'.wp-block-themeisle-blocks-font-awesome-icons {--icon-margin: 7px;--icon-padding: 6px;}',
+			( new \ThemeIsle\GutenbergBlocks\CSS\Blocks\Font_Awesome_Icons_CSS() )->render_global_css()
+		);
 	}
 
 	/**
