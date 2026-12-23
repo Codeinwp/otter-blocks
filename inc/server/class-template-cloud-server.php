@@ -25,6 +25,33 @@ class Template_Cloud_Server {
 	 */
 	public function instance() {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
+		add_filter( 'rest_pre_get_setting', array( $this, 'clean_sources_in_settings' ), 10, 2 );
+	}
+
+	/**
+	 * Clean the sources of older versions when the dashboard reads them from the settings endpoint.
+	 *
+	 * @param mixed  $result The value of the setting, or null to read the option.
+	 * @param string $name   The setting name.
+	 *
+	 * @return mixed
+	 */
+	public function clean_sources_in_settings( $result, $name ) {
+		if ( Template_Cloud::SOURCES_SETTING_KEY !== $name ) {
+			return $result;
+		}
+
+		$sources = array();
+
+		foreach ( (array) get_option( $name, array() ) as $stored ) {
+			foreach ( self::sanitize_template_cloud_sources( array( $stored ) ) as $source ) {
+				// The dashboard removes a source by its stored key.
+				$source['key'] = $stored['key'];
+				$sources[]     = $source;
+			}
+		}
+
+		return $sources;
 	}
 
 	/**

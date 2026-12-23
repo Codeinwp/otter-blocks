@@ -582,6 +582,35 @@ class Test_Template_Cloud extends WP_UnitTestCase {
 		$this->assertSame( $stored, Template_Cloud_Server::sanitize_template_cloud_sources( $stored ) );
 	}
 
+	/**
+	 * Every reader gets a clean name of an old source. The dashboard list also gets the stored key, which **Remove** needs.
+	 */
+	public function test_every_reader_gets_clean_old_sources() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->store_legacy_sources( array( 'old<i>1</i>', '', 'abc-123_XYZ' ) );
+		$stored            = get_option( Template_Cloud::SOURCES_SETTING_KEY );
+		$stored[0]['name'] = '<b>Old</b> library';
+		$stored[0]['url']  = 'javascript:alert(1)';
+		$stored[2]['name'] = "Tom's Patterns & More";
+		update_option( Template_Cloud::SOURCES_SETTING_KEY, $stored );
+
+		$settings = rest_get_server()->dispatch( new WP_REST_Request( 'GET', '/wp/v2/settings' ) )->get_data();
+
+		$this->assertSame(
+			array(
+				array(
+					'key'  => 'old<i>1</i>',
+					'url'  => '',
+					'name' => 'Old library',
+				),
+				$stored[2],
+			),
+			$settings[ Template_Cloud::SOURCES_SETTING_KEY ]
+		);
+		$this->assertSame( array( 'Old library', "Tom's Patterns & More" ), wp_list_pluck( Template_Cloud::get_pattern_sources(), 'name' ) );
+		$this->assertSame( $stored, get_option( Template_Cloud::SOURCES_SETTING_KEY ), 'Reading does not change the stored sources.' );
+	}
+
 	public function test_register_cloud_resources() {
 		$sources = [
 			[
