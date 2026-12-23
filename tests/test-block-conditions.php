@@ -735,4 +735,60 @@ class TestBlockConditions extends WP_UnitTestCase
 
 		$this->assertFalse( $result );
 	}
+
+	/**
+	 * Purchase of the visitor, the "Visible" or "Hidden" choice, and whether the block shows without a Stripe key.
+	 *
+	 * @return array<string, array{0: string|null, 1: bool, 2: bool}>
+	 */
+	public function stripe_purchase_without_key_provider() {
+		return array(
+			'visible to buyers, no purchase'    => array( null, true, false ),
+			'visible to buyers, other product'  => array( '[{"id":"1","mode":"payment","product_id":"prod_2"}]', true, false ),
+			'visible to buyers, bought once'    => array( '[{"id":"1","mode":"payment","product_id":"prod_1"}]', true, true ),
+			'visible to buyers, subscription'   => array( '[{"id":"1","mode":"subscription","subscription_id":"sub_1","product_id":"prod_1"}]', true, false ),
+			'hidden from buyers, no purchase'   => array( null, false, true ),
+			'hidden from buyers, bought once'   => array( '[{"id":"1","mode":"payment","product_id":"prod_1"}]', false, false ),
+		);
+	}
+
+	/**
+	 * A block with a Stripe purchase condition must not open to everyone when the Stripe key is removed.
+	 *
+	 * @dataProvider stripe_purchase_without_key_provider
+	 *
+	 * @param string|null $purchases The purchases saved for the visitor.
+	 * @param bool        $visibility True to show the block to buyers, false to hide it from them.
+	 * @param bool        $is_shown Whether the block must show.
+	 */
+	public function test_stripe_purchase_condition_without_key( $purchases, $visibility, $is_shown ) {
+		delete_option( 'themeisle_stripe_api_key' );
+		wp_set_current_user( $this->user_id );
+
+		if ( null !== $purchases ) {
+			update_user_meta( $this->user_id, 'o_stripe_data', $purchases );
+		}
+
+		$output = render_block(
+			array(
+				'blockName'    => 'core/paragraph',
+				'attrs'        => array(
+					'otterConditions' => array(
+						array(
+							array(
+								'type'       => 'stripePurchaseHistory',
+								'product'    => 'prod_1',
+								'visibility' => $visibility,
+							),
+						),
+					),
+				),
+				'innerBlocks'  => array(),
+				'innerHTML'    => '<p>Download link</p>',
+				'innerContent' => array( '<p>Download link</p>' ),
+			)
+		);
+
+		$this->assertSame( $is_shown, false !== strpos( $output, 'Download link' ) );
+	}
 }
