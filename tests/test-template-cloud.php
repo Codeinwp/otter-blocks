@@ -229,6 +229,186 @@ class Test_Template_Cloud extends WP_UnitTestCase {
 		$this->assertEmpty( $response->get_data()['sources'] );
 	}
 
+	/**
+	 * Answer every source request with the given key name and count the option writes.
+	 *
+	 * @param mixed $key_name The key name sent by the remote site.
+	 * @param int   $writes   Set to the number of times the sources option changed.
+	 */
+	private function mock_remote_key_name( $key_name, &$writes = 0 ) {
+		$writes = 0;
+
+		remove_all_filters( 'pre_http_request' );
+		add_filter(
+			'pre_http_request',
+			function () use ( $key_name ) {
+				return array(
+					'response' => array( 'code' => 200 ),
+					'body'     => wp_json_encode(
+						array(
+							'success'  => true,
+							'data'     => array(),
+							'key_name' => $key_name,
+						)
+					),
+				);
+			}
+		);
+		add_action(
+			'update_option_' . Template_Cloud::SOURCES_SETTING_KEY,
+			function () use ( &$writes ) {
+				$writes++;
+			}
+		);
+	}
+
+	/**
+	 * Store sources as sent, like the versions that did not sanitize them.
+	 *
+	 * @param string[] $keys The source keys.
+	 */
+	private function store_legacy_sources( $keys ) {
+		// The setting, and so its sanitizer, is registered after the first sync on `init`.
+		remove_all_filters( 'sanitize_option_' . Template_Cloud::SOURCES_SETTING_KEY );
+
+		update_option(
+			Template_Cloud::SOURCES_SETTING_KEY,
+			array_map(
+				function ( $key ) {
+					return array(
+						'key'  => $key,
+						'url'  => 'https://example.com',
+						'name' => 'Test Source',
+					);
+				},
+				$keys
+			)
+		);
+	}
+
+	/**
+	 * Send a delete request with the key in the JSON body, as the dashboard does.
+	 *
+	 * @param mixed  $key  The source key.
+	 * @param string $role The role of the current user.
+	 *
+	 * @return WP_REST_Response
+	 */
+	private function dispatch_delete_source( $key, $role = 'administrator' ) {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => $role ) ) );
+
+		$request = new WP_REST_Request( 'DELETE', '/otter/v1/template-cloud/delete-source' );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body( wp_json_encode( array( 'key' => $key ) ) );
+
+		return rest_get_server()->dispatch( $request );
+	}
+
+	/**
+	 * A sync that runs before the setting is registered stores a clean name, and only once.
+	 */
+	public function test_sync_before_setting_registration_stores_clean_name() {
+		$this->store_legacy_sources( array( 'test-key' ) );
+		$this->mock_remote_key_name( '<b>Renamed</b> source', $writes );
+
+		$this->template_cloud->register_cloud_resources();
+
+		$this->assertSame( 'Renamed source', Template_Cloud::get_pattern_sources()[0]['name'] );
+		$this->assertSame( 1, $writes );
+
+		Template_Cloud::sync_sources();
+		$this->assertSame( 1, $writes );
+	}
+
+	/**
+	 * A remote key name without usable text does not replace the stored name.
+	 *
+	 * @dataProvider unusable_key_names
+	 *
+	 * @param mixed $key_name The key name sent by the remote site.
+	 */
+	public function test_sync_keeps_name_when_remote_name_is_unusable( $key_name ) {
+		$this->store_legacy_sources( array( 'test-key' ) );
+		$this->mock_remote_key_name( $key_name, $writes );
+
+		$sync = Template_Cloud::sync_sources();
+
+		$this->assertSame( array(), $sync['errors'] );
+		$this->assertSame( 'Test Source', Template_Cloud::get_pattern_sources()[0]['name'] );
+		$this->assertSame( 0, $writes );
+	}
+
+	public function unusable_key_names() {
+		return array(
+			'array'       => array( array( 'a' => array( 'b' ) ) ),
+			'boolean'     => array( true ),
+			'markup only' => array( '<script>alert(1)</script>' ),
+		);
+	}
+
+	/**
+	 * Every stored key can be removed, also one that the route path or the sanitizer would change.
+	 *
+	 * @dataProvider stored_keys
+	 *
+	 * @param string $key The stored key.
+	 */
+	public function test_delete_source_removes_any_stored_key( $key ) {
+		$this->store_legacy_sources( array( 'other<i>2</i>', $key, 'abc-123_XYZ' ) );
+		$this->mock_remote_key_name( 'Test Source' );
+
+		$response = $this->dispatch_delete_source( $key );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( array( 'other2', 'abc-123_XYZ' ), wp_list_pluck( $response->get_data()['sources'], 'key' ) );
+		$this->assertSame( array( 'other2', 'abc-123_XYZ' ), wp_list_pluck( Template_Cloud::get_pattern_sources(), 'key' ) );
+	}
+
+	public function stored_keys() {
+		return array(
+			'valid'           => array( 'test-key' ),
+			'markup'          => array( 'k<b>1</b>' ),
+			'encoded slash'   => array( 'a/b%2Fc?d&e' ),
+			'outer space'     => array( ' key ' ),
+			'quote and slash' => array( 'a\\b"c' ),
+			'empty'           => array( '' ),
+		);
+	}
+
+	/**
+	 * A key that is not stored removes nothing, also when it looks like a stored key after cleaning.
+	 */
+	public function test_delete_source_with_unknown_key_fails_and_changes_nothing() {
+		$this->store_legacy_sources( array( 'k<b>1</b>', 'abc-123_XYZ' ) );
+		$this->mock_remote_key_name( 'Test Source', $writes );
+
+		$this->assertSame( 500, $this->dispatch_delete_source( 'k1' )->get_status() );
+		$this->assertSame( 400, $this->dispatch_delete_source( array( 'abc-123_XYZ' ) )->get_status() );
+		$this->assertSame( 0, $writes );
+		$this->assertSame( array( 'k<b>1</b>', 'abc-123_XYZ' ), wp_list_pluck( Template_Cloud::get_pattern_sources(), 'key' ) );
+	}
+
+	public function test_delete_source_requires_manage_options() {
+		$this->store_legacy_sources( array( 'test-key' ) );
+
+		$this->assertSame( 403, $this->dispatch_delete_source( 'test-key', 'editor' )->get_status() );
+		$this->assertCount( 1, Template_Cloud::get_pattern_sources() );
+	}
+
+	/**
+	 * The route with the key in the path still works.
+	 */
+	public function test_delete_source_with_key_in_path() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->store_legacy_sources( array( 'test-key', 'abc-123_XYZ' ) );
+		$this->mock_remote_key_name( 'Test Source' );
+
+		$response = rest_get_server()->dispatch( new WP_REST_Request( 'DELETE', '/otter/v1/template-cloud/delete-source/test-key' ) );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( array( 'abc-123_XYZ' ), wp_list_pluck( Template_Cloud::get_pattern_sources(), 'key' ) );
+	}
+
 	public function test_sync_sources_empty() {
 		$response = $this->server->sync_sources();
 

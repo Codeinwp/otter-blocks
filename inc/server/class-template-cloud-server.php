@@ -57,9 +57,10 @@ class Template_Cloud_Server {
 			)
 		);
 
+		// The key can also come in the request body: a key stored by an older version can have characters that a path can not carry.
 		register_rest_route(
 			self::API_NAMESPACE,
-			'template-cloud/delete-source/(?P<key>[a-zA-Z0-9-_]+)',
+			'template-cloud/delete-source(?:/(?P<key>[a-zA-Z0-9-_]+))?',
 			[
 				'methods'             => \WP_REST_Server::DELETABLE,
 				'callback'            => [ $this, 'remove_source' ],
@@ -67,9 +68,10 @@ class Template_Cloud_Server {
 					return current_user_can( 'manage_options' );
 				},
 				'args'                => [
+					// Not sanitized, because it must match the stored key exactly.
 					'key' => [
-						'required'          => true,
-						'sanitize_callback' => 'sanitize_text_field',
+						'required' => true,
+						'type'     => 'string',
 					],
 				],
 			]
@@ -231,9 +233,10 @@ class Template_Cloud_Server {
 			}
 		);
 
-		$update = Template_Cloud::save_pattern_sources( $filtered_sources );
+		// Saving also cleans the other sources, so a successful save does not prove that the key was found.
+		$found = count( $filtered_sources ) < count( $sources );
 
-		if ( ! $update ) {
+		if ( ! $found || ! Template_Cloud::save_pattern_sources( $filtered_sources ) ) {
 			return new WP_REST_Response(
 				array(
 					'message' => __( 'Failed to remove the source', 'otter-blocks' ),
