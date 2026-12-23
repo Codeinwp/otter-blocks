@@ -489,6 +489,95 @@ class Test_Form_Pro_Delivery extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Cases for the File field size limit: saved field options, file size in bytes, expected success, expected code.
+	 *
+	 * @return array<string, array{0: array<string, string>, 1: int, 2: bool, 3: string}>
+	 */
+	public function max_file_size_provider() {
+		return array(
+			'over the 1 MB limit'      => array( array( 'maxFileSize' => '1' ), 1048577, false, '15' ),
+			'exactly the 1 MB limit'   => array( array( 'maxFileSize' => '1' ), 1048576, true, '0' ),
+			'over 10 MB, no limit set' => array( array( 'saveFiles' => 'media-library' ), 10485761, true, '0' ),
+		);
+	}
+
+	/**
+	 * Ensure the server applies the size limit saved through the settings endpoint to the real file size, and no default without one.
+	 *
+	 * @dataProvider max_file_size_provider
+	 *
+	 * @param array<string, string> $options The field options sent by the editor.
+	 * @param int                   $size The size of the uploaded file in bytes.
+	 * @param bool                  $success The expected success flag.
+	 * @param string                $code The expected response code.
+	 */
+	public function test_file_field_max_file_size( $options, $size, $success, $code ) {
+		$this->mock_mail();
+		$this->set_form_option();
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$settings = new WP_REST_Request( 'POST', '/wp/v2/settings' );
+		$settings->set_param(
+			'themeisle_blocks_form_fields_option',
+			array(
+				array(
+					'fieldOptionName' => 'single-file',
+					'fieldOptionType' => 'file',
+					'options'         => $options,
+				),
+			)
+		);
+		$this->assertSame( 200, rest_do_request( $settings )->get_status() );
+
+		$this->add_test_hook(
+			'wp_handle_upload',
+			function ( $upload ) {
+				$this->temp_files[] = $upload['file'];
+				return $upload;
+			}
+		);
+		$this->add_test_hook( 'otter_form_data_preparation', array( $this->pro_features, 'save_files_to_uploads' ) );
+
+		$path = wp_tempnam( 'single-file' );
+		file_put_contents( $path, str_pad( '', $size, "hello world\n" ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		$this->temp_files[] = $path;
+
+		$request = $this->get_frontend_request();
+		$body    = json_decode( $request->get_body(), true );
+
+		$body['payload']['formInputsData'][] = array(
+			'id'       => 'wp-block-themeisle-blocks-form-file-pro00004',
+			'type'     => 'file',
+			'label'    => 'File',
+			'value'    => 'cv.txt',
+			'metadata' => array(
+				'fieldOptionName' => 'single-file',
+				'name'            => 'cv.txt',
+				'size'            => 1, // Sent by the browser; the server must measure the file.
+				'data'            => 'file-0',
+				'position'        => 2,
+			),
+		);
+
+		$request->set_body( wp_json_encode( $body ) );
+		$request->set_file_params(
+			array(
+				'file-0' => array(
+					'name'     => 'cv.txt',
+					'type'     => 'text/plain',
+					'tmp_name' => $path,
+					'error'    => 0,
+					'size'     => $size,
+				),
+			)
+		);
+
+		$data = $this->form_server->frontend( $request )->get_data();
+
+		$this->assertSame( array( $success, $code ), array( $data['success'], $data['code'] ) );
+	}
+
+	/**
 	 * Ensure the bundled Pro build is the thin extension and core storage is owned by lite.
 	 */
 	public function test_pro_build_defers_storage_to_lite() {
