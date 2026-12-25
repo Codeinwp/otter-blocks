@@ -212,6 +212,58 @@ class Test_Review_Block extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Stars stay filled up to the rating when a theme allows svg without a class.
+	 *
+	 * @dataProvider provide_theme_svg_contexts
+	 *
+	 * @param string|null $only_context Context the theme's filter is limited to, or null for every context.
+	 */
+	public function test_render_keeps_filled_stars_with_svg_allowed_by_theme( ?string $only_context ): void {
+		add_filter(
+			'wp_kses_allowed_html',
+			static function ( array $tags, string $context ) use ( $only_context ): array {
+				if ( null === $only_context || $only_context === $context ) {
+					$tags['svg'] = array( 'viewbox' => true );
+				}
+
+				return $tags;
+			},
+			10,
+			2
+		);
+
+		$output = $this->block->render(
+			array(
+				'title'    => 'My Product',
+				'features' => array( array( 'title' => 'Speed', 'rating' => 8 ) ),
+			)
+		);
+
+		$processor = new WP_HTML_Tag_Processor( $output );
+		$filled    = array();
+
+		while ( $processor->next_tag( 'svg' ) ) {
+			$filled[] = 'filled' === $processor->get_attribute( 'class' );
+		}
+
+		// Ten overall stars, then ten for the feature.
+		$stars = array_merge( array_fill( 0, 8, true ), array_fill( 0, 2, false ) );
+		$this->assertSame( array_merge( $stars, $stars ), $filled );
+	}
+
+	/**
+	 * Contexts a theme's svg filter can apply to.
+	 *
+	 * @return array<string, array{string|null}>
+	 */
+	public function provide_theme_svg_contexts(): array {
+		return array(
+			'post context only' => array( 'post' ),
+			'every context'     => array( null ),
+		);
+	}
+
+	/**
 	 * Without pros/cons and links, the layout classes reflect the missing sections.
 	 */
 	public function test_render_layout_classes_without_sections() {
