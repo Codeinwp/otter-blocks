@@ -20,9 +20,11 @@ import { decodeCustomCSS } from './utils';
 const canvasesWithListener = new WeakSet();
 let currentStyle = '';
 
+const getCanvas = () => window.parent.document.querySelector( 'iframe[name="editor-canvas"]' );
+
 const addStyle = style => {
 	currentStyle = style;
-	const canvas = window.parent.document.querySelector( 'iframe[name="editor-canvas"]' );
+	const canvas = getCanvas();
 
 	// The canvas swaps in a new document whenever it (re)loads, dropping the injected style.
 	if ( canvas && ! canvasesWithListener.has( canvas ) ) {
@@ -96,6 +98,17 @@ const getCustomCssFromBlocks = ( blocks, reusableBlocks ) => {
 
 let previousBlocks = [];
 let previewView = false;
+let previousCanvas = null;
+let previousReusableBlocks = null;
+
+const hasStyleSourceChanged = ( blocks, reusableBlocks, deviceType, canvas ) => (
+	! isEqual( previousBlocks, blocks ) ||
+	previousReusableBlocks !== reusableBlocks ||
+	previewView !== deviceType ||
+
+	// A new canvas (e.g. after the code editor) lacks the style.
+	( null !== canvas && previousCanvas !== canvas )
+);
 
 export const onDeselect = () => {
 	const { getBlocks } = select( 'core/block-editor' );
@@ -121,14 +134,17 @@ const debouncedSubscription = debounce( () => {
 	const deviceType = editor?.getDeviceType ? editor.getDeviceType() : false;
 	const blocks = getBlocks();
 	const reusableBlocks = select( 'core' ).getEntityRecords( 'postType', 'wp_block', { context: 'view' });
+	const canvas = getCanvas();
 
-	if ( ! isEqual( previousBlocks, blocks ) || previewView !== deviceType ) {
+	if ( hasStyleSourceChanged( blocks, reusableBlocks, deviceType, canvas ) ) {
 		const blocksStyle = getCustomCssFromBlocks( blocks, reusableBlocks );
 
 		if ( blocksStyle ) {
 			if ( previewView !== deviceType && 'Desktop' === previewView ) {
+				// Let a style computed in the meantime win.
+				currentStyle = blocksStyle;
 				setTimeout( () => {
-					addStyle( blocksStyle );
+					addStyle( currentStyle );
 				}, 500 );
 			} else {
 				addStyle( blocksStyle );
@@ -137,6 +153,8 @@ const debouncedSubscription = debounce( () => {
 
 		previousBlocks = blocks;
 		previewView = deviceType;
+		previousCanvas = canvas;
+		previousReusableBlocks = reusableBlocks;
 	}
 }, 300 ); // Adjust debounce time as necessary
 

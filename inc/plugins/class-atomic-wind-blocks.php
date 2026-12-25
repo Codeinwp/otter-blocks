@@ -1420,9 +1420,12 @@ class Atomic_Wind_Blocks {
 						}
 						// Never print a protected meta key (e.g. a `_`-prefixed field holding a form submitter's data).
 						if ( ! is_protected_meta( $meta_key, 'post' ) && ! is_protected_meta( $resolved_key, 'post' ) ) {
-							$value = '';
 							if ( function_exists( 'get_field' ) ) {
-								$acf = get_field( $meta_key, get_the_ID() );
+								$acf = Dynamic_Content::instance()->without_acf_shortcodes(
+									function () use ( $meta_key ) {
+										return get_field( $meta_key, get_the_ID() );
+									}
+								);
 								if ( is_string( $acf ) ) {
 									$value = $acf;
 								}
@@ -1438,7 +1441,7 @@ class Atomic_Wind_Blocks {
 					break;
 			}
 			if ( $value ) {
-				$escaped       = Dynamic_Content::instance()->escape_comment_magic_tags( esc_html( $value ) );
+				$escaped       = Dynamic_Content::instance()->escape_resolved_value( esc_html( $value ) );
 				$block_content = preg_replace_callback(
 					'/^\s*(<[^>]+>).*(<\/[a-zA-Z0-9]+>)\s*$/s',
 					function ( $m ) use ( $escaped ) {
@@ -1480,7 +1483,7 @@ class Atomic_Wind_Blocks {
 				if ( false !== strpos( $block_content, 'href="' ) ) {
 					$block_content = $this->replace_attribute( $block_content, 'href', $href );
 				} else {
-					$block_content = $this->append_to_opening_tag( $block_content, '/^(\s*<a\b)/', ' href="' . Dynamic_Content::instance()->escape_comment_magic_tags( $href ) . '"' );
+					$block_content = $this->append_to_opening_tag( $block_content, '/^(\s*<a\b)/', ' href="' . Dynamic_Content::instance()->escape_resolved_value( $href ) . '"' );
 				}
 			}
 		} elseif ( 'atomic-wind/image' === $block_name ) {
@@ -1512,7 +1515,7 @@ class Atomic_Wind_Blocks {
 	/**
 	 * Replace the value of every `$attribute="..."` in the markup.
 	 *
-	 * Dynamic markers in the value are kept literal, so a parent block's render does not resolve them.
+	 * Dynamic markers and shortcodes in the value are kept literal, so nothing that runs later resolves them.
 	 *
 	 * @param string $html          Block markup.
 	 * @param string $attribute     Attribute name.
@@ -1520,7 +1523,7 @@ class Atomic_Wind_Blocks {
 	 * @return string
 	 */
 	private function replace_attribute( $html, $attribute, $escaped_value ) {
-		$escaped_value = Dynamic_Content::instance()->escape_comment_magic_tags( $escaped_value );
+		$escaped_value = Dynamic_Content::instance()->escape_resolved_value( $escaped_value );
 
 		// A callback, so `$0` or `\0` in the value is not read as a backreference.
 		return (string) preg_replace_callback(

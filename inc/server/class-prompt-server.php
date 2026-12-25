@@ -329,8 +329,6 @@ class Prompt_Server {
 			'https://api.themeisle.com/templates-cloud/otter-prompts'
 		);
 
-		$response = '';
-
 		if ( function_exists( 'vip_safe_wp_remote_get' ) ) {
 			$response = vip_safe_wp_remote_get( esc_url_raw( $url ) );
 		} else {
