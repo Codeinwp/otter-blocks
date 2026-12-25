@@ -895,6 +895,7 @@ class Registration {
 			'form-nonce'           => '\ThemeIsle\GutenbergBlocks\Render\Form_Nonce_Block',
 			'google-map'           => '\ThemeIsle\GutenbergBlocks\Render\Google_Map_Block',
 			'leaflet-map'          => '\ThemeIsle\GutenbergBlocks\Render\Leaflet_Map_Block',
+			'lottie'               => '\ThemeIsle\GutenbergBlocks\Render\Lottie_Block',
 			'plugin-cards'         => '\ThemeIsle\GutenbergBlocks\Render\Plugin_Card_Block',
 			'posts-grid'           => '\ThemeIsle\GutenbergBlocks\Render\Posts_Grid_Block',
 			'review'               => '\ThemeIsle\GutenbergBlocks\Render\Review_Block',

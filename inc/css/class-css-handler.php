@@ -101,7 +101,7 @@ class CSS_Handler extends Base_CSS {
 		}
 
 		$animations = boolval( preg_match( '/\banimated\b/', $content ) );
-		$css        = $this->cycle_through_static_blocks( $blocks, $animations );
+		$css        = $this->cycle_through_static_blocks( $blocks, $animations, false );
 
 		return '<style>.customize-previewing ' . $css . '</style>' . $block_content;
 	}
@@ -403,7 +403,7 @@ class CSS_Handler extends Base_CSS {
 		$upload_dir    = $wp_upload_dir['basedir'] . '/themeisle-gutenberg/';
 		$file_path     = $upload_dir . $file_name . '.css';
 
-		$css = wp_filter_nohtml_kses( $css );
+		$css = wp_filter_nohtml_kses( wp_slash( $css ) );
 
 		$css = self::compress( $css );
 
@@ -525,10 +525,11 @@ class CSS_Handler extends Base_CSS {
 		$upload_dir    = $wp_upload_dir['basedir'] . '/themeisle-gutenberg/';
 		$file_path     = $upload_dir . $file_name . '.css';
 
-		$css = wp_filter_nohtml_kses( $css );
+		$css = wp_filter_nohtml_kses( wp_slash( $css ) );
 
 		$css = self::compress( $css );
 
+		$css = stripslashes( $css );
 		update_option( 'themeisle_blocks_widgets_css', $css );
 
 		if ( self::is_writable() ) {
@@ -549,8 +550,8 @@ class CSS_Handler extends Base_CSS {
 				wp_mkdir_p( $upload_dir );
 			}
 
-			// Escaped after unslashing so the CSS escape survives; core may inline this file in a style tag.
-			$wp_filesystem->put_contents( $file_path, self::escape_style_contents( stripslashes( $css ) ), FS_CHMOD_FILE );
+			// Core may inline this stylesheet in a style tag.
+			$wp_filesystem->put_contents( $file_path, self::escape_style_contents( $css ), FS_CHMOD_FILE );
 
 			if ( file_exists( $file_path ) ) {
 				update_option( 'themeisle_blocks_widgets_css_file', $file_name );

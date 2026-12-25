@@ -16,6 +16,13 @@ use ThemeIsle\GutenbergBlocks\Server\Dashboard_Server;
  */
 class Main {
 	/**
+	 * Kses context for Otter block markup.
+	 *
+	 * @var string
+	 */
+	const KSES_CONTEXT = 'otter-blocks';
+
+	/**
 	 * Singleton.
 	 *
 	 * @var Main|null Class object.
@@ -37,6 +44,8 @@ class Main {
 		add_filter( 'script_loader_tag', array( $this, 'filter_script_loader_tag' ), 10, 2 );
 		add_filter( 'safe_style_css', array( $this, 'used_css_properties' ), 99 );
 		add_filter( 'wp_kses_allowed_html', array( $this, 'used_html_properties' ), 10, 2 );
+		add_filter( 'widget_update_callback', array( $this, 'filter_block_widget_content' ), 10, 4 );
+		add_filter( 'widget_customizer_setting_args', array( $this, 'filter_block_widget_customizer_args' ), 10, 2 );
 		add_action( 'init', array( $this, 'after_update_migration' ) );
 
 		if ( ! function_exists( 'is_wpcom_vip' ) ) {
@@ -193,19 +202,163 @@ class Main {
 	/**
 	 * Used HTML properties
 	 *
-	 * @param array  $tags Allowed HTML tags.
-	 * @param string $context Context.
+	 * Otter's block tags are added to the 'post' context only while post content is saved,
+	 * so render-time 'post' calls (captions, comments, third-party output) keep core's list.
 	 *
-	 * @return array
+	 * @param array<string, array<string, mixed>> $tags Allowed HTML tags.
+	 * @param string                              $context Context.
+	 *
+	 * @return array<string, array<string, mixed>>
 	 * @since   2.0.11
 	 * @access  public
 	 */
 	public function used_html_properties( $tags, $context ) {
+		if ( self::KSES_CONTEXT === $context ) {
+			return self::add_block_tags( wp_kses_allowed_html( 'post' ) );
+		}
+
 		if ( 'post' !== $context ) {
 			return $tags;
 		}
 
-		$global_attributes = array(
+		$global_attributes = self::get_global_attributes();
+
+		if ( ! isset( $tags['o-dynamic'] ) ) {
+			$tags['o-dynamic'] = $global_attributes;
+		}
+
+		if ( ! isset( $tags['o-dynamic-link'] ) ) {
+			$tags['o-dynamic-link'] = $global_attributes;
+		}
+
+		if ( doing_filter( 'content_save_pre' ) || doing_filter( 'content_filtered_save_pre' ) ) {
+			$tags = self::add_block_tags( $tags );
+		}
+
+		return $tags;
+	}
+
+	/**
+	 * Filter rendered Otter block markup.
+	 *
+	 * Allows Otter's block tags and the Lottie players, whose sources become absolute http(s) URLs or are removed.
+	 *
+	 * @param string $content Rendered markup.
+	 *
+	 * @return string
+	 */
+	public static function kses_blocks( $content ) {
+		$player = array_merge(
+			array(
+				'autoplay'   => true,
+				'hover'      => true,
+				'loop'       => true,
+				'count'      => true,
+				'speed'      => true,
+				'direction'  => true,
+				'trigger'    => true,
+				'mode'       => true,
+				'background' => true,
+				'src'        => true,
+				'width'      => true,
+				'light'      => true,
+			),
+			self::get_global_attributes()
+		);
+
+		$allowed_html = wp_kses_allowed_html( self::KSES_CONTEXT );
+
+		$allowed_html['lottie-player']    = $player;
+		$allowed_html['dotlottie-player'] = $player;
+
+		$processor = new \WP_HTML_Tag_Processor( wp_kses( $content, $allowed_html ) );
+
+		while ( $processor->next_tag() ) {
+			if ( ! in_array( $processor->get_tag(), array( 'LOTTIE-PLAYER', 'DOTLOTTIE-PLAYER' ), true ) ) {
+				continue;
+			}
+
+			foreach ( array( 'src', 'data-src' ) as $name ) {
+				$value = $processor->get_attribute( $name );
+
+				if ( null === $value ) {
+					continue;
+				}
+
+				$url = is_string( $value ) ? Render\Lottie_Block::resolve_url( $value ) : '';
+
+				if ( '' === $url ) {
+					$processor->remove_attribute( $name );
+				} else {
+					$processor->set_attribute( $name, $url );
+				}
+			}
+		}
+
+		return $processor->get_updated_html();
+	}
+
+	/**
+	 * Keep Otter's block tags in block widgets saved by users without unfiltered_html.
+	 *
+	 * Core runs wp_kses_post() on that content, outside the post save path.
+	 *
+	 * @param array<string, mixed>|false $instance     Widget settings after update().
+	 * @param array<string, mixed>       $new_instance Submitted settings.
+	 * @param array<string, mixed>       $old_instance Previous settings.
+	 * @param \WP_Widget                 $widget       Widget being saved.
+	 *
+	 * @return array<string, mixed>|false
+	 */
+	public function filter_block_widget_content( $instance, $new_instance, $old_instance, $widget ) {
+		if ( ! is_array( $instance ) || ! $widget instanceof \WP_Widget_Block || current_user_can( 'unfiltered_html' ) || ! isset( $new_instance['content'] ) || ! is_string( $new_instance['content'] ) ) {
+			return $instance;
+		}
+
+		$instance['content'] = wp_kses( $new_instance['content'], self::KSES_CONTEXT );
+
+		return $instance;
+	}
+
+	/**
+	 * Keep Otter's block tags in block widgets saved through the Customizer by users without unfiltered_html.
+	 *
+	 * The Customizer runs wp_kses_post() on that content without calling the widget's update().
+	 *
+	 * @param array<string, mixed> $args Customizer setting arguments.
+	 * @param string               $id   Widget setting ID.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function filter_block_widget_customizer_args( $args, $id ) {
+		if ( 0 !== strpos( $id, 'widget_block[' ) || ! isset( $args['sanitize_callback'] ) || ! is_callable( $args['sanitize_callback'] ) ) {
+			return $args;
+		}
+
+		$sanitize = $args['sanitize_callback'];
+
+		$args['sanitize_callback'] = function ( $value ) use ( $sanitize ) {
+			$instance = call_user_func( $sanitize, $value );
+
+			if ( ! is_array( $instance ) || current_user_can( 'unfiltered_html' ) || ! wp_use_widgets_block_editor() || ! isset( $value['raw_instance']['content'] ) || ! is_string( $value['raw_instance']['content'] ) ) {
+				return $instance;
+			}
+
+			$instance['content'] = wp_kses( $value['raw_instance']['content'], self::KSES_CONTEXT );
+
+			return $instance;
+		};
+
+		return $args;
+	}
+
+	/**
+	 * Attributes allowed on every tag Otter adds.
+	 *
+	 * @return array<string, true>
+	 */
+	private static function get_global_attributes() {
+		return array(
 			'aria-describedby' => true,
 			'aria-details'     => true,
 			'aria-label'       => true,
@@ -221,6 +374,17 @@ class Main {
 			'role'             => true,
 			'xml:lang'         => true,
 		);
+	}
+
+	/**
+	 * Add the tags Otter's saved block markup uses (Form fields and SVG icons).
+	 *
+	 * @param array<string, array<string, mixed>> $tags Allowed HTML tags.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private static function add_block_tags( $tags ) {
+		$global_attributes = self::get_global_attributes();
 
 		if ( isset( $tags['div'] ) ) {
 			$tags['div']['name'] = true;
@@ -261,51 +425,6 @@ class Main {
 			);
 		}
 
-		if ( ! isset( $tags['lottie-player'] ) ) {
-			$tags['lottie-player'] = array_merge(
-				array(
-					'autoplay'   => true,
-					'hover'      => true,
-					'loop'       => true,
-					'count'      => true,
-					'speed'      => true,
-					'direction'  => true,
-					'trigger'    => true,
-					'mode'       => true,
-					'background' => true,
-					'src'        => true,
-					'width'      => true,
-				),
-				$global_attributes
-			);
-		}
-
-		if ( ! isset( $tags['dotlottie-player'] ) ) {
-			$tags['dotlottie-player'] = array_merge(
-				array(
-					'autoplay'   => true,
-					'loop'       => true,
-					'count'      => true,
-					'speed'      => true,
-					'direction'  => true,
-					'trigger'    => true,
-					'mode'       => true,
-					'background' => true,
-					'src'        => true,
-					'width'      => true,
-				),
-				$global_attributes
-			);
-		}
-
-		if ( ! isset( $tags['o-dynamic'] ) ) {
-			$tags['o-dynamic'] = $global_attributes;
-		}
-
-		if ( ! isset( $tags['o-dynamic-link'] ) ) {
-			$tags['o-dynamic-link'] = $global_attributes;
-		}
-
 		if ( ! isset( $tags['input'] ) ) {
 			$tags['input'] = array();
 		}
@@ -320,8 +439,6 @@ class Main {
 			),
 			$global_attributes
 		);
-
-		$textarea = array();
 
 		if ( ! isset( $tags['textarea'] ) ) {
 			$tags['textarea'] = array();
@@ -631,11 +748,16 @@ class Main {
 	/**
 	 * Set Black Friday data.
 	 *
-	 * @param array $configs The configuration array for the loaded products.
+	 * @param array<string, array<string, mixed>> $configs The configuration array for the loaded products.
 	 *
-	 * @return array
+	 * @return array<string, array<string, mixed>>
 	 */
 	public function add_black_friday_data( $configs ) {
+		// An earlier filter may drop the default entry, or empty the list to opt out of the sale.
+		if ( empty( $configs['default'] ) ) {
+			return $configs;
+		}
+
 		$config = $configs['default'];
 
 		$message   = __( 'Advanced blocks, custom CSS, WooCommerce integration. Everything you need to build better pages, without code. Exclusively for existing Otter users.', 'otter-blocks' );

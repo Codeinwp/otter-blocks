@@ -2,9 +2,9 @@
 **Contributors:** [themeisle](https://profiles.wordpress.org/themeisle/), [hardeepasrani](https://profiles.wordpress.org/hardeepasrani/), [soarerobertdaniel7](https://profiles.wordpress.org/soarerobertdaniel7/), [mariamunteanu1](https://profiles.wordpress.org/mariamunteanu1/), [arinat](https://profiles.wordpress.org/arinat/), [uriahs-victor](https://profiles.wordpress.org/uriahs-victor/), [john_pixle](https://profiles.wordpress.org/john_pixle/), [wildmisha](https://profiles.wordpress.org/wildmisha/), [irinelenache](https://profiles.wordpress.org/irinelenache/)  
 **Tags:** gutenberg blocks, gutenberg, blocks, page builder, fse  
 **Requires at least:** 6.6  
-**Tested up to:** 7.1  
+**Tested up to:** 7.2  
 **Requires PHP:** 5.6  
-**Stable tag:** 3.2.11  
+**Stable tag:** 3.2.16  
 **License:** GPLv2 or later  
 **License URI:** https://www.gnu.org/licenses/gpl-2.0.html  
 
@@ -344,9 +344,12 @@ Please follow the reporting protocols outlined on our [Security Page](https://th
 
 ## Changelog ##
 
-##### [Version 3.2.11](https://github.com/Codeinwp/otter-blocks/compare/v3.2.10...v3.2.11) (2026-11-13)
+##### [Version 3.2.16](https://github.com/Codeinwp/otter-blocks/compare/v3.2.15...v3.2.16) (2026-12-17)
 
-- Added a Help panel to make it easier to contact support and find answers
+- Fixed custom CSS edits lost when switching blocks quickly.
+- Fixed memory exhaustion when rendering deeply nested blocks.
+- Fixed Custom CSS child selectors not applying when saved by Authors.
+- Fixed page CSS disappearing when a synced pattern is unavailable.
 - Enhanced security
 - Updated dependencies
 

@@ -10,7 +10,7 @@
  * Plugin Name:       Blocks Animation: CSS Animations for Gutenberg Blocks
  * Plugin URI:        https://github.com/Codeinwp/otter-blocks
  * Description:       Blocks Animation allows you to add CSS Animations to all of your Gutenberg blocks in the most elegent way.
- * Version:           3.2.11
+ * Version:           3.2.16
  * Author:            ThemeIsle
  * Author URI:        https://themeisle.com
  * Requires at least: 6.6
@@ -67,7 +67,7 @@ add_action(
 add_filter(
 	'themeisle_sdk_blackfriday_data',
 	function ( $configs ) {
-		if ( defined( 'OTTER_BLOCKS_PATH' ) ) {
+		if ( defined( 'OTTER_BLOCKS_PATH' ) || empty( $configs['default'] ) ) {
 			return $configs;
 		}
 

@@ -1,3 +1,38 @@
+##### [Version 3.2.16](https://github.com/Codeinwp/otter-blocks/compare/v3.2.15...v3.2.16) (2026-12-17)
+
+- Fixed custom CSS edits lost when switching blocks quickly.
+- Fixed memory exhaustion when rendering deeply nested blocks.
+- Fixed Custom CSS child selectors not applying when saved by Authors.
+- Fixed page CSS disappearing when a synced pattern is unavailable.
+- Enhanced security
+- Updated dependencies
+
+##### [Version 3.2.15](https://github.com/Codeinwp/otter-blocks/compare/v3.2.14...v3.2.15) (2026-12-10)
+
+- Fixed the Customizer failing when post content was unavailable
+- Fixed the editor crashing when selecting text across blocks
+- Fixed the Blocks sidebar shortcut leaving subfolder WordPress installs
+- Enhanced security
+- Updated dependencies
+
+##### [Version 3.2.14](https://github.com/Codeinwp/otter-blocks/compare/v3.2.13...v3.2.14) (2026-12-01)
+
+- Fixed legacy widget previews failing to load in the editor
+- Updated dependencies
+
+##### [Version 3.2.13](https://github.com/Codeinwp/otter-blocks/compare/v3.2.12...v3.2.13) (2026-11-27)
+
+- Enhanced security
+- Fixed configuring forms that had never been opened in the editor
+- Updated dependencies
+
+##### [Version 3.2.12](https://github.com/Codeinwp/otter-blocks/compare/v3.2.11...v3.2.12) (2026-11-23)
+
+- Fixed the PHP 8.5 deprecation warning when rendering freeform content.
+- Fixed issue with Atomic Wind where text blocks were losing the themes body font and line height.
+- Enhanced security. Thanks to the Deus Rex research team for the responsible disclosure.
+- Updated dependencies
+
 ##### [Version 3.2.11](https://github.com/Codeinwp/otter-blocks/compare/v3.2.10...v3.2.11) (2026-11-13)
 
 - Added a Help panel to make it easier to contact support and find answers

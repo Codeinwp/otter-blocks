@@ -7,7 +7,7 @@
  * Plugin Name:          Otter Pro
  * Plugin URI:           https://themeisle.com/plugins/otter-blocks
  * Description:          Create beautiful and attracting posts, pages, and landing pages with Otter – Page Builder Blocks & Extensions for Gutenberg. Otter comes with dozens of Gutenberg blocks that are all you need to build beautiful pages.
- * Version:              3.2.11
+ * Version:              3.2.16
  * Author:               ThemeIsle
  * Author URI:           https://themeisle.com
  * License:              GPL-2.0+
@@ -16,6 +16,7 @@
  * Domain Path:          /languages
  * WordPress Available:  no
  * Requires License:     yes
+ * Signed Updates:       yes
  */
 
 // If this file is called directly, abort.
@@ -28,7 +29,7 @@ define( 'OTTER_PRO_URL', plugins_url( '/', __FILE__ ) );
 define( 'OTTER_PRO_PATH', __DIR__ );
 define( 'OTTER_PRO_BUILD_URL', plugins_url( '/', __FILE__ ) . 'build/pro/' );
 define( 'OTTER_PRO_BUILD_PATH', __DIR__ . '/build/pro/' );
-define( 'OTTER_PRO_VERSION', '3.2.11' );
+define( 'OTTER_PRO_VERSION', '3.2.16' );
 
 require_once __DIR__ . '/autoloader.php';
 $autoloader = new \ThemeIsle\OtterPro\Autoloader();

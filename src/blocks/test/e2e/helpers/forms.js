@@ -66,9 +66,21 @@ export async function prepareFormOptionsInspector( editor, page ) {
 	return getEmailNotificationToggle( page );
 }
 
+/**
+ * Turn on a Form Options inspector field from the panel menu.
+ *
+ * The menu item is named `Show CC` before WP 7.2 and `CC, show` since. The
+ * match is anchored so `CC` does not also match `BCC`.
+ *
+ * @param {import('@playwright/test').Page} page       The page.
+ * @param {string}                          optionName The field label, e.g. `CC`.
+ * @return {Promise<void>}
+ */
 export async function showFormOption( page, optionName ) {
+	const label = optionName.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
+
 	await openFormOptions( page );
-	await page.getByRole( 'menuitemcheckbox', { name: optionName }).click();
+	await page.getByRole( 'menuitemcheckbox', { name: new RegExp( `^(Show )?${ label }(, show)?$` ) }).click();
 	await openFormOptions( page );
 }
 

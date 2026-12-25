@@ -9,6 +9,9 @@ import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 import { publishAndViewPost, waitForEditorReady } from '../helpers/editor';
 import { tryLoginIn } from '../utils';
 
+// The admin bar account item: "Howdy, admin" before WP 7.2, "admin" since.
+const ACCOUNT_MENU = /^(Howdy, )?admin$/;
+
 test.describe( 'Block Conditions', () => {
 	test.beforeEach( async({ admin, page }) => {
 		await tryLoginIn( page );
@@ -45,7 +48,7 @@ test.describe( 'Block Conditions', () => {
 		await expect( page.locator( 'main .wp-block-image img, .entry-content .wp-block-image img' ).first() ).toBeVisible();
 
 		// // Check the block for logged out users.
-		await page.getByRole( 'menuitem', { name: 'Howdy, admin' }).hover();
+		await page.getByRole( 'menuitem', { name: ACCOUNT_MENU }).hover();
 		await page.waitForTimeout( 200 );
 		await page.getByRole( 'menuitem', { name: 'Log Out' }).click();
 
@@ -104,7 +107,7 @@ test.describe( 'Block Conditions', () => {
 		const postId = await publishAndViewPost({ editor, page });
 		await expect( page.getByText( 'Members only content' ) ).toBeVisible();
 
-		await page.getByRole( 'menuitem', { name: 'Howdy, admin' }).hover();
+		await page.getByRole( 'menuitem', { name: ACCOUNT_MENU }).hover();
 		await page.waitForTimeout( 200 );
 		await page.getByRole( 'menuitem', { name: 'Log Out' }).click();
 

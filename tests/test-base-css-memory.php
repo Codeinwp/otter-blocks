@@ -6,6 +6,7 @@
  */
 
 use ThemeIsle\GutenbergBlocks\Base_CSS;
+use ThemeIsle\GutenbergBlocks\CSS\Block_Frontend;
 
 /**
  * Renderer that counts how many times it is constructed.
@@ -57,6 +58,37 @@ class Otter_CSS_Counting_Probe_Twin extends Otter_CSS_Counting_Probe {
 	 */
 	public function render_css( $block ) {
 		return '.counting-probe-twin{color:blue}';
+	}
+}
+
+/**
+ * Frontend CSS collector that records reusable block CSS lookups.
+ */
+class Otter_Reusable_CSS_Probe extends Block_Frontend {
+	/**
+	 * CSS returned for every reusable block.
+	 *
+	 * @var string
+	 */
+	public $css = '';
+
+	/**
+	 * Reusable block IDs looked up, in order.
+	 *
+	 * @var array<int, int>
+	 */
+	public $lookups = array();
+
+	/**
+	 * Record the lookup.
+	 *
+	 * @param int $post_id Reusable block ID.
+	 * @return string
+	 */
+	public function get_reusable_block_css( $post_id ) {
+		$this->lookups[] = $post_id;
+
+		return $this->css;
 	}
 }
 
@@ -282,5 +314,32 @@ class Test_Base_CSS_Memory extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( '.counting-probe-twin{', $style );
 		$this->assertStringNotContainsString( '.counting-probe{', $style );
+	}
+
+	/**
+	 * Reusable block CSS data for a reference nested in groups.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public function reusable_block_css(): array {
+		return array(
+			'no CSS'   => array( '' ),
+			'with CSS' => array( '.reusable{color:red}' ),
+		);
+	}
+
+	/**
+	 * @dataProvider reusable_block_css
+	 */
+	public function test_reusable_block_css_fallback_looks_up_each_reference_once( string $css ): void {
+		$markup = '<!-- wp:block {"ref":123} /-->';
+		for ( $depth = 0; $depth < 6; $depth++ ) {
+			$markup = '<!-- wp:group --><div class="wp-block-group">' . $markup . '</div><!-- /wp:group -->';
+		}
+		$probe      = new Otter_Reusable_CSS_Probe();
+		$probe->css = $css;
+
+		$this->assertSame( $css, $probe->get_reusable_block_meta( parse_blocks( $markup ) ) );
+		$this->assertSame( array( 123 ), $probe->lookups );
 	}
 }

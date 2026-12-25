@@ -334,7 +334,7 @@ class Dashboard {
 			'otter-blocks-toggle',
 			function () {
 				echo '<p>Redirecting...</p>
-				<script>document.location.href = "/wp-admin/admin.php?page=otter#blocks";</script>';
+				<script>document.location.href = ' . wp_json_encode( admin_url( 'admin.php?page=otter#blocks' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';</script>';
 			}
 		);
 	}
