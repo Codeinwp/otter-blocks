@@ -7,6 +7,8 @@
 
 namespace ThemeIsle\GutenbergBlocks\Plugins;
 
+use ThemeIsle\GutenbergBlocks\Server\Template_Cloud_Server;
+
 /**
  * Class Template Cloud
  */
@@ -166,12 +168,12 @@ class Template_Cloud {
 	}
 
 	/**
-	 * Get the pattern sources.
+	 * Get the pattern sources. The sources of older versions were stored without cleaning, so clean them here.
 	 *
 	 * @return array
 	 */
 	public static function get_pattern_sources() {
-		return get_option( self::SOURCES_SETTING_KEY, [] );
+		return Template_Cloud_Server::sanitize_template_cloud_sources( get_option( self::SOURCES_SETTING_KEY, [] ) );
 	}
 
 	/**
@@ -192,7 +194,10 @@ class Template_Cloud {
 	 * @return bool
 	 */
 	public static function save_pattern_sources( $new_sources ) {
-		return update_option( self::SOURCES_SETTING_KEY, array_values( $new_sources ) );
+		// The setting's own sanitizer is not registered yet when a sync runs early on `init`.
+		$new_sources = Template_Cloud_Server::sanitize_template_cloud_sources( array_values( $new_sources ) );
+
+		return update_option( self::SOURCES_SETTING_KEY, $new_sources );
 	}
 
 	/**
@@ -241,7 +246,8 @@ class Template_Cloud {
 
 		$errors = array();
 
-
+		// Store the sources of older versions clean.
+		self::save_pattern_sources( $sources );
 
 		foreach ( $sources as $source ) {
 			$url  = trailingslashit( $source['url'] ) . self::API_ENDPOINT_SUFFIX;
@@ -316,9 +322,12 @@ class Template_Cloud {
 				continue;
 			}
 
+			// Compare the name as it is stored. A name that is not text is ignored.
+			$name = is_string( $decoded_body['key_name'] ) ? sanitize_text_field( $decoded_body['key_name'] ) : '';
+
 			// Update key name if that has changed.
-			if ( $decoded_body['key_name'] !== $source['name'] ) {
-				self::update_source_name( $source['key'], $decoded_body['key_name'] );
+			if ( '' !== $name && $name !== $source['name'] ) {
+				self::update_source_name( $source['key'], $name );
 			}
 
 			self::save_patterns_for_key( $source['key'], $decoded_body['data'] );
