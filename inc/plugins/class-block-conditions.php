@@ -253,7 +253,7 @@ class Block_Conditions {
 			return true;
 		}
 
-		if ( 'stripePurchaseHistory' === $condition['type'] && isset( $condition['product'] ) && Stripe_API::has_keys() ) {
+		if ( 'stripePurchaseHistory' === $condition['type'] && isset( $condition['product'] ) ) {
 			return $visibility ? $this->has_stripe_product( $condition['product'] ) : ! $this->has_stripe_product( $condition['product'] );
 		}
 

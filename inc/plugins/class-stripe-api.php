@@ -375,6 +375,11 @@ class Stripe_API {
 
 		foreach ( $possible_values as $value ) {
 			if ( 'subscription' === $value['mode'] ) {
+				// Without a key, Stripe can not confirm that the subscription is active.
+				if ( ! self::has_keys() ) {
+					continue;
+				}
+
 				$subscription = $this->create_request( 'get_subscription', $value['subscription_id'] );
 
 				if ( 'active' !== $subscription['status'] ) {
