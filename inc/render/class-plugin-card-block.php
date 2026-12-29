@@ -30,7 +30,7 @@ class Plugin_Card_Block {
 
 		$results = $this->search( $attributes['slug'] );
 
-		if ( ! is_wp_error( $results['data'] ) ) {
+		if ( $results['success'] ) {
 			$results = $results['data'];
 			$this->escape_author_text_markers( $results );
 
