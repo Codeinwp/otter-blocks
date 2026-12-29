@@ -471,11 +471,14 @@ const Edit = ({
 		setLoading({ formOptions: 'saving' });
 
 		const data = { form: attributes.optionName };
-		formOptions.requiredFields = extractRequiredFields();
+		formOptions.requiredFields = extractFieldOptionNames( 'themeisle-blocks/form-stripe-field' );
 
 		Object.keys( formOptionsMap ).forEach( key => {
 			data[key] = formOptions[formOptionsMap[key]];
 		});
+
+		// The server refuses these fields in the uploads of other forms.
+		data.fileFields = extractFieldOptionNames( 'themeisle-blocks/form-file' );
 
 		// The captcha requirement is driven by the Captcha block when present, with
 		// the deprecated form-level toggle as fallback. Skip forms that never used
@@ -533,15 +536,20 @@ const Edit = ({
 		}
 	};
 
-	const extractRequiredFields = () => {
-
-		const stripeFields = findInnerBlocks(
+	/**
+	 * Get the option names of the inner fields of a type, without the fields of nested forms.
+	 *
+	 * @param {string} blockName The block name of the field.
+	 * @return {string[]} The option names.
+	 */
+	const extractFieldOptionNames = blockName => {
+		const fields = findInnerBlocks(
 			children,
-			block => 'themeisle-blocks/form-stripe-field' === block.name,
+			block => blockName === block.name,
 			block => 'themeisle-blocks/form' !== block?.name
 		);
 
-		return stripeFields?.map( block => block.attributes.fieldOptionName ) || [];
+		return fields?.map( block => block.attributes.fieldOptionName ).filter( Boolean ) || [];
 	};
 
 	/**

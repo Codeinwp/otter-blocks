@@ -178,6 +178,20 @@ class Form_Settings_Data {
 	private $required_fields = array();
 
 	/**
+	 * The option names of the File fields in the form.
+	 *
+	 * @var string[]
+	 */
+	private $file_fields = array();
+
+	/**
+	 * The option names of the File fields in the other forms.
+	 *
+	 * @var string[]
+	 */
+	private $other_forms_file_fields = array();
+
+	/**
 	 * The default constructor.
 	 *
 	 * @param array $integration_data The integration data.
@@ -352,6 +366,11 @@ class Form_Settings_Data {
 				if ( isset( $form['requiredFields'] ) && is_array( $form['requiredFields'] ) ) {
 					$integration->set_required_fields( $form['requiredFields'] );
 				}
+				if ( isset( $form['fileFields'] ) && is_array( $form['fileFields'] ) ) {
+					$integration->file_fields = $form['fileFields'];
+				}
+			} elseif ( isset( $form['fileFields'] ) && is_array( $form['fileFields'] ) ) {
+				$integration->other_forms_file_fields = array_merge( $integration->other_forms_file_fields, $form['fileFields'] );
 			}
 		}
 		return $integration;
@@ -988,6 +1007,20 @@ class Form_Settings_Data {
 	 */
 	public function get_required_fields() {
 		return $this->required_fields;
+	}
+
+	/**
+	 * Check if the form can use the upload rules of a File field.
+	 *
+	 * The visitor sends the form name and the field name, so refuse a field that only another form lists.
+	 * A field that no form lists is allowed: its form was not saved since the list exists, or the editor
+	 * could not see the field, as in a synced pattern or a copy of the page.
+	 *
+	 * @param string $field_option_name The option name of the File field.
+	 * @return bool
+	 */
+	public function can_use_file_field( $field_option_name ) {
+		return in_array( $field_option_name, $this->file_fields, true ) || ! in_array( $field_option_name, $this->other_forms_file_fields, true );
 	}
 
 	/**

@@ -846,7 +846,7 @@ export const findInnerBlocks = ( innerBlocks, condition, nestingCondition = x =>
 		}
 
 		if ( nestingCondition( block ) ) {
-			found = found.concat( findInnerBlocks( block?.innerBlocks, condition ) );
+			found = found.concat( findInnerBlocks( block?.innerBlocks, condition, nestingCondition ) );
 		}
 	}
 	return found;

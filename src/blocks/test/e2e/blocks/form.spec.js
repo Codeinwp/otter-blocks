@@ -188,7 +188,7 @@ test.describe( 'Form Block', () => {
 		await expect( submitBtn ).toBeVisible();
 	});
 
-	test( 'insert a file field and check if it renders in frontend', async({ page, editor }) => {
+	test( 'insert a file field and check if it renders in frontend', async({ page, editor, requestUtils }) => {
 
 		await editor.insertBlock({ name: 'themeisle-blocks/form', innerBlocks: [
 			{
@@ -218,6 +218,13 @@ test.describe( 'Form Block', () => {
 		const fileInput = page.locator( `#${attributes.id} input[type="file"]` );
 
 		await expect( fileInput ).toBeVisible();
+
+		// The form lists its File fields, so the server refuses the field of another form.
+		const settings = await requestUtils.rest({ path: '/wp/v2/settings' });
+		expect( settings.themeisle_blocks_form_emails ).toContainEqual( expect.objectContaining({
+			form: formBlock.attributes.optionName,
+			fileFields: [ await fileInput.getAttribute( 'data-field-option-name' ) ]
+		}) );
 
 		// This is a base64 representation of a 1x1 red pixel in PNG format
 		const base64Image = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAAAXNSR0IArs4c6QAAAA1JREFUCNdjYGBgYAAAAAUAAXhP/o8AAAAASUVORK5CYII=';
