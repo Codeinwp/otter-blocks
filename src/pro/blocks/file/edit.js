@@ -96,9 +96,9 @@ const Edit = ({
 				fieldOptionType: 'file',
 				options: {
 					allowedFileTypes: attributes.allowedFileTypes ? attributes.allowedFileTypes : undefined,
-					maxFileSize: Boolean( attributes.multipleFiles ) ? ( attributes.maxFileSize ?? 10 ) : undefined,
+					maxFileSize: Boolean( attributes.multipleFiles ) ? ( attributes.maxFileSize ?? 10 ) : ( attributes.maxFileSize || undefined ),
 					saveFiles: attributes.saveFiles ? attributes.saveFiles : undefined,
-					maxFilesNumber: attributes.multipleFiles ? ( attributes.maxFilesNumber ?? 10 ) : undefined
+					maxFilesNumber: attributes.multipleFiles ? ( attributes.maxFilesNumber ?? 10 ) : 1
 				}
 			}, ( res, error ) => {
 				if ( error ) {
