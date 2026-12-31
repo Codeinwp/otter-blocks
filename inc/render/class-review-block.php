@@ -563,6 +563,7 @@ class Review_Block {
 				'WST' => 'T',
 				'XAF' => 'CFA',
 				'XCD' => '&#36;',
+				'XNO' => '&#1278;',
 				'XOF' => 'CFA',
 				'XPF' => 'Fr',
 				'YER' => '&#xfdfc;',

@@ -154,6 +154,7 @@ class Test_Review_Block extends WP_UnitTestCase {
 	public function test_get_currency() {
 		$this->assertSame( '&euro;', Review_Block::get_currency( 'EUR' ) );
 		$this->assertSame( '&#36;', Review_Block::get_currency( 'USD' ) );
+		$this->assertSame( '&#1278;', Review_Block::get_currency( 'XNO' ) );
 		$this->assertSame( '&#36;', Review_Block::get_currency( 'NOT_A_CODE' ) );
 	}
 
