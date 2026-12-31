@@ -987,7 +987,7 @@ const Inspector = ({
 									},
 									{
 										label: __( 'Input Padding', 'otter-blocks' ),
-										value: 'inputPadding'
+										value: responsiveGetAttributes([ 'inputPadding', 'inputPaddingTablet', 'inputPaddingMobile' ])
 									}
 								]}
 								setAttributes={setAttributes}

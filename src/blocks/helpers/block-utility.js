@@ -69,10 +69,7 @@ export const addGlobalDefaults = ( attributes, setAttributes, name, defaultAttri
  * @param {Object} defaultAttributes The default attributes of the block.
  */
 export const getDefaultValue = ( name, field, defaultAttributes ) => {
-	const blockDefaults = window.themeisleGutenberg.globalDefaults?.[name];
-	const value = blockDefaults?.[field] ? blockDefaults?.[field] : defaultAttributes[field]?.default;
-
-	return value;
+	return window.themeisleGutenberg.globalDefaults?.[name]?.[field] ?? defaultAttributes[field]?.default;
 };
 
 /**

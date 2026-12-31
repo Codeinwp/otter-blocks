@@ -307,7 +307,7 @@ class Button_Group_CSS extends Base_CSS {
 						'property' => '--gr-btn-font-height',
 						'value'    => 'lineHeight',
 						'format'   => function ( $value, $attrs ) {
-							return is_numeric( $value ) ? $value . 'px' : $value;
+							return ! is_string( $value ) && is_numeric( $value ) ? $value . 'px' : $value;
 						},
 					),
 				),

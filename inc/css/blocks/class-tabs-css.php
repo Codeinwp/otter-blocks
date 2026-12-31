@@ -46,8 +46,13 @@ class Tabs_CSS extends Base_CSS {
 						},
 					),
 					array(
-						'property' => '--font-size',
-						'value'    => 'titleFontSize',
+						'property'  => '--font-size',
+						'value'     => 'titleFontSize',
+						'default'   => isset( $block['attrs']['titleFontSize'] ) ? $block['attrs']['titleFontSize'] : '18px', // The own value or the stylesheet default. Used when the Global Defaults have no font size.
+						'condition' => function ( $attrs ) {
+							return isset( $attrs['titleFontSize'] );
+						},
+						'hasSync'   => 'tabs-title-font-size',
 					),
 					array(
 						'property' => '--border-color',
@@ -221,6 +226,10 @@ class Tabs_CSS extends Base_CSS {
 			array(
 				'selector'   => '.wp-block-themeisle-blocks-tabs',
 				'properties' => array(
+					array(
+						'property' => '--tabs-title-font-size',
+						'value'    => 'titleFontSize',
+					),
 					array(
 						'property' => '--tabs-border-color',
 						'value'    => 'borderColor',

@@ -227,7 +227,7 @@ const Edit = ({
 		'--title-padding': boxToCSS( getSyncValue( 'titlePadding' ) ),
 		'--content-padding': boxToCSS( getSyncValue( 'contentPadding' ) ),
 		'--border-side-width': 'left' === attributes.tabsPosition ?  objectOrNumberAsBox( getSyncValue( 'borderWidth' ) )?.left :  objectOrNumberAsBox( getSyncValue( 'borderWidth' ) )?.top,
-		'--font-size': _px( getSyncValue( 'titleFontSize' ) )
+		'--font-size': _px( getSyncValue( 'titleFontSize' ) ?? attributes.titleFontSize ) // The own value applies until the Global Defaults have one.
 	};
 
 	const blockProps = useBlockProps({

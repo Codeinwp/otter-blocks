@@ -30,7 +30,8 @@ import Inspector from './inspector.js';
 import themeIsleIcons from './../../../helpers/themeisle-icons';
 import {
 	blockInit,
-	buildGetSyncValue
+	buildGetSyncValue,
+	getDefaultValue
 } from '../../../helpers/block-utility.js';
 import { boxToCSS, objectOrNumberAsBox, _cssBlock, _px } from '../../../helpers/helper-functions';
 import { useColorResolver } from '../../../helpers/utility-hooks.js';
@@ -52,6 +53,17 @@ const Edit = ( props ) => {
 	} = props;
 
 	const getSyncValue = buildGetSyncValue( name, attributes, defaultAttributes );
+
+	// Like the CSS on the site, a synced gradient or shadow keeps the own value until the Global Defaults have one.
+	// The sync option stores the background key for the color and the gradient.
+	const getGradient = ( backgroundField, gradientField ) => {
+		const globalGradient = getDefaultValue( name, gradientField, defaultAttributes );
+		const hasGlobal = globalGradient || getDefaultValue( name, backgroundField, defaultAttributes );
+
+		return hasGlobal && attributes.isSynced?.includes( backgroundField ) ? globalGradient : attributes[ gradientField ];
+	};
+
+	const getShadowValue = field => getDefaultValue( name, 'boxShadow', defaultAttributes ) ? getSyncValue( field ) : attributes[ field ];
 
 	// Get color resolver to handle theme color slugs
 	const resolveColor = useColorResolver();
@@ -85,8 +97,8 @@ const Edit = ( props ) => {
 				<style>
 					{
 						(() => {
-							const boxShadowColor = resolveColor( getSyncValue( 'boxShadowColor' ) );
-							const hoverBoxShadowColor = resolveColor( getSyncValue( 'hoverBoxShadowColor' ) );
+							const boxShadowColor = resolveColor( getShadowValue( 'boxShadowColor' ) );
+							const hoverBoxShadowColor = resolveColor( getShadowValue( 'hoverBoxShadowColor' ) );
 							
 							return (
 								<>
@@ -98,15 +110,15 @@ const Edit = ( props ) => {
 									])}
 									{`.wp-block-themeisle-blocks-button-group #block-${clientId}.wp-block-button :is(div, a, span).wp-block-button__link:not(:hover)` + _cssBlock([
 										[ 'background', resolveColor( getSyncValue( 'background' ) ) ],
-										[ 'background', getSyncValue( 'backgroundGradient' ) ],
-										[ 'box-shadow', `${ getSyncValue( 'boxShadowHorizontal' ) }px ${ getSyncValue( 'boxShadowVertical' ) }px ${ getSyncValue( 'boxShadowBlur' ) }px ${ getSyncValue( 'boxShadowSpread' ) }px ${ hexToRgba( ( boxShadowColor || '#000000' ), getSyncValue( 'boxShadowColorOpacity' ) ) }`, Boolean(  getSyncValue( 'boxShadow' ) ) ],
+										[ 'background', getGradient( 'background', 'backgroundGradient' ) ],
+										[ 'box-shadow', `${ getShadowValue( 'boxShadowHorizontal' ) }px ${ getShadowValue( 'boxShadowVertical' ) }px ${ getShadowValue( 'boxShadowBlur' ) }px ${ getShadowValue( 'boxShadowSpread' ) }px ${ hexToRgba( ( boxShadowColor || '#000000' ), getShadowValue( 'boxShadowColorOpacity' ) ) }`, Boolean(  getShadowValue( 'boxShadow' ) ) ],
 										[ 'color', resolveColor( getSyncValue( 'color' ) ) ]
 									])}
 									{`.wp-block-themeisle-blocks-button-group #block-${clientId}.wp-block-button .wp-block-button__link:hover` + _cssBlock([
 										[ 'background', resolveColor( getSyncValue( 'hoverBackground' ) ) ],
-										[ 'background', getSyncValue( 'hoverBackgroundGradient' ) ],
+										[ 'background', getGradient( 'hoverBackground', 'hoverBackgroundGradient' ) ],
 										[ 'border-color', resolveColor( getSyncValue( 'hoverBorder' ) ) ],
-										[ 'box-shadow', `${ getSyncValue( 'hoverBoxShadowHorizontal' ) }px ${ getSyncValue( 'hoverBoxShadowVertical' ) }px ${ getSyncValue( 'hoverBoxShadowBlur' ) }px ${ getSyncValue( 'hoverBoxShadowSpread' ) }px ${ hexToRgba( ( hoverBoxShadowColor || '#000000' ), Boolean( getSyncValue( 'hoverBoxShadowColorOpacity' ) ) ) }`, Boolean( getSyncValue( 'boxShadow' ) ) ],
+										[ 'box-shadow', `${ getShadowValue( 'hoverBoxShadowHorizontal' ) }px ${ getShadowValue( 'hoverBoxShadowVertical' ) }px ${ getShadowValue( 'hoverBoxShadowBlur' ) }px ${ getShadowValue( 'hoverBoxShadowSpread' ) }px ${ hexToRgba( ( hoverBoxShadowColor || '#000000' ), Boolean( getShadowValue( 'hoverBoxShadowColorOpacity' ) ) ) }`, Boolean( getShadowValue( 'boxShadow' ) ) ],
 										[ 'color', resolveColor( getSyncValue( 'hoverColor' ) ) ]
 									])}
 									{`.wp-block-themeisle-blocks-button-group #block-${clientId}.wp-block-button .wp-block-button__link :is(svg, i, div)` + _cssBlock([

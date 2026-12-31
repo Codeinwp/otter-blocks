@@ -34,6 +34,16 @@ class Button_CSS extends Base_CSS {
 	public function render_css( $block ) {
 		$css = new CSS_Utility( $block );
 
+		// A synced gradient or shadow uses the own value as the fallback, for sites without a global value.
+		// The sync option stores `background` for the color and the gradient.
+		$synced = isset( $block['attrs']['isSynced'] ) ? $block['attrs']['isSynced'] : array();
+
+		$synced_gradient = function ( $key, $variable ) use ( $synced ) {
+			return function ( $value ) use ( $key, $variable, $synced ) {
+				return in_array( $key, $synced, true ) ? 'var( --' . $variable . ', ' . $value . ' )' : $value;
+			};
+		};
+
 		$css->add_item(
 			array(
 				'selector'   => ' .wp-block-button__link',
@@ -150,7 +160,7 @@ class Button_CSS extends Base_CSS {
 					array(
 						'property' => 'background',
 						'value'    => 'backgroundGradient',
-						'hasSync'  => 'gr-btn-background',
+						'format'   => $synced_gradient( 'background', 'gr-btn-background' ),
 					),
 					array(
 						'property' => 'border-color',
@@ -161,8 +171,14 @@ class Button_CSS extends Base_CSS {
 						},
 					),
 					array(
+						'property'  => 'box-shadow',
+						'value'     => 'boxShadow',
+						'condition' => '__return_false', // Only for sync, also without an own shadow.
+						'hasSync'   => 'gr-btn-shadow',
+					),
+					array(
 						'property'       => 'box-shadow',
-						'pattern'        => 'horizontal vertical blur spread color',
+						'pattern'        => in_array( 'boxShadow', $synced, true ) ? 'var( --gr-btn-shadow, horizontal vertical blur spread color )' : 'horizontal vertical blur spread color',
 						'pattern_values' => array(
 							'horizontal' => array(
 								'value'   => 'boxShadowHorizontal',
@@ -196,7 +212,6 @@ class Button_CSS extends Base_CSS {
 						'condition'      => function ( $attrs ) {
 							return isset( $attrs['boxShadow'] ) && true === $attrs['boxShadow'];
 						},
-						'hasSync'        => 'gr-btn-shadow',
 					),
 				),
 			)
@@ -225,7 +240,7 @@ class Button_CSS extends Base_CSS {
 					array(
 						'property' => 'background',
 						'value'    => 'hoverBackgroundGradient',
-						'hasSync'  => 'gr-btn-background-hover',
+						'format'   => $synced_gradient( 'hoverBackground', 'gr-btn-background-hover' ),
 					),
 					array(
 						'property' => 'border-color',
@@ -236,8 +251,14 @@ class Button_CSS extends Base_CSS {
 						},
 					),
 					array(
+						'property'  => 'box-shadow',
+						'value'     => 'hoverBoxShadowColor', // The hover sync option stores all `hoverBoxShadow*` keys.
+						'condition' => '__return_false', // Only for sync, also without an own shadow.
+						'hasSync'   => 'gr-btn-shadow-hover',
+					),
+					array(
 						'property'       => 'box-shadow',
-						'pattern'        => 'horizontal vertical blur spread color',
+						'pattern'        => in_array( 'hoverBoxShadowColor', $synced, true ) ? 'var( --gr-btn-shadow-hover, horizontal vertical blur spread color )' : 'horizontal vertical blur spread color',
 						'pattern_values' => array(
 							'horizontal' => array(
 								'value'   => 'hoverBoxShadowHorizontal',
@@ -271,7 +292,6 @@ class Button_CSS extends Base_CSS {
 						'condition'      => function ( $attrs ) {
 							return isset( $attrs['boxShadow'] ) && true === $attrs['boxShadow'];
 						},
-						'hasSync'        => 'gr-btn-shadow-hover',
 					),
 				),
 			)

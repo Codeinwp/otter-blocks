@@ -119,6 +119,18 @@ describe( 'block utility lightweight helpers', () => {
 			).toBe( '#00a0d2' );
 		});
 
+		it( 'returns a global default of zero', () => {
+			( window as any ).themeisleGutenberg.globalDefaults = {
+				'themeisle-blocks/button': {
+					boxShadowBlur: 0
+				}
+			};
+
+			expect(
+				getDefaultValue( 'themeisle-blocks/button', 'boxShadowBlur', { boxShadowBlur: { default: 5 }})
+			).toBe( 0 );
+		});
+
 		it( 'falls back to block attribute default when global default is missing', () => {
 			const defaultAttributes = {
 				color: { default: '#222222' }
