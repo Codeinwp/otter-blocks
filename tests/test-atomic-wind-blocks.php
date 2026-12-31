@@ -849,6 +849,30 @@ class TestAtomicWindBlocks extends WP_UnitTestCase {
 		wp_reset_postdata();
 	}
 
+	public function test_post_fields_keep_shortcodes_literal(): void {
+		$this->reset_in_query( true );
+		$author_id = $this->factory()->user->create( array( 'display_name' => '[otter_probe]' ) );
+
+		global $post;
+		$post = get_post( $this->factory()->post->create( array( 'post_author' => $author_id ) ) );
+		setup_postdata( $post );
+
+		$text  = $this->instance->render_post_fields( '<p>Placeholder</p>', $this->make_block( 'atomic-wind/text', array( 'postField' => 'author' ) ) );
+		$image = $this->instance->render_post_fields( '<img src="placeholder.jpg" alt="" />', $this->make_block( 'atomic-wind/image', array( 'postField' => 'author_avatar' ) ) );
+
+		add_filter( 'post_link', function () { return 'http://[otter_probe]/'; } );
+		$link = $this->instance->render_post_fields( '<a class="wp-block">Link</a>', $this->make_block( 'atomic-wind/link', array( 'postField' => 'permalink' ) ) );
+
+		add_shortcode( 'otter_probe', function () { return 'PROBE-RAN'; } );
+		$result = do_shortcode( $text . $image . $link );
+		remove_shortcode( 'otter_probe' );
+		wp_reset_postdata();
+
+		$this->assertStringNotContainsString( 'PROBE-RAN', $result );
+		$this->assertSame( 3, substr_count( html_entity_decode( $result ), '[otter_probe]' ), $result );
+		$this->assertStringContainsString( 'href="http://[otter_probe]/"', html_entity_decode( $result ), $result );
+	}
+
 	public function test_post_field_reading_time() {
 		$this->reset_in_query( true );
 

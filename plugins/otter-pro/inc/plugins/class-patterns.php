@@ -86,8 +86,6 @@ class Patterns {
 			defined( 'OTTER_BLOCK_PATTERNS_URL' ) ? OTTER_BLOCK_PATTERNS_URL : self::PATTERNS_ENDPOINT
 		);
 
-		$response = '';
-
 		if ( function_exists( 'vip_safe_wp_remote_get' ) ) {
 			$response = vip_safe_wp_remote_get( esc_url_raw( $url ) );
 		} else {

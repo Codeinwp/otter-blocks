@@ -51,6 +51,13 @@ class Test_Form_Pro_Delivery extends WP_UnitTestCase {
 	private $added_hooks = array();
 
 	/**
+	 * Files written by a test, removed in tear down.
+	 *
+	 * @var string[]
+	 */
+	private $temp_files = array();
+
+	/**
 	 * Set up test environment.
 	 */
 	public function set_up() {
@@ -78,6 +85,13 @@ class Test_Form_Pro_Delivery extends WP_UnitTestCase {
 		foreach ( $this->added_hooks as $hook ) {
 			remove_filter( $hook[0], $hook[1], $hook[2] );
 		}
+
+		foreach ( $this->temp_files as $file ) {
+			if ( file_exists( $file ) ) {
+				wp_delete_file( $file );
+			}
+		}
+		$this->temp_files = array();
 
 		delete_option( 'themeisle_blocks_form_emails' );
 		delete_option( 'themeisle_blocks_form_fields_option' );
@@ -382,6 +396,185 @@ class Test_Form_Pro_Delivery extends WP_UnitTestCase {
 		$this->assertSame( Form_Submissions::DELIVERY_STATUS_COMPLETE, get_post_meta( $records[0]->ID, Form_Submissions::DELIVERY_STATUS_META_KEY, true ) );
 		$this->assertCount( 1, $this->mail_requests );
 		$this->assertSame( 'owner@example.com', $this->mail_requests[0]['to'] );
+	}
+
+	/**
+	 * Cases for the File field "Maximum number of files" limit: files sent, limit, expected success, expected code.
+	 *
+	 * @return array<string, array{0: int, 1: int|null, 2: bool, 3: string}>
+	 */
+	public function max_files_number_provider() {
+		return array(
+			'10 files, limit 15 (control)' => array( 10, 15, true, '0' ),
+			'11 files, limit 15'           => array( 11, 15, true, '0' ),
+			'16 files, limit 15'           => array( 16, 15, false, '14' ),
+			'11 files, no limit'           => array( 11, null, false, '14' ),
+		);
+	}
+
+	/**
+	 * Ensure the server applies the configured maximum number of files, and the default of 10 only without a limit.
+	 *
+	 * @dataProvider max_files_number_provider
+	 *
+	 * @param int      $count The number of files to send.
+	 * @param int|null $limit The maxFilesNumber option, or null to not set it.
+	 * @param bool     $success The expected success flag.
+	 * @param string   $code The expected response code.
+	 */
+	public function test_file_field_max_files_number( $count, $limit, $success, $code ) {
+		$this->mock_mail();
+		$this->set_form_option();
+
+		$field_options = null === $limit ? array() : array( 'maxFilesNumber' => $limit );
+		update_option(
+			'themeisle_blocks_form_fields_option',
+			array(
+				array(
+					'fieldOptionName' => 'upload-field-1',
+					'fieldOptionType' => 'file',
+					'options'         => $field_options,
+				),
+			)
+		);
+
+		// Remember the saved files so tear down can remove them.
+		$this->add_test_hook(
+			'wp_handle_upload',
+			function ( $upload ) {
+				$this->temp_files[] = $upload['file'];
+				return $upload;
+			}
+		);
+		$this->add_test_hook( 'otter_form_data_preparation', array( $this->pro_features, 'save_files_to_uploads' ) );
+
+		$request = $this->get_frontend_request();
+		$body    = json_decode( $request->get_body(), true );
+		$files   = array();
+
+		for ( $i = 0; $i < $count; $i++ ) {
+			$path = wp_tempnam( "upload-$i" );
+			file_put_contents( $path, 'hello' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+			$this->temp_files[] = $path;
+
+			$files[ "file-$i" ] = array(
+				'name'     => "file-$i.txt",
+				'type'     => 'text/plain',
+				'tmp_name' => $path,
+				'error'    => 0,
+				'size'     => 5,
+			);
+
+			$body['payload']['formInputsData'][] = array(
+				'id'       => 'wp-block-themeisle-blocks-form-file-pro00003',
+				'type'     => 'file',
+				'label'    => 'File',
+				'value'    => "file-$i.txt",
+				'metadata' => array(
+					'fieldOptionName' => 'upload-field-1',
+					'name'            => "file-$i.txt",
+					'size'            => 5,
+					'data'            => "file-$i",
+					'position'        => 2,
+				),
+			);
+		}
+
+		$request->set_body( wp_json_encode( $body ) );
+		$request->set_file_params( $files );
+
+		$data = $this->form_server->frontend( $request )->get_data();
+
+		$this->assertSame( array( $success, $code ), array( $data['success'], $data['code'] ) );
+	}
+
+	/**
+	 * Cases for the File field size limit: saved field options, file size in bytes, expected success, expected code.
+	 *
+	 * @return array<string, array{0: array<string, string>, 1: int, 2: bool, 3: string}>
+	 */
+	public function max_file_size_provider() {
+		return array(
+			'over the 1 MB limit'      => array( array( 'maxFileSize' => '1' ), 1048577, false, '15' ),
+			'exactly the 1 MB limit'   => array( array( 'maxFileSize' => '1' ), 1048576, true, '0' ),
+			'over 10 MB, no limit set' => array( array( 'saveFiles' => 'media-library' ), 10485761, true, '0' ),
+		);
+	}
+
+	/**
+	 * Ensure the server applies the size limit saved through the settings endpoint to the real file size, and no default without one.
+	 *
+	 * @dataProvider max_file_size_provider
+	 *
+	 * @param array<string, string> $options The field options sent by the editor.
+	 * @param int                   $size The size of the uploaded file in bytes.
+	 * @param bool                  $success The expected success flag.
+	 * @param string                $code The expected response code.
+	 */
+	public function test_file_field_max_file_size( $options, $size, $success, $code ) {
+		$this->mock_mail();
+		$this->set_form_option();
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$settings = new WP_REST_Request( 'POST', '/wp/v2/settings' );
+		$settings->set_param(
+			'themeisle_blocks_form_fields_option',
+			array(
+				array(
+					'fieldOptionName' => 'single-file',
+					'fieldOptionType' => 'file',
+					'options'         => $options,
+				),
+			)
+		);
+		$this->assertSame( 200, rest_do_request( $settings )->get_status() );
+
+		$this->add_test_hook(
+			'wp_handle_upload',
+			function ( $upload ) {
+				$this->temp_files[] = $upload['file'];
+				return $upload;
+			}
+		);
+		$this->add_test_hook( 'otter_form_data_preparation', array( $this->pro_features, 'save_files_to_uploads' ) );
+
+		$path = wp_tempnam( 'single-file' );
+		file_put_contents( $path, str_pad( '', $size, "hello world\n" ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		$this->temp_files[] = $path;
+
+		$request = $this->get_frontend_request();
+		$body    = json_decode( $request->get_body(), true );
+
+		$body['payload']['formInputsData'][] = array(
+			'id'       => 'wp-block-themeisle-blocks-form-file-pro00004',
+			'type'     => 'file',
+			'label'    => 'File',
+			'value'    => 'cv.txt',
+			'metadata' => array(
+				'fieldOptionName' => 'single-file',
+				'name'            => 'cv.txt',
+				'size'            => 1, // Sent by the browser; the server must measure the file.
+				'data'            => 'file-0',
+				'position'        => 2,
+			),
+		);
+
+		$request->set_body( wp_json_encode( $body ) );
+		$request->set_file_params(
+			array(
+				'file-0' => array(
+					'name'     => 'cv.txt',
+					'type'     => 'text/plain',
+					'tmp_name' => $path,
+					'error'    => 0,
+					'size'     => $size,
+				),
+			)
+		);
+
+		$data = $this->form_server->frontend( $request )->get_data();
+
+		$this->assertSame( array( $success, $code ), array( $data['success'], $data['code'] ) );
 	}
 
 	/**

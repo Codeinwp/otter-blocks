@@ -209,13 +209,11 @@ class Stripe_API {
 		$status    = 'complete' === $session['status'] ? 'success' : 'error';
 		$items     = $this->create_request( 'session_items', $session_id );
 		$price_ids = array();
-		$message   = '';
 
 		if ( 0 < count( $items['data'] ) ) {
 			foreach ( $items['data'] as $item ) {
 				$price_ids[] = $item['price']['id'];
 			}
-			$price = $this->create_request( 'get_price', $items['data'][0]['price']['id'] );
 		}
 
 		if ( ! in_array( $price_id, $price_ids ) ) {

@@ -57,23 +57,23 @@ class Posts_ACF_Integration {
 
 		if ( ( ! isset( $custom_meta_field['display'] ) || true === $custom_meta_field['display'] ) && isset( $custom_meta_field['field'] ) && function_exists( 'get_field_object' )
 			&& ! Dynamic_Content::is_protected_meta_key( $custom_meta_field['field'] ) && ! Dynamic_Content::is_protected_acf_field( $custom_meta_field['field'] ) ) {
-			$field = get_field_object( $custom_meta_field['field'], $id );
+			$dynamic_content = \ThemeIsle\GutenbergBlocks\Plugins\Dynamic_Content::instance();
+			$field           = $dynamic_content->without_acf_shortcodes(
+				function () use ( $custom_meta_field, $id ) {
+					return get_field_object( $custom_meta_field['field'], $id );
+				}
+			);
 			if ( false !== $field ) {
-				$data .= '<div class="o-posts-custom-field">';
-				if ( isset( $field['prepend'] ) ) {
-					$data .= esc_html( $field['prepend'] );
-				}
-
+				$value = '';
 				if ( isset( $field['value'] ) ) {
-					$data .= esc_html( $field['value'] );
+					$value = esc_html( is_string( $field['value'] ) ? $dynamic_content->escape_resolved_value( $field['value'] ) : $field['value'] );
 				} elseif ( isset( $field['default_value'] ) ) {
-					$data .= esc_html( $field['default_value'] );
+					$value = esc_html( $field['default_value'] );
 				}
 
-				if ( isset( $field['append'] ) ) {
-					$data .= esc_html( $field['append'] );
-				}
-				$data .= '</div>';
+				$prepend = isset( $field['prepend'] ) ? esc_html( $field['prepend'] ) : '';
+				$append  = isset( $field['append'] ) ? esc_html( $field['append'] ) : '';
+				$data   .= '<div class="o-posts-custom-field">' . $dynamic_content->join_resolved_values( array( $prepend, $value, $append ) ) . '</div>';
 			}
 		}
 

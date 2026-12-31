@@ -112,7 +112,7 @@ class Form_Pro_Features {
 						}
 
 						if (
-							! $form_data->get_field_option( $name )->has_option( 'maxFilesSize' ) &&
+							! $form_data->get_field_option( $name )->has_option( 'maxFilesNumber' ) &&
 							$counts_files[ $name ] > 10
 						) {
 							$form_data->set_error( \ThemeIsle\GutenbergBlocks\Integration\Form_Data_Response::ERROR_FILE_UPLOAD_MAX_FILES_NUMBER );

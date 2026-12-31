@@ -90,8 +90,7 @@ class Advanced_Column_CSS extends Base_CSS {
 			$block['attrs'] = $this->merge_old_attributes( $block['attrs'] );
 		}
 
-		$css   = new CSS_Utility( $block );
-		$attrs = $block['attrs'];
+		$css = new CSS_Utility( $block );
 
 		$css->add_item(
 			array(

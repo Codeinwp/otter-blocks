@@ -419,6 +419,60 @@ class Test_Render_Escaping extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Review text and the commenter cookie come from visitors, so they must not run as shortcodes.
+	 */
+	public function test_product_tabs_keep_visitor_shortcodes_literal(): void {
+		global $post, $product, $wp_query;
+
+		$item = new WC_Product_Simple();
+		$item->set_name( 'Shirt' );
+		$item->set_reviews_allowed( true );
+		$product_id = $item->save();
+		self::factory()->comment->create(
+			array(
+				'comment_post_ID'  => $product_id,
+				'comment_type'     => 'review',
+				'comment_author'   => '[otter_probe id=author]',
+				'comment_content'  => '[otter_probe id=text]',
+				'comment_approved' => 1,
+			)
+		);
+		update_option( 'woocommerce_enable_reviews', 'yes' );
+		wp_set_current_user( 0 );
+		add_filter(
+			'wp_get_current_commenter',
+			function () {
+				return array(
+					'comment_author'       => '[otter_probe id=cookie]',
+					'comment_author_email' => '[otter_probe id=email]',
+					'comment_author_url'   => '',
+				);
+			}
+		);
+
+		$this->go_to( get_permalink( $product_id ) );
+		$post    = get_post( $product_id );
+		$product = wc_get_product( $product_id );
+		setup_postdata( $post );
+
+		add_shortcode(
+			'otter_probe',
+			function () {
+				return 'PROBE-RAN';
+			}
+		);
+		$output = do_shortcode( ( new \ThemeIsle\OtterPro\Render\WooCommerce\Product_Tabs_Block() )->render( array() ) );
+		remove_shortcode( 'otter_probe' );
+		wp_reset_postdata();
+
+		$this->assertStringNotContainsString( 'PROBE-RAN', $output );
+		foreach ( array( 'author', 'text', 'cookie', 'email' ) as $source ) {
+			$this->assertStringContainsString( '[otter_probe id=' . $source . ']', html_entity_decode( $output ), $output );
+		}
+		$this->assertStringContainsString( '[a]', apply_filters( 'get_comment_text', '[a]', null, array() ), 'Other comment output is unchanged.' );
+	}
+
+	/**
 	 * Add to Cart Button labels: none, so the product text shows, or the author's own.
 	 *
 	 * @return array<string, array{0: array<string, string>}>

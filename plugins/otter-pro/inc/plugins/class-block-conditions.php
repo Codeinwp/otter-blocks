@@ -130,7 +130,6 @@ class Block_Conditions {
 			return true;
 		}
 
-		$id   = '';
 		$meta = '';
 
 		// A protected key is never read, so its value cannot leak through the comparison result.
@@ -419,7 +418,7 @@ class Block_Conditions {
 		}
 
 		if ( 'products' === $condition['on'] && isset( $condition['products'] ) ) {
-			foreach ( \WC()->cart->get_cart() as $cart_item_key => $cart_item ) {
+			foreach ( \WC()->cart->get_cart() as $cart_item ) {
 				if ( in_array( $cart_item['product_id'], $condition['products'], true ) ) {
 					return true;
 				}
@@ -427,7 +426,7 @@ class Block_Conditions {
 		}
 
 		if ( 'categories' === $condition['on'] && isset( $condition['categories'] ) ) {
-			foreach ( \WC()->cart->get_cart() as $cart_item_key => $cart_item ) {
+			foreach ( \WC()->cart->get_cart() as $cart_item ) {
 				$terms = get_the_terms( $cart_item['product_id'], 'product_cat' );
 
 				if ( ! is_array( $terms ) ) {

@@ -569,7 +569,6 @@ class Base_CSS {
 	 * @return list<array{selectors: list<string>|null, css: string}> Rules in stylesheet order; `null` selectors means always included.
 	 */
 	private function parse_animation_rules() {
-		$parser = null;
 		if ( function_exists( 'wpcom_vip_file_get_contents' ) ) {
 			$parser = new Parser( wpcom_vip_file_get_contents( OTTER_BLOCKS_PATH . '/build/animation/index.css' ) );
 		} else {

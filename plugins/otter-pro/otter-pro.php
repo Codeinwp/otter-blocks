@@ -68,8 +68,6 @@ if ( ! defined( 'OTTER_BLOCKS_VERSION' ) ) {
 		function () {
 			$plugin_file = ABSPATH . 'wp-content/plugins/otter-blocks/otter-blocks.php';
 			$message     = __( 'You need Otter – Page Builder Blocks & Extensions for Gutenberg plugin to use Otter Pro.', 'otter-pro' );
-			$button_text = esc_html__( 'Install', 'otter-pro' );
-			$link        = '';
 
 			if ( file_exists( $plugin_file ) ) {
 				// Otter is installed but not active.

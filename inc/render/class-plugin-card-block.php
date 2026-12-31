@@ -97,7 +97,7 @@ class Plugin_Card_Block {
 	}
 
 	/**
-	 * Keep dynamic markers literal in the plugin text WordPress.org returns from its author.
+	 * Keep dynamic markers and shortcodes literal in the plugin text WordPress.org returns from its author.
 	 *
 	 * @param object|string $plugin Plugin information, updated in place, or the error flag from search().
 	 * @return void
@@ -109,7 +109,7 @@ class Plugin_Card_Block {
 
 		foreach ( array( 'name', 'author', 'short_description' ) as $field ) {
 			if ( isset( $plugin->$field ) && is_string( $plugin->$field ) ) {
-				$plugin->$field = Dynamic_Content::instance()->escape_comment_magic_tags( $plugin->$field );
+				$plugin->$field = Dynamic_Content::instance()->escape_resolved_value( $plugin->$field );
 			}
 		}
 	}

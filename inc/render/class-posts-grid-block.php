@@ -98,7 +98,7 @@ class Posts_Grid_Block {
 					$list_items_markup .= sprintf(
 						'<div class="o-posts-grid-post-image"><a href="%1$s">%2$s</a></div>',
 						esc_url( get_the_permalink( $id ) ),
-						wp_get_attachment_image( $thumb_id, $size, false, array( 'alt' => $image_alt ) )
+						wp_get_attachment_image( $thumb_id, $size, false, array( 'alt' => Dynamic_Content::instance()->escape_resolved_value( $image_alt ) ) )
 					);
 				}
 			}
@@ -162,14 +162,14 @@ class Posts_Grid_Block {
 					$html .= sprintf(
 						'<span class="o-posts-grid-post-category"><a href="%1$s">%2$s</a></span>',
 						esc_url( get_category_link( $category[0]->term_id ) ),
-						esc_html( Dynamic_Content::instance()->escape_comment_magic_tags( $category[0]->name ) )
+						esc_html( Dynamic_Content::instance()->escape_resolved_value( $category[0]->name ) )
 					);
 				}
 			}
 
 			if ( 'title' === $element ) {
 				if ( isset( $attributes['displayTitle'] ) && $attributes['displayTitle'] ) {
-					$html .= $this->render_post_title( $attributes['titleTag'], get_the_permalink( $id ), get_the_title( $id ), $post->post_type );
+					$html .= $this->render_post_title( $attributes['titleTag'], get_the_permalink( $id ), Dynamic_Content::instance()->escape_resolved_value( get_the_title( $id ) ), $post->post_type );
 				}
 			}
 
@@ -205,7 +205,7 @@ class Posts_Grid_Block {
 							'%1$s <a href="%2$s">%3$s</a>',
 							__( 'by', 'otter-blocks' ),
 							esc_url( get_author_posts_url( $post_author ) ),
-							esc_html( get_the_author_meta( 'display_name', $post_author ) )
+							esc_html( Dynamic_Content::instance()->escape_resolved_value( get_the_author_meta( 'display_name', $post_author ) ) )
 						);
 
 						$posted_on .= apply_filters( 'otter_blocks_posts_author', $posted_by );
@@ -228,7 +228,7 @@ class Posts_Grid_Block {
 							$output   .= sprintf(
 								'<a href="%1$s">%2$s</a>',
 								esc_url( get_category_link( $cat->term_id ) ),
-								esc_html( Dynamic_Content::instance()->escape_comment_magic_tags( $cat->name ) )
+								esc_html( Dynamic_Content::instance()->escape_resolved_value( $cat->name ) )
 							) . $separator;
 						}
 
@@ -248,7 +248,7 @@ class Posts_Grid_Block {
 					if ( ( isset( $attributes['excerptLength'] ) && $attributes['excerptLength'] > 0 ) && ( isset( $attributes['displayDescription'] ) && $attributes['displayDescription'] ) ) {
 						$html .= sprintf(
 							'<p>%1$s</p>',
-							esc_html( $this->get_excerpt_by_id( $id, $attributes['excerptLength'] ) )
+							esc_html( Dynamic_Content::instance()->escape_resolved_value( $this->get_excerpt_by_id( $id, $attributes['excerptLength'] ) ) )
 						);
 					}
 
@@ -310,7 +310,7 @@ class Posts_Grid_Block {
 			$image_alt = get_the_title( $id );
 		}
 
-		$thumbnail = wp_get_attachment_image( $thumb_id, $size, false, array( 'alt' => $image_alt ) );
+		$thumbnail = wp_get_attachment_image( $thumb_id, $size, false, array( 'alt' => Dynamic_Content::instance()->escape_resolved_value( $image_alt ) ) );
 
 		if ( $image_url && ! $is_tiled ) {
 			$html .= sprintf(
@@ -430,7 +430,6 @@ class Posts_Grid_Block {
 	 * @return string
 	 */
 	protected function render_pagination( $page_number, $total_pages ) {
-		$big     = 9999999;
 		$output  = '<div class="o-posts-grid-pag">';
 		$output .= paginate_links(
 			array(

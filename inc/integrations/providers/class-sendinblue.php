@@ -64,8 +64,6 @@ class Sendinblue_Integration implements FormSubscribeServiceInterface {
 			),
 		);
 
-		$response = '';
-
 		if ( function_exists( 'vip_safe_wp_remote_get' ) ) {
 			$response = vip_safe_wp_remote_get( $url, '', 3, 1, 20, $args );
 		} else {

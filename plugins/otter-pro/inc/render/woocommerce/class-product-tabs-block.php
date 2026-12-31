@@ -7,6 +7,8 @@
 
 namespace ThemeIsle\OtterPro\Render\WooCommerce;
 
+use ThemeIsle\GutenbergBlocks\Plugins\Dynamic_Content;
+
 /**
  * Class Product_Tabs_Block
  */
@@ -40,9 +42,20 @@ class Product_Tabs_Block {
 			} 
 		);
 
+		// Reviews, and the review form filled from the commenter cookie, print visitor text.
+		$visitor_text = array( 'get_comment_text', 'get_comment_author', 'comment_form_field_author', 'comment_form_field_email', 'comment_form_logged_in' );
+		$escape       = array( Dynamic_Content::instance(), 'escape_resolved_value' );
+		foreach ( $visitor_text as $hook ) {
+			add_filter( $hook, $escape );
+		}
+
 		ob_start();
 		woocommerce_output_product_data_tabs();
 		$output = ob_get_clean();
+
+		foreach ( $visitor_text as $hook ) {
+			remove_filter( $hook, $escape );
+		}
 
 		return $output;
 	}
