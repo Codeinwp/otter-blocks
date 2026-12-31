@@ -1,3 +1,14 @@
+##### [Version 3.2.17](https://github.com/Codeinwp/otter-blocks/compare/v3.2.16...v3.2.17) (2026-12-31)
+
+- Fixed saved Custom CSS not applying in the editor when a page opens
+- Fixed frontend crashes when generating stylesheets from incomplete custom CSS.
+- Fixed synced Form button padding showing zero on tablet and mobile.
+- Fixed Sharing Icons block hiding icons saved as true on published pages
+- Fixed old-format Multiple Choice fields showing no choices on published pages.
+- Fixed the form File field rejecting files above 10 despite a higher limit
+- Fixed grey Review block rating stars when Neve is active.
+- Updated dependencies
+
 ##### [Version 3.2.16](https://github.com/Codeinwp/otter-blocks/compare/v3.2.15...v3.2.16) (2026-12-17)
 
 - Fixed custom CSS edits lost when switching blocks quickly.
